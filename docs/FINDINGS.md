@@ -1,4 +1,4 @@
-# S2000 Rosetta OS: lab notebook
+# Akai S2000 Rosetta OS: lab notebook (OS 2.0 on the NEC V53, L7A1045 voice chip, delay engine)
 
 > Working notes, kept as written. Paths like `gotek/`, `build/`, `img/` and `rec/` are the author's local
 > folders (disk images, builds, recordings) and are not in the repo.

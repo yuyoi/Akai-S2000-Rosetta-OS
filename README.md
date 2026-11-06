@@ -1,13 +1,17 @@
-<p align="center"><img src="docs/mascot/roland_chan_boot.gif" width="560" alt="Roland-chan boot animation"></p>
+<p align="center"><img src="docs/mascot/roland_chan_boot.gif" width="560" alt="Rosetta OS boot animation: pixel-art mascot on an LCD"></p>
 
 <p align="center"><a href="https://discord.gg/R3CQkFdRtf"><img src="https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white" alt="Join the Discord"></a></p>
 
-# Akai S2000 Rosetta OS  (WIP)
+# Akai S2000 Rosetta OS: the Akai S2000 mod (custom firmware + effects without the EB16)
+
+A free mod for the **Akai S2000 (S-2000)** sampler: reverb, echo and reverse delay with no EB16 effects board.
+Boots from a Gotek, tested on real hardware. Work in progress: see [Status](#status-work-in-progress-).
+Landing page: [yuyoi.github.io/Akai-S2000-Rosetta-OS](https://yuyoi.github.io/Akai-S2000-Rosetta-OS/).
 
 **New tricks for the Akai S2000 sampler.** Rosetta OS is a patch kit for the stock **OS 2.0**: you build a boot
 floppy image from **your own** S2000 OS disk and boot it from a Gotek (FlashFloppy). It unlocks the voice chip's
 hidden **delay engine** as effects with their own EFFECTS page (no EB16 effects board needed), puts the **live
-input** through them, including a tempo-synced **live reverse delay** with its own menu, adds an MPC-style home
+input** through them, including a **live reverse delay** set to your BPM, with its own menu, adds an MPC-style home
 screen and menus, one-button sampling, and a **synth layer** (analog drift, detune, filter LFO on MIDI CCs). It also gives the S2000 **64 KB of room for new code**, loaded from the boot floppy after boot, so
 there's space to build much more. Nothing touches ROM or flash: boot your stock disk and it's an S2000 again.
 
@@ -30,7 +34,7 @@ there's space to build much more. Nothing touches ROM or flash: boot your stock 
 
 | Feature | Status |
 |---|---|
-| **Rosetta FX**: ROOM, HALL, PLATE, ECHO, PINGPONG, CHORUS, FLANGER on the voice chip's own delay engine | ✅ on hardware (0.10) |
+| **Rosetta FX**: ROOM, HALL, PLATE, ECHO, PINGPONG, CHORUS, FLANGER on the voice chip's own delay engine | ✅ on hardware (0.10); CHORUS / FLANGER crackle on held chords: see [Walls](#walls-we-hit) |
 | **SP-404 style FX** (0.27): **JUNO** (the Juno-60 chorus: one swept line, R = inverted wet), **TAPE** (echo with wow, each repeat darker), **DUB** (long dark echo, -5 dB at 10 kHz per repeat), **RESO** (comb resonator, C3 at T100, TIME = pitch, FB = ring) | DUB / RESO ✅ on hardware; JUNO / TAPE (and CHORUS / FLANGER) **crackle on held chords**: see [Walls](#walls-we-hit) (0.27) |
 | **Reverse delay** on played notes: REVERSE and REV HALL (the hall's tail flipped) | ✅ on hardware (0.22) |
 | **EFFECTS page**: `>HALL >WET 50` / `>T100 >F100 >R100` (type, wet, time/size, feedback, LFO rate) | ✅ on hardware |
@@ -41,7 +45,7 @@ there's space to build much more. Nothing touches ROM or flash: boot your stock 
 | **ROSETTA ROM**, a tiny synth rompler: 5 band-limited waves (saw, square, pulse, triangle, sine) in 5 key ranges + 9 synth programs (SAW, SQUARE, PULSE, TRI, SINE, SUPERSAW, BASS, PAD, PLUCK) on the boot floppy. The S2000 loads them with the OS: programs 1-9 at power-on, no disk needed. Each loop is stored with the wave on both sides of it (see [Walls](#walls-we-hit)) | ✅ on hardware (0.27: clean loops) |
 | **SYNTH page** (MULTI): a mode menu (`< ANALOG >  GO`, FAKE FM and WAVETABLE next), then 4 pages of knobs on the current program, every keygroup at once: WAVE (ROSETTA ROM programs), cutoff, resonance, key track, amp ADSR, filter env amount + attack / decay / sustain / release, drift, detune, filter LFO. Works on any program | emulator ✅ (0.26) |
 | **The rocker** (the big knob's outer ring) on Rosetta pages: half push = next / previous knob, full push = a jump (a page, or 5 menu entries, like stock lists) | emulator ✅ (0.25) |
-| **HOME hub**: main screen line 2 = `LOAD  HALL  EDIT`, F1 / F2 under the screen jump to LOAD and EDIT | ✅ on hardware |
+| **HOME hub**: main screen line 2 = `LOAD  HALL EDIT`, F1 / F2 under the screen jump to LOAD and EDIT | ✅ on hardware |
 | **Back one level**: SINGLE (the home key) steps back (page → top of the mode → HOME) instead of always jumping home | ✅ on hardware |
 | **Area menus**: EDIT PROGRAM (8 groups), EDIT SAMPLE (6) and GLOBAL (4) open a menu, essentials first. PAGE stays inside the group, GROUP jumps to the next one | EDIT PROGRAM ✅ on hardware (0.13), the rest emulator ✅ |
 | **Sampling screen**: REC opens on the input meter with `SETUP        ARM` (stock hides it behind GROUP); a finished take lands on the sample select page | ✅ on hardware (0.16) |
@@ -244,6 +248,8 @@ The static ones (ROOM, HALL, PLATE, ECHO, PINGPONG, DUB, RESO) are clean.
 - Live reverse: follow MIDI clock, a lower-latency fill from the timer interrupt.
 - Freeze / resonator / shimmer effects, tempo-synced echo, denser and modulated reverbs.
 - Quick jobs (load → audition → assign in a couple of presses), stereo hold-to-record.
+- MIDI CCs for the effects (type, wet, time, feedback, rate): a fan request.
+- 8 individual outs: an open IB-208P clone ([hw/ib208_clone](hw/ib208_clone/README.md)).
 
 Ideas, bug reports and test results are very welcome: open an issue or come to the
 [Rosetta Discord](https://discord.gg/R3CQkFdRtf).

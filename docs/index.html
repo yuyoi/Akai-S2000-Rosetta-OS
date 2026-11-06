@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Akai S2000 Mod: Rosetta OS, effects without the EB16</title>
+<meta name="description" content="Akai S2000 (S-2000) mod: reverb, echo and reverse delay without the EB16 board, live input FX, a synth rompler and MPC-style menus. Boots from a Gotek.">
+<meta name="keywords" content="Akai S2000, S-2000, S2000 mod, Akai S2000 mod, S2000 OS 2.0, S2000 custom firmware, S2000 effects, S2000 reverb, EB16, EB16 alternative, S2000 Gotek, FlashFloppy, Akai sampler mod">
+<link rel="canonical" href="https://yuyoi.github.io/Akai-S2000-Rosetta-OS/">
+<link rel="icon" type="image/png" href="img/hexgirl_icon.png">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Rosetta OS">
+<meta property="og:title" content="Akai S2000 Mod: Rosetta OS, effects without the EB16">
+<meta property="og:description" content="Custom firmware for the Akai S2000 that boots from a Gotek: reverb, echo, reverse delay and live input FX with no EB16 board. Tested on a real S2000.">
+<meta property="og:url" content="https://yuyoi.github.io/Akai-S2000-Rosetta-OS/">
+<meta property="og:image" content="https://yuyoi.github.io/Akai-S2000-Rosetta-OS/img/hexgirl_icon.png">
+<meta property="og:image:width" content="256">
+<meta property="og:image:height" content="256">
+<meta property="og:image:alt" content="Rosetta OS Hex Girl pixel-art badge">
+<meta name="twitter:card" content="summary">
+<script type="application/ld+json">
+{"@context":"https://schema.org","@type":"SoftwareApplication","name":"Akai S2000 Rosetta OS","applicationCategory":"MultimediaApplication","operatingSystem":"Akai S2000 (OS 2.0)","description":"Custom firmware mod for the Akai S2000 sampler: reverb, echo and reverse delay without the EB16 board, live input effects, a synth rompler and MPC-style menus. Boots from a Gotek floppy emulator.","url":"https://yuyoi.github.io/Akai-S2000-Rosetta-OS/","image":"https://yuyoi.github.io/Akai-S2000-Rosetta-OS/img/hexgirl_icon.png","sameAs":"https://github.com/yuyoi/Akai-S2000-Rosetta-OS","downloadUrl":"https://github.com/yuyoi/Akai-S2000-Rosetta-OS","author":{"@type":"Person","name":"JunkSmithWizard","url":"https://github.com/yuyoi"},"license":"https://opensource.org/licenses/MIT","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"}}
+</script>
+<style>
+:root{--bg:#f6f6f3;--paper:#fff;--fg:#17181a;--muted:#5c5f63;--rule:#d6d7d2;--bar:#17181a;--bar-fg:#f6f6f3;--accent:#c2361b;--btn-fg:#fff;--lcd:#b9c94a;--lcd-ink:#28300e}
+@media (prefers-color-scheme:dark){:root{--bg:#121314;--paper:#1b1c1e;--fg:#ececea;--muted:#a3a6aa;--rule:#2e3033;--bar:#ececea;--bar-fg:#121314;--accent:#ff7a59;--btn-fg:#121314}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 "Helvetica Neue",Arial,sans-serif}
+.wrap{max-width:920px;margin:0 auto;padding:0 16px}
+header{padding:40px 0 24px;text-align:center}
+header img.hero{width:256px;height:256px;max-width:60vw;max-height:60vw;image-rendering:pixelated}
+h1{font-size:2rem;line-height:1.2;margin:16px 0 8px}
+.lede{color:var(--muted);font-size:1.1rem;margin:0 auto;max-width:640px}
+.lcd{display:inline-block;background:var(--lcd);color:var(--lcd-ink);font:600 1.05rem/1.3 "Courier New",monospace;padding:10px 14px;border-radius:4px;white-space:pre;text-align:left}
+.lcds{display:flex;gap:16px;justify-content:center;flex-wrap:wrap;margin:20px 0 0}
+.lcds figure{margin:0}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:24px 0 8px}
+.btn{display:inline-block;padding:12px 18px;border-radius:6px;background:var(--accent);color:var(--btn-fg);text-decoration:none;font-weight:700}
+.btn.alt{background:transparent;color:var(--fg);border:2px solid var(--fg)}
+h2{background:var(--bar);color:var(--bar-fg);font-size:1rem;letter-spacing:.08em;text-transform:uppercase;padding:8px 12px;margin:40px 0 16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.card{background:var(--paper);border:1px solid var(--rule);border-radius:6px;padding:14px 16px}
+.card b{display:block;margin-bottom:4px}
+.card span{color:var(--muted);font-size:.95rem}
+figcaption{color:var(--muted);font-size:.9rem;margin-top:6px;text-align:center}
+.warn{border:1px solid var(--accent);border-radius:6px;padding:10px 14px}
+audio{width:100%;margin:8px 0}
+ol li{margin:6px 0}
+footer{color:var(--muted);font-size:.9rem;padding:40px 0;border-top:1px solid var(--rule);margin-top:40px}
+a{color:var(--accent)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+<img class="hero" src="img/hexgirl_icon.png" width="256" height="256" alt="Rosetta: Hex Girl badge">
+<h1>Akai S2000 Mod: Rosetta OS, effects without the EB16</h1>
+<p class="lede">Custom firmware for the Akai S2000 (S-2000) sampler, built from your own OS 2.0 disk: reverb, echo and reverse delay with no EB16 effects board, live input effects, a built-in synth rompler and MPC-style menus. Boots from a Gotek. Free, open source, and tested on a real S2000.</p>
+<div class="lcds">
+<figure><div class="lcd">ROSETTA+ READY
+SYNTH CC 20-25  </div><figcaption>Boot</figcaption></figure>
+<figure><div class="lcd">RS PLUCK      36
+LOAD  HALL EDIT </div><figcaption>HOME screen</figcaption></figure>
+<figure><div class="lcd">&gt;HALL     WET 50
+ T100 F100 R100 </div><figcaption>EFFECTS page</figcaption></figure>
+</div>
+<div class="cta">
+<a class="btn" href="https://github.com/yuyoi/Akai-S2000-Rosetta-OS">Rosetta OS on GitHub</a>
+<a class="btn alt" href="https://github.com/yuyoi/Akai-S2000-Rosetta-OS#quick-start-build-your-own-disk">Build your boot disk</a>
+<a class="btn alt" href="https://discord.gg/R3CQkFdRtf">Discord</a>
+</div>
+</header>
+<main>
+
+<h2>What the S2000 mod adds</h2>
+<div class="grid">
+<div class="card"><b>Reverb and effects without the EB16</b><span>Reverbs (ROOM, HALL, PLATE), ECHO, PINGPONG, DUB and RESO run on the voice chip's own hidden delay engine, with an EFFECTS page for type, wet, time, feedback and rate. No effects board needed.</span></div>
+<div class="card"><b>Reverse delay</b><span>REVERSE and REV HALL on played notes: chunks of what you play come back backwards, and REV HALL flips the hall's tail so it swells up instead of dying away.</span></div>
+<div class="card"><b>Live input effects + live reverse</b><span>On the sampling screen the input goes through the effects: you hear it live, the take still records dry. A live reverse delay has its own menu (a BPM you set, note division, feedback, attack, release, octave, ping-pong), and its knobs save to the boot floppy. While it runs, the monitor is about 12 ms late.</span></div>
+<div class="card"><b>ROSETTA ROM synth rompler</b><span>Band-limited saw, square, pulse, triangle and sine waves plus 9 synth programs (PAD, BASS, PLUCK, SUPERSAW...) that load with the OS: playable at power-on, no extra disk.</span></div>
+<div class="card"><b>Analog-style synth layer</b><span>Per-voice pitch drift, detune spread and a filter LFO on MIDI CC 20-25. All at 0 = exactly stock.</span></div>
+<div class="card"><b>MPC-style workflow</b><span>A HOME hub (LOAD / effect / EDIT), a back-one-level key, an EDIT PROGRAM menu, a sampling screen where REC starts and stops the take (mono for now), LOAD and SAVE in one press when no flash ROM is fitted, and PLAY auditions the current sample when no program is loaded.</span></div>
+<div class="card"><b>Room to grow</b><span>64 KB of extra code space loaded from the boot floppy, hot reload over MIDI and a SysEx lab that pokes the sound chip live.</span></div>
+</div>
+<p>Every feature above is confirmed on a real S2000. <b>Known issue:</b> the moving effects (CHORUS, FLANGER, JUNO, TAPE) crackle on held chords, so they're listed under In progress. It's custom firmware that loads from the boot floppy, like the stock OS 2.0: nothing touches ROM or flash, so booting your stock disk gives you a stock S2000 again.</p>
+
+<h2>Listen</h2>
+<p class="warn"><b>Audio warning: turn your volume down first.</b> The test sounds are harsh: noise bursts and a 1 kHz beep.</p>
+<audio controls preload="none" src="demo/rosetta_fx_demo.mp3" aria-label="Rosetta OS effects demo, 0:58, recorded from a real Akai S2000"><a href="demo/rosetta_fx_demo.mp3">Download the demo (MP3, 0:58)</a></audio>
+<p>Recorded from a real S2000 running Rosetta 0.10, an early build (before the reverse delay, live input effects, DUB, RESO and the synth): each effect gets three noise hits (OFF, ROOM, HALL, PLATE, ECHO, PINGPONG, CHORUS, FLANGER), then a 1 kHz beep dry, through CHORUS and through FLANGER.</p>
+
+<h2>How it works</h2>
+<ol>
+<li>Image your own S2000 OS 2.0 floppy. No Akai code is shipped: the build tool patches your disk.</li>
+<li>Run the build tool (Python 3.10+ with numpy, NASM, and an HFE template of an Akai HD floppy). It checks every stock byte before patching and writes a boot floppy image.</li>
+<li>Copy it to a Gotek (FlashFloppy, nav-mode = indexed) USB stick as DSKA0000.hfe, the only image on the stick, and boot the S2000. The boot dragon flies, then the HOME screen.</li>
+</ol>
+<p>Full steps, the menus and the hidden delay engine's story are in the <a href="https://github.com/yuyoi/Akai-S2000-Rosetta-OS#readme">README</a>. Notes for other S2000 / S3000 hackers (the voice chip, loops, the filter) are in <a href="https://github.com/yuyoi/Akai-S2000-Rosetta-OS#walls-we-hit">Walls we hit</a>.</p>
+
+<h2>In progress</h2>
+<div class="grid">
+<div class="card"><b>Crackle-free moving effects</b><span>CHORUS, FLANGER, JUNO and TAPE run on hardware but crackle on held chords (moving delay taps). The cause is still being hunted; the static effects (ROOM, HALL, PLATE, ECHO, PINGPONG, DUB, RESO) are clean.</span></div>
+<div class="card"><b>SYNTH page</b><span>Synth editing on the MULTI key: a mode menu, then 4 pages of knobs (wave, filter, envelopes, drift, detune, LFO) on any program. Runs in the emulator; hardware test, FAKE FM and WAVETABLE modes next.</span></div>
+<div class="card"><b>8 individual outs</b><span>An open clone of the IB-208P output board: PCM69 DACs, through-hole parts, the 34-pin header the S2000 already has.</span></div>
+<div class="card"><b>MIDI CC for the effects</b><span>Effect type, wet, time, feedback and rate on MIDI CCs (a fan request).</span></div>
+</div>
+
+<h2>Community</h2>
+<p>Questions, hardware reports and ideas: <a href="https://discord.gg/R3CQkFdRtf">join the Discord</a>. More Rosetta OS mods: <a href="https://github.com/yuyoi/D110-rosetta-OS-v11">Roland D-110</a>, <a href="https://github.com/yuyoi/Sp-808-rosetta-looper-OS-">SP-808</a>, <a href="https://github.com/yuyoi/super-Gp-16-Rosetta-OS">GP-16</a>, <a href="https://github.com/yuyoi/u110-romhex-studio">U-110</a>.</p>
+</main>
+
+<footer>Made by JunkSmithWizard (JSW) together with Claude (Anthropic's AI). Not affiliated with or endorsed by Akai Professional or inMusic. "Akai" and "S2000" are trademarks of their owners, used only to say what this works with. No Akai code or OS data is included: the tool patches your own OS disk. Build at your own risk and keep your stock OS disk. <a href="https://github.com/yuyoi/Akai-S2000-Rosetta-OS/blob/main/LICENSE">MIT licence</a>.</footer>
+</div>
+</body>
+</html>
