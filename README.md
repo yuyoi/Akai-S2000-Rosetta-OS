@@ -171,6 +171,20 @@ python -I tools/mkbaby.py build/s2kos2.img template.hfe build/S2K_ROSETTA
 
 Every patch checks the stock bytes first, so a wrong OS image fails loudly instead of building junk.
 
+### Real floppy disk (not tested yet: beta testers wanted)
+
+Rosetta should boot from a real floppy too: `build/S2K_ROSETTA.img` is a plain Akai HD floppy (1,638,400 bytes:
+80 cylinders x 2 heads x 10 sectors of 1 KB), and the extra code is read with the S2000's own floppy routine.
+**So far it has only been run from a Gotek.**
+
+- A normal PC copy tool can't write the Akai sector format. Use one that can write a raw 1 KB-sector image, e.g.
+  OmniFlop (Windows) or a Greaseweazle / KryoFlux (they can write the `.hfe` directly). Write the **whole** image,
+  sector for sector: not just the OS file.
+- Use a good HD disk. The extra code sits right after the OS file (cylinders 13-14): a bad sector there, or a tool
+  that only wrote the OS part, gives `ROSETTA+ FAILED / EXTRAS ARE OFF` at boot (the stock patches still work, but
+  EFFECTS only has OFF).
+- A good boot says `ROSETTA+ READY / SYNTH CC 20-25`. Please report what worked (tool + settings) in the Discord.
+
 ## Build your own features (the extra 64 KB)
 
 The menu code (`src/rosetta_menu.asm` and friends, 5.6 KB) is full, so new features go in the **hi code**:
