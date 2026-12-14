@@ -171,19 +171,24 @@ python -I tools/mkbaby.py build/s2kos2.img template.hfe build/S2K_ROSETTA
 
 Every patch checks the stock bytes first, so a wrong OS image fails loudly instead of building junk.
 
-### Real floppy disk (not tested yet: beta testers wanted)
+### Real floppy disk ✅ tested by the community
 
-Rosetta should boot from a real floppy too: `build/S2K_ROSETTA.img` is a plain Akai HD floppy (1,638,400 bytes:
-80 cylinders x 2 heads x 10 sectors of 1 KB), and the extra code is read with the S2000's own floppy routine.
-**So far it has only been run from a Gotek.**
+`build/S2K_ROSETTA.img` is a plain Akai HD floppy (1,638,400 bytes: 80 cylinders x 2 heads x 10 sectors of 1 KB),
+and the extra code is read with the S2000's own floppy routine. **Confirmed on a real S2000 from a real floppy
+(0.28) by OG SYSTEMS, with help from Looney Tune**, who released it as the "OG-s2000 v.028" floppy patch. Thanks!
 
-- A normal PC copy tool can't write the Akai sector format. Use one that can write a raw 1 KB-sector image, e.g.
-  OmniFlop (Windows) or a Greaseweazle / KryoFlux (they can write the `.hfe` directly). Write the **whole** image,
-  sector for sector: not just the OS file.
-- Use a good HD disk. The extra code sits right after the OS file (cylinders 13-14): a bad sector there, or a tool
-  that only wrote the OS part, gives `ROSETTA+ FAILED / EXTRAS ARE OFF` at boot (the stock patches still work, but
-  EFFECTS only has OFF).
-- A good boot says `ROSETTA+ READY / SYNTH CC 20-25`. Please report what worked (tool + settings) in the Discord.
+What worked for them:
+- **OmniFlop on Windows XP**, on a PC with a **native floppy controller** (USB floppy drives usually can't write
+  this format). Format/Write (initialize) disk with the format **80/2/10x1024 akai s-series hd-disk 1600kb**.
+- BIOS: **"Floppy 3 Mode Support" = Disabled**.
+- Media matters: a **3M** disk worked, and 1 of 2 cheap disks did. A bad sector right after the OS file (cylinders
+  13-14), or a tool that only wrote the OS part, gives `ROSETTA+ FAILED / EXTRAS ARE OFF` at boot (the stock
+  patches still work, but EFFECTS only has OFF).
+- A real floppy loads slowly: the dragon and "LOADING DISK..." take a while. A good boot then says
+  `ROSETTA+ READY / SYNTH CC 20-25`.
+- **SAV writes to the floppy**, so the write-protect slider has to be closed (writable) to save knobs.
+
+Greaseweazle / KryoFlux should work too (they can write the `.hfe` directly) but haven't been reported yet.
 
 ## Build your own features (the extra 64 KB)
 

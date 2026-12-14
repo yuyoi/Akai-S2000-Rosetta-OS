@@ -94,7 +94,7 @@ LOAD  HALL EDIT </div><figcaption>HOME screen</figcaption></figure>
 <ol>
 <li>Image your own S2000 OS 2.0 floppy. No Akai code is shipped: the build tool patches your disk.</li>
 <li>Run the build tool (Python 3.10+ with numpy, NASM, and an HFE template of an Akai HD floppy). It checks every stock byte before patching and writes a boot floppy image.</li>
-<li>Copy it to a Gotek (FlashFloppy, nav-mode = indexed) USB stick as DSKA0000.hfe, the only image on the stick, and boot the S2000. The boot dragon flies, then the HOME screen.</li>
+<li>Copy it to a Gotek (FlashFloppy, nav-mode = indexed) USB stick as DSKA0000.hfe, the only image on the stick, or write the .img to a real HD floppy (OmniFlop, format "akai s-series hd-disk 1600kb", confirmed by OG SYSTEMS), and boot the S2000. The boot dragon flies, then the HOME screen.</li>
 </ol>
 <p>Full steps, the menus and the hidden delay engine's story are in the <a href="https://github.com/yuyoi/Akai-S2000-Rosetta-OS#readme">README</a>. Notes for other S2000 / S3000 hackers (the voice chip, loops, the filter) are in <a href="https://github.com/yuyoi/Akai-S2000-Rosetta-OS#walls-we-hit">Walls we hit</a>.</p>
 
