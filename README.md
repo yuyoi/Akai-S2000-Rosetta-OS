@@ -218,7 +218,7 @@ booted from a hard disk it said `ROSETTA+ FAILED`. From 0.31:
 1. Boot 0.31 from the Gotek / floppy once, as usual.
 2. SAVE → HDSK → pick the volume → type **System** (OPERATING SYSTEM) → GO. Rosetta's SAVE OS now writes 320 KB
    (the stock 256 KB plus the Rosetta+ code), so the disk gets everything.
-3. Set the S2000 to boot from the hard disk and boot without the floppy. Rosetta looks for the floppy first, then
+3. Boot from the hard disk the same way you would with a stock OS saved there (no floppy in the drive). Rosetta looks for the floppy first, then
    reads Rosetta+ from the first OS file in the current hard-disk volume (the stock OS's own file routine). A good
    boot says `ROSETTA+ READY`.
 
