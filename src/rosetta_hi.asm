@@ -31,6 +31,7 @@ LOREL     equ (HI_SEG - MENU_SEG) * 16
 POPUP     equ 0x8FE0          ; OS popup text buffer in segment 0 (2 x 16 chars + FF)
 NVOICE    equ 32
 CC_FIRST  equ 20
+FXCC_FIRST equ 102            ; CC 102-107: FX TYPE, WET, TIME, FB, RATE, IN (undefined in the MIDI spec)
 NCC       equ 12              ; CC 20-31
 RETF_2345 equ 0x27CB          ; a retf in segment 2345 (near-call trick)
 
@@ -187,7 +188,20 @@ cut_tgt:
 ; Stock: cmp dl,7Ah / jb 01E0 (else 01B3).
 cc_in:  push bp
         mov bp, sp
-        cmp dl, CC_FIRST
+        cmp dl, FXCC_FIRST        ; CC 102-107: the FX page (applied in the main loop, fx_ccrun)
+        jb .syn
+        cmp dl, FXCC_FIRST + 6
+        jae .syn
+        push bx
+        mov bl, dl
+        sub bl, FXCC_FIRST
+        xor bh, bh
+        mov [cs:fxcc + bx], dh
+        mov bl, [cs:fxbit + bx]
+        or [cs:fxpend], bl
+        pop bx
+        jmp .stock
+.syn:   cmp dl, CC_FIRST
         jb .stock
         cmp dl, CC_FIRST + NCC
         jae .stock
@@ -204,6 +218,29 @@ cc_in:  push bp
 .r:     pop bp
         retf
 
+; main loop: FX CCs that came in since the last pass -> the menu code's fx_ext (MENU_SEG:002A), one call each
+fx_ccrun:
+        xor bx, bx
+.n:     pushf
+        cli
+        mov al, [cs:fxbit + bx]
+        test [cs:fxpend], al
+        jz .s
+        not al
+        and [cs:fxpend], al       ; taken before it's applied: a CC arriving meanwhile is not lost
+        popf
+        mov ah, [cs:fxcc + bx]
+        mov al, bl
+        push bx
+        call 0x3EA0:0x002A
+        pop bx
+        jmp .x
+.s:     popf
+.x:     inc bx
+        cmp bx, 6
+        jb .n
+        ret
+
 ; ---------------------------------------------------------------------------------------------
 ; every main-loop tick: advance the LFO + drift by the OS ticks since the last call (0.511 ms each), recompute the
 ; per-voice offsets
@@ -217,6 +254,7 @@ hi_tick:
         call hi_setup
 .go:    call rv_fbsync
         call sy_fixrs         ; ROSETTA ROM programs: the filter env as the S2000 wants it
+        call fx_ccrun         ; MIDI CC 102-107 -> the FX page
         inc word [cs:npass]       ; lab: passes + the longest gap in OS ticks (how often the FX LFO runs)
         call 0x2345:0x0A47
         mov ah, al
@@ -691,6 +729,9 @@ racc:     db 0
 cacc:     db 0
 cbusy:    db 0                ; the last pass had a control on
 nt:       db 0
+fxcc:     times 6 db 0        ; CC 102-107 last values
+fxpend:   db 0                ; bit n = CC 102+n waiting for the main loop
+fxbit:    db 1, 2, 4, 8, 16, 32
 par:     times NCC db 0      ; CC 20-31: drift, speed, detune, flt LFO depth, rate, spread, REV x4, (30-31 free)
           db 0
 seed:     dw 0xACE1

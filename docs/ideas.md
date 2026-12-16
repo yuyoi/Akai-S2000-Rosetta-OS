@@ -40,6 +40,56 @@ songs/setups (user OK'd).
   + IR3, sense interrupt with nothing pending = ready change (the OS reads 2 bytes). With a disk the OS reads the
   catalogue at boot. 0.19 (emulator PASS): the loader reads the hi code, READY popup, hi tick runs, menus OK.
 
+## Fan requests (YouTube comments, pulled 2026-12-15)
+- **FX on MIDI CC** (@hucky29): planned, CC 102-107 (type, wet, time, FB, rate, IN).
+- **Format HD** not reachable (@hucky29): fixed in 0.28.
+- **Boot from ZuluSCSI / BlueSCSI without a Gotek** (@conlannormington4659): SCSI boot. @theprogrammerrolandmc3039's
+  route: load from the Gotek, SAVE the OS to the SCSI disk (ID 5, vol 1), boot from that. The hi code then needs
+  its own SCSI load path (today: ROSETTA+ FAILED).
+- **Multi mode is missed** (@theprogrammerrolandmc3039: program / keygroup / MIDI ch without MULTI is confusing).
+  The SYNTH page took over MULTI: the personality disks solve it (a sampler disk keeps stock MULTI).
+- **Auto-chop** (same user built it himself): chop every sample at transients, one keygroup-mapped chop program
+  per sample. For the MPC disk.
+- **Wavetable mode** (@NTRSN-Official): LFO / envelope / velocity scan the start point; more assignable CCs.
+- **8 individual outs** (@daniyyel1317): hw/ib208_clone.
+- **How-to: 90s sample CD ISOs on a ZuluSCSI/BlueSCSI** (@hoodybeatz): a README section.
+
+Discord (#general-offtopic, searched 2026-12-15):
+- **Hucky = @hucky29**: built **S2000 Bridge 2.0** (https://michaelsanois.github.io/s2000-bridge/): slice on a Mac,
+  SEND, the program lands in the S2000 over a Raspberry Pi + PiSCSI; Mac app + AU plugin, free; recording and
+  onboard FX work with Rosetta. He also put the Rosetta FX into his own SCSI/SysEx editor, so **FX on MIDI CC /
+  SysEx** helps him directly. Uses the S2000 like an MPC (chopping breaks across the keys), wants pitched programs
+  next. Worth a README link + a FX SysEx/CC map he can use.
+- **Looney Tuney** (OG SYSTEMS' tester): 2 S2000s, one with an **EB16** fitted: wants stock OS 2.0 + EB16 on one and
+  Rosetta on the other, side by side. Has no modern PC, so building a disk was hard: ready-to-write disks matter
+  (OG SYSTEMS floppies, or a from-scratch personality disk with no Akai code).
+- Most people use the S2000 like an MPC (Hucky, the user): the **MPC personality disk** first.
+- **Hucky changed Rosetta itself** ("did some development work on Rosetta OS to get it working with my S2000
+  controller plugin", 10-28): ask what he changed; upstream it if it helps everyone (and keep his plugin working).
+  His Bridge sends break slices one per key; pitched programs (one sample across the keyboard) are his next step.
+- **BUG (Looney Tuney, 12-14): changing TIME gives a "steppy" crackle**, most audible on PLATE, barely on RESO.
+  That's a separate bug from the LFO crackle: fx_apply rewrites every tap's delay at once on each TIME step (a jump in
+  all the reflections). Fix idea: crossfade / ramp the taps to the new delays (or mute-move-unmute) over a few ticks.
+- Looney Tuney: "you can push it into crazy town and it doesn't crash" (keep it that way).
+- **Effect slots (Looney Tuney's idea, 12-15):** two FX at once. One delay line, 30 taps: two presets can share it
+  if their taps fit (ECHO 3, PINGPONG 3, CHORUS 8 fns, FLANGER 3; ROOM/HALL/PLATE ~20-30). Echo + mod pairs fit;
+  reverb + echo with a lighter reverb. Both share one input + feedback (parallel, not series). UI: SLOT A / SLOT B
+  on the FX page, warn when a combo is over 30 taps.
+- doktorhack (12-13): ROSETTA+ not loaded from BlueSCSI **and** from his real floppy: the real-floppy recipe
+  (OmniFlop, Akai HD format) is in the README now.
+
+## Personality disks (the user's idea, 2026-12-14)
+"When you put everything into one firmware, it's kind of shite." The point is **focus, not code space**: one
+firmware with everything gets cluttered, too many menus to dig through when you want one thing. Want to do that
+one thing: swap the USB stick, and only its menus exist. The S2000 loads its OS from disk on every boot
+anyway, so **one disk / USB stick = one instrument**: a SYNTH disk, an MPC-style sampler disk, an ASR-style
+disk, an FM disk... Plug in the stick and the S2000 becomes that device. Each personality gets its own 64 KB of
+hi code and its own menus; the shared base (loader, HOME, disk fixes) stays common. Build: one personality per
+image (fits one image per Gotek stick). Later the same set could go into ROM / onto SCSI as a boot menu.
+Also (user): disks make **risky** builds safe, so a personality can be **built from scratch** (no Akai OS at
+all): a crash = pull the stick, boot the stock disk. The emulator + the mapped hardware (voice chip, delay
+engine, floppy, LCD, keys, MIDI) make that realistic.
+
 ## Roadmap from the user (2026-10-15)
 - **MULTI = SYNTH** (stock multi mode not used). A top menu with arrows into the synth modes:
   - **ANALOG** (0.26): one-screen editing of the current program's keygroups (wave on ROSETTA ROM programs,

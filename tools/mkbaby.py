@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 OS_BLOCK, OS_SIZE = 17, 0x40000
-VERSION = "0.28"
+VERSION = "0.29"
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # NASM: $NASM, else the author's copy next to the GP-16 project, else `nasm` on PATH
@@ -64,9 +64,11 @@ def boot_hook():
 def nasm_blob(build_dir, src, extra=()):
     out = os.path.join(build_dir, os.path.splitext(os.path.basename(src))[0] + ".bin")
     sep = os.sep
+    # cwd = build_dir: the [map symbols name.map] directives use bare names, because NASM cuts a map path at its
+    # first space (the repo under "G:\skriverbod 03.11.2026\" built 0.29 with the stale October maps)
     subprocess.run([NASM, "-f", "bin", "-o", out, *extra,
                     "-i", os.path.join(ROOT, "src") + sep, "-i", os.path.join(ROOT, "art") + sep,
-                    "-i", build_dir + sep, os.path.join(ROOT, "src", src)], check=True)
+                    "-i", build_dir + sep, os.path.join(ROOT, "src", src)], check=True, cwd=build_dir)
     return open(out, "rb").read()
 
 
@@ -77,8 +79,11 @@ def build_menu(build_dir):
     mapf = os.path.join(build_dir, "rosetta_menu.map")
     pre = os.path.join(build_dir, "lo_map_pre.inc")
     with open(pre, "w") as f:
-        f.write(f"[map symbols {mapf}]\n")
+        f.write("[map symbols rosetta_menu.map]\n")
+    if os.path.exists(mapf):
+        os.remove(mapf)                         # a stale map would give the hi code old addresses
     blob = nasm_blob(build_dir, "rosetta_menu.asm", [f"-DLOAD_SEG={LOAD_SEG:#x}", "-P", pre])
+    assert os.path.exists(mapf), "NASM wrote no menu map"
     lo_syms(build_dir, mapf)
     lo = lin(MENU_SEG, 0)
     assert JUNK_LO <= lo and lo + MENU_SPAN <= JUNK_HI and len(blob) <= MENU_SPAN
@@ -212,7 +217,9 @@ def build_hi(build_dir):
     vw = "0x%02d%02d" % tuple(int(x) for x in VERSION.split("."))  # 0.20 -> 0x0020, like VERSION_W
     pre = os.path.join(build_dir, "hi_map_pre.inc")
     with open(pre, "w") as f:
-        f.write("[map symbols " + os.path.join(build_dir, "rosetta_hi.map") + "]" + chr(10))
+        f.write("[map symbols rosetta_hi.map]" + chr(10))
+    if os.path.exists(os.path.join(build_dir, "rosetta_hi.map")):
+        os.remove(os.path.join(build_dir, "rosetta_hi.map"))
     blob = nasm_blob(build_dir, "rosetta_hi.asm", [f"-DHI_VERSION={vw}", f"-DHI_BLOCK={HI_BLOCK}", "-P", pre])
     assert blob[:4] == b"RSHI" and len(blob) <= 0x4000, "hi code must stay below 0x44000 (live reverse history + LABBUF, src/rosetta_lrev.asm)"
     return blob + bytes(-len(blob) % 1024)

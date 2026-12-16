@@ -313,6 +313,76 @@ hi_rv:  cmp byte [cs:ctx], CTX_SYN    ; the SYNTH page: header +1E, same protoco
 .no:    stc
         ret
 
+; far, from the hi code's tick (MIDI CC 102-107, so it runs in the main loop like the FX page): al = param
+; (0 TYPE, 1 WET, 2 TIME, 3 FB, 4 RATE, 5 IN), ah = CC value 0-127, scaled onto the page's own range
+fx_ext: push es
+        pusha
+        mov cl, ah
+        xor ch, ch
+        cmp al, 0
+        jne .w
+        call fxcnt                ; TYPE: 0-127 spread over the presets
+        mov al, ah
+        mul cl
+        shr ax, 7
+        cmp al, [cs:fxon]
+        je .show
+        call fx_settype
+        jmp .show
+.w:     cmp al, 1
+        jne .t
+        mov bx, 99
+        call sc127
+        mov [cs:pwet], ax
+        call setsend
+        jmp .show
+.t:     cmp al, 2
+        jne .f
+        mov bx, 175
+        call sc127
+        add ax, 25                ; TIME 25-200
+        mov [cs:ptime], ax
+        jmp .ap
+.f:     cmp al, 3
+        jne .r
+        call fbmax                ; FB 0 - this preset's limit
+        mov bx, ax
+        call sc127
+        mov [cs:pfb], ax
+        jmp .ap
+.r:     cmp al, 4
+        jne .i
+        mov bx, 390
+        call sc127
+        add ax, 10                ; RATE 10-400
+        mov [cs:prate], ax
+        jmp .ap
+.i:     cmp al, 5
+        jne .done
+        mov bx, 99
+        call sc127
+        mov [cs:iwet], ax         ; IN (the input's send, MFX)
+        call setsend
+        jmp .show
+.ap:    mov byte [cs:keepph], 1
+        call fx_apply
+        mov byte [cs:keepph], 0
+.show:  cmp byte [cs:ctx], CTX_FX  ; the FX / MFX page showing: redraw it
+        jne .done
+        mov al, [cs:onfx]
+        or al, [cs:mfx]
+        jz .done
+        mov al, 1
+        call fx_render
+.done:  popa
+        pop es
+        retf
+sc127:  mov ax, cx                ; ax = cx * bx / 127
+        mul bx
+        mov bx, 127
+        div bx
+        ret
+
 ; al = signed TYPE step from the REV menu (0 = none)
 fx_tstep:
         or al, al
@@ -585,10 +655,14 @@ scales: imul bx
         ret
 
 ; program preset [cs:fxon] with TIME / FB / RATE: all 30 taps silent, static taps, then LFO slots
-; (keepph = 1 keeps the running LFO phases, for parameter edits)
+; (keepph = 1 keeps the running LFO phases, for parameter edits; it also skips the silencing: the taps already
+; belong to this preset and get rewritten in place. Muting all 30 on every TIME / FB / RATE step was a dropout
+; per wheel click, the "steppy crackle" on PLATE, hw report 0.28)
 fx_apply:
         pusha
         mov byte [cs:nmods], 0
+        cmp byte [cs:keepph], 0
+        jne .nz
         mov al, 1
         xor bx, bx
         mov cx, 2
@@ -598,7 +672,7 @@ fx_apply:
 .zn:    inc al
         cmp al, 32
         jb .z
-        call presetptr
+.nz:    call presetptr
         mov dl, [cs:si + P_NST]
         mov dh, [cs:si + P_NMOD]
         add si, P_TAPS

@@ -148,6 +148,17 @@ Panel names: **F1 / F2** = the two buttons under the screen, **SINGLE** = the ho
 | 24 | **LFO RATE**: 0.03 to 10 Hz |
 | 25 | **LFO SPREAD**: 0 = all voices together, 127 = every voice on its own phase (moving pads) |
 
+- **FX on MIDI CC** (0.29, any channel; requested by Hucky): the FX page follows, live.
+
+| CC | Does |
+|---|---|
+| 102 | **TYPE**: 0-127 spread over the effects (OFF ... REV HALL) |
+| 103 | **WET** 0-99 |
+| 104 | **TIME** 25-200 % |
+| 105 | **FB** 0 - the effect's own limit |
+| 106 | **RATE** 10-400 % |
+| 107 | **IN**: the live input's send (sampling screen) 0-99 |
+
 ## Quick start (build your own disk)
 
 You need: your own S2000 **OS 2.0** floppy as a Teledisk `.td0` or raw 1.6 MB image, **Python 3.10+** with numpy,
