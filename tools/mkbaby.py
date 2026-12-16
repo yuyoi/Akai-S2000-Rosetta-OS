@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 OS_BLOCK, OS_SIZE = 17, 0x40000
-VERSION = "0.29"
+VERSION = "0.30"
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # NASM: $NASM, else the author's copy next to the GP-16 project, else `nasm` on PATH
@@ -27,7 +27,11 @@ MENU_SEG = 0x3EA0                     # permanent Rosetta code at linear 0x3EA00
 MENU_SPAN = 0x1600                    # up to the end of the junk (0x40000)
 LOAD_SEG = 0x3E02                     # hi-code loader (src/rosetta_load.asm) in the junk before the dragon
 LOAD_SPAN = 0x1E0                     # up to the dragon (0x3E200)
-BANNER = (" JSW ROSETTA OS ", f"  S2000  v{VERSION}  ")
+# PERSONALITY (docs/ideas.md "Personality disks"): synth = MULTI is the SYNTH page (default); sampler = stock
+# MULTI mode stays (fan request: program / keygroup / MIDI channel setups without MULTI were confusing)
+PERSONALITY = os.environ.get("PERSONALITY", "synth")
+assert PERSONALITY in ("synth", "sampler"), "PERSONALITY = synth | sampler"
+BANNER = (" JSW ROSETTA OS ", f"  S2000  v{VERSION}  " if PERSONALITY == "synth" else f" S2000 v{VERSION} SMP")
 
 AKAI_CHARS = "0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ#+-."
 
@@ -82,7 +86,8 @@ def build_menu(build_dir):
         f.write("[map symbols rosetta_menu.map]\n")
     if os.path.exists(mapf):
         os.remove(mapf)                         # a stale map would give the hi code old addresses
-    blob = nasm_blob(build_dir, "rosetta_menu.asm", [f"-DLOAD_SEG={LOAD_SEG:#x}", "-P", pre])
+    pdefs = ["-DMULTI_STOCK"] if PERSONALITY == "sampler" else []
+    blob = nasm_blob(build_dir, "rosetta_menu.asm", [f"-DLOAD_SEG={LOAD_SEG:#x}", *pdefs, "-P", pre])
     assert os.path.exists(mapf), "NASM wrote no menu map"
     lo_syms(build_dir, mapf)
     lo = lin(MENU_SEG, 0)

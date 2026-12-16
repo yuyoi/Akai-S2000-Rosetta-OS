@@ -64,6 +64,8 @@ def bank():
         ("FLANGER", [], [mod(1, 2, L, 0.75, 2.6, 2.2, 0.2, 0), mod(3, 4, R, 0.75, 2.6, 2.2, 0.2, 30),
                          mod(5, 6, FB, 0.55, 2.6, 2.2, 0.2, 0)]),
     ] + sp404()
+    by = {pr[0]: pr for pr in stock}
+    stock += [combo(n, by[a], by[b]) for n, a, b in COMBOS]   # effect slots (Looney Tuney's idea, 0.30)
     hall = from_json("hall")
     return [p + (None,) for p in stock] + [
         # reverse delays: each chunk of the delay line plays back flipped (TIME scales the chunk). One REVERSE
@@ -89,6 +91,29 @@ def sp404():
                  (3, 0.15, FB, P), (4, 0.3, FB, P + 1), (5, 0.15, FB, P + 2)], []),
         ("RESO", [(1, 0.5, L, N), (2, 0.5, R, N), (3, 0.9, FB, N)], []),
     ]
+
+
+# Effect slots: two effects in one preset, on the one delay line (30 taps): echo-type + mod-type pairs fit, the
+# reverbs use all 30 taps alone. Both halves share the line's input and feedback (parallel, not series), so the
+# echo's repeats get the chorus too. Each half's outputs at 80 % so the pair isn't louder than one effect.
+COMBOS = [("ECHO+CHO", "ECHO", "CHORUS"), ("PING+CHO", "PINGPONG", "CHORUS"), ("ECHO+FLG", "ECHO", "FLANGER"),
+          ("DUB+JUNO", "DUB", "JUNO"), ("DUB+FLG", "DUB", "FLANGER"), ("PING+JNO", "PINGPONG", "JUNO"),
+          ("RESO+JNO", "RESO", "JUNO"), ("TAPE+RES", "TAPE", "RESO")]
+
+
+def combo(name, a, b, wet=0.8):
+    """(name, static, mods) of presets a + b, their taps renumbered onto free functions"""
+    fns = iter(FNS)
+    static = [(next(fns), g * (wet if r != FB else 1), r, d) for pr in (a, b) for fn, g, r, d in pr[1]]
+    mods = []
+    for pr in (a, b):
+        for m in pr[2]:
+            mm = dict(m, fne=next(fns), fno=next(fns))
+            if mm["route"] != FB:
+                mm["gain"] *= wet
+            mods.append(mm)
+    assert len(mods) <= 4 and len(static) + 2 * len(mods) <= len(FNS), name
+    return (name, static, mods)
 
 
 def fbmax(static, mods):
@@ -126,7 +151,9 @@ def nasm(presets):
             out.append(f"        db {m['fne']}, {m['fno']}, {3 if m['route'] == FB else m['route']}")
             out.append(f"        dw {q & 0xFFFF:#06x}, {m['center']}, {m['depth']}, {m['inc']}, {m['phase']:#06x}")
     short = {"PINGPONG": "PING", "CHORUS": "CHORS", "FLANGER": "FLANG", "REVERSE": "REV", "REV SHRT": "RVSHT",
-             "REV LONG": "RVLNG", "REV ECHO": "RVECH", "REV OCT": "RVOCT", "REV HALL": "RVHAL", "REV PING": "RVPNG"}
+             "REV LONG": "RVLNG", "REV ECHO": "RVECH", "REV OCT": "RVOCT", "REV HALL": "RVHAL", "REV PING": "RVPNG",
+             "ECHO+CHO": "E+CHO", "PING+CHO": "P+CHO", "ECHO+FLG": "E+FLG", "DUB+JUNO": "D+JNO",
+             "DUB+FLG": "D+FLG", "PING+JNO": "P+JNO", "RESO+JNO": "R+JNO", "TAPE+RES": "T+RES"}
     out.append("fx_short:                      ; 5-char names for HOME line 2")
     for name, *_ in presets:
         sn = short.get(name, name)[:5]

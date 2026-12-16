@@ -23,11 +23,13 @@ prog_entry:
         mov byte [cs:ctx], CTX_FX
         cmp byte [EB16], 0
         jne .r
+%ifndef MULTI_STOCK                   ; the SAMPLER personality (PERSONALITY=sampler) keeps stock MULTI mode
         cmp byte [MODE], MODE_MULTI   ; MULTI = the SYNTH page (the user: "MULTI = SYNTH only")
         jne .a
         mov byte [cs:ctx], CTX_SYN
         mov byte [MODE], MODE_FX
         ret
+%endif
 .a:     push bx
         mov al, [MODE]
         mov bx, NAREAS - 1

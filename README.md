@@ -201,6 +201,30 @@ What worked for them:
 
 Greaseweazle / KryoFlux should work too (they can write the `.hfe` directly) but haven't been reported yet.
 
+### Personalities
+
+`PERSONALITY=synth` (default): MULTI opens the SYNTH page. `PERSONALITY=sampler`: MULTI stays the stock multi
+mode (for program / keygroup / MIDI channel setups), banner `S2000 v0.xx SMP`. One stick per personality: swap the
+stick to swap the instrument (more personalities are planned: docs/ideas.md).
+
+```bash
+PERSONALITY=sampler python -I tools/mkbaby.py build/s2kos2.img template.hfe build/S2K_ROSETTA_SMP
+```
+
+### 90s sample CDs from an SD card (ZuluSCSI / BlueSCSI)
+
+The S2000 loads Akai sample CDs over SCSI, and a SCSI emulator on an SD card stands in for the CD-ROM drive
+(shown in [this video](https://youtu.be/C1tYM40dhmA) with a ZuluSCSI RP2040 mini):
+- Copy the CD **ISO images** (Akai S1000 / S3000 format CD rips; there are hundreds online) to the SD card, named
+  as a CD-ROM on a free SCSI ID per your emulator's manual (both use a `CD` + ID prefix, e.g. `CD3.iso`). Keep
+  clear of the S2000's own SCSI ID (GLOBAL → DISK+SCSI, LOCAL SCSI ID, 6 by default).
+- On the S2000: LOAD, pick the SCSI ID, then the partition / volume, and load.
+- Your own WAVs: [Akai CD ISO Maker](https://github.com/yuyoi/AKAI-CD-ISO-MAKER) builds S1000/S3000 CD images
+  from WAV / SFZ / SF2. Mac + PiSCSI users: Hucky's [S2000 Bridge](https://michaelsanois.github.io/s2000-bridge/)
+  slices on the Mac and sends programs straight into the S2000 (works with Rosetta's recording and FX).
+
+Rosetta itself still boots from the floppy (Gotek or a real disk); booting it from SCSI is planned.
+
 ## Build your own features (the extra 64 KB)
 
 The menu code (`src/rosetta_menu.asm` and friends, 5.6 KB) is full, so new features go in the **hi code**:
