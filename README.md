@@ -148,7 +148,7 @@ Panel names: **F1 / F2** = the two buttons under the screen, **SINGLE** = the ho
 | 24 | **LFO RATE**: 0.03 to 10 Hz |
 | 25 | **LFO SPREAD**: 0 = all voices together, 127 = every voice on its own phase (moving pads) |
 
-- **FX on MIDI CC** (0.29, any channel; requested by Hucky): the FX page follows, live.
+- **FX on MIDI CC** (0.29, untested on hardware, any channel; requested by Hucky): the FX page follows, live.
 
 | CC | Does |
 |---|---|
@@ -293,6 +293,13 @@ Notes for anyone hacking an S2000 / S3000-family sampler (L7A1045 voice chip, V5
 
 It boots, and the FX, menus, sampling and synth layer work on a real S2000. Expect rough edges.
 
+**⚠️ 0.29 + 0.30 are UNTESTED on hardware** (emulator only, hardware test pending). If you want proven, use 0.28.
+- 0.29: FX on MIDI CC 102-107; TIME / FB / RATE edits no longer mute the taps (the steppy crackle).
+- 0.30: **effect slots**: 8 combo effects (ECHO+CHO, PING+CHO, ECHO+FLG, DUB+JUNO, DUB+FLG, PING+JNO, RESO+JNO,
+  TAPE+RES) in the EFFECTS cycle after RESO (idea: Looney Tune). Reverbs don't combine: they use all 30 taps.
+  Combos with CHORUS / FLANGER / JUNO / TAPE carry the held-chord crackle. Plus `PERSONALITY=sampler`
+  (stock MULTI back) and the sample-CD-on-SCSI how-to.
+
 **Known issue:** the moving FX (CHORUS, FLANGER, JUNO, TAPE) crackle on held chords ([Walls](#walls-we-hit)).
 The static ones (ROOM, HALL, PLATE, ECHO, PINGPONG, DUB, RESO) are clean.
 
@@ -302,7 +309,6 @@ The static ones (ROOM, HALL, PLATE, ECHO, PINGPONG, DUB, RESO) are clean.
 - Live reverse: follow MIDI clock, a lower-latency fill from the timer interrupt.
 - Freeze / resonator / shimmer effects, tempo-synced echo, denser and modulated reverbs.
 - Quick jobs (load → audition → assign in a couple of presses), stereo hold-to-record.
-- MIDI CCs for the effects (type, wet, time, feedback, rate): a fan request.
 - 8 individual outs: an open IB-208P clone ([hw/ib208_clone](hw/ib208_clone/README.md)).
 
 Ideas, bug reports and test results are very welcome: open an issue or come to the
