@@ -30,6 +30,25 @@ start:
         mov ax, cs
         mov ss, ax
         mov sp, STACK_TOP
+%ifdef LOAD_SEG
+%include "lo_syms.inc"
+        ; an OS saved from RAM (SAVE OS, e.g. to a SCSI disk) carries the hi loader's state = running:
+        ; every boot starts it from "not tried" so the hi code is found and initialised again
+        mov ax, LOAD_SEG
+        mov ds, ax
+        mov word [3], 0       ; state + status (src/rosetta_load.asm)
+        ; ...and the menu code's FX state: its name table pointer aims at the hi code's FX bank, which isn't
+        ; back yet, so the first home-page draw read junk and a junk byte jammed the OS's LCD text stream
+        ; (emulator, 0.31). Back to the built-in OFF-only bank, preset OFF, no FX page showing.
+        mov ax, MENU_SEG
+        mov ds, ax
+        mov word [LO_fxhdr], LO_fx_fb
+        mov byte [LO_fxon], 0
+        mov byte [LO_onfx], 0
+        mov byte [LO_wasfx], 0
+        mov byte [LO_mfx], 0
+        mov ax, cs
+%endif
         mov ds, ax
         mov es, ax
         cld

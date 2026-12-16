@@ -8,6 +8,14 @@
 ; DL = first sector (1-based), CH = N (3 = 1 KB), BX = bytes, ES:BP = buffer -> AL = 0 ok. It readies the
 ; drive itself (first access: ~4 s motor wait), keeps its own error frame and stays on one track, so the
 ; read is split per track. Akai HD disk: block b = cylinder b / 20, head (b % 20) / 10, sector b % 10 + 1.
+;
+; SCSI boot (0.31): the patched SAVE OS (tools/mkbaby.py) writes 320 KB, linear 0x00000-0x4FFFF, so a Rosetta
+; OS saved to a hard disk carries the hi code at file offset 0x40000. When the floppy read fails and the
+; current device is the hard disk ([0x75B7] = 1), the hi code is read back through the OS's own file calls,
+; exactly like the stock LOAD OS (0FE4:9A80): 0FE4:850B al = 5 finds the first OS file (type 0x63) in the
+; current volume, al = 6 reads the next [0x80AC] bytes to [0x80AA]:[0x80A8], al = 7 closes. Errors come back
+; as CF (the HD code keeps its own error stack, 0FE4:A71C). Chunks 1-4 (the OS) land in 4000:0000 as
+; scratch, chunk 5 is the hi code. A boot ROM that already loaded the whole file is caught first (RAM check).
         cpu 186
         bits 16
         org 0
@@ -18,15 +26,21 @@ HI_TICK   equ 0x0009
 %ifndef HI_BLOCK
 HI_BLOCK  equ 273             ; first block after the 256 KB OS file at block 17 (set by mkbaby.py)
 %endif
+%ifndef HI_VERSION
+HI_VERSION equ 0
+%endif
 %ifndef HI_NBLK
 HI_NBLK   equ 1               ; hi code size in KB (set by mkbaby.py)
 %endif
 SPT       equ 10              ; 1 KB sectors per track (HD)
 POPUP     equ 0x8FE0          ; OS popup text buffer in segment 0 (2 x 16 chars + FF)
+OS_FILE   equ 0x850B          ; 0FE4: device file call, al = function (near)
+RETF_0FE4 equ 0x9962          ; a retf in segment 0FE4 (near-call trick, asserted in mkbaby.py)
+DEV       equ 0x75B7          ; current disk device: 0 floppy, 1 SCSI hard disk, 2 flash
 
         jmp near tick         ; +0  every main-loop tick (lfo_hook), DS = 0
 state:  db 0                  ; +3  0 = not tried, 1 = hi code running, 2 = failed, 3 = loading
-status: db 0                  ; +4  floppy result: 0 ok, FE/FF = read error, FD = no hi code (bad magic)
+status: db 0                  ; +4  floppy result: 0 ok, FE/FF = read error, FD = no hi code (bad magic), FC = HD file has none
 
 tick:   cmp byte [cs:state], 1
         je .hi
@@ -37,6 +51,11 @@ tick:   cmp byte [cs:state], 1
 load:   mov byte [cs:state], 3
         pusha
         push es
+        push ds
+        xor ax, ax
+        mov ds, ax            ; the OS data segment, for the hard-disk path
+        call chk              ; the whole OS file already in RAM (boot ROM / HD boot)?
+        je .ok
         mov si, msg_load
         call popup
         mov ax, HI_BLOCK
@@ -79,24 +98,88 @@ load:   mov byte [cs:state], 3
         mov ax, dx
         or si, si
         jnz .trk
-        mov ax, HI_SEG
-        mov es, ax
-        cmp word [es:0], 'RS'
+        call chk
         jne .bad
-        cmp word [es:2], 'HI'
-        jne .bad
-        mov byte [cs:state], 1
+.ok:    mov byte [cs:state], 1
+        pop ds
         pop es
         popa
         call HI_SEG:HI_INIT
         retf
 .bad:   mov byte [cs:status], 0xFD
-.fail:  mov byte [cs:state], 2
+.fail:  cmp byte [DEV], 1     ; no Rosetta floppy: try the OS file on the hard disk
+        jne .off
+        call hd
+        jc .off
+        call chk
+        je .ok
+        mov byte [cs:status], 0xFC
+.off:   mov byte [cs:state], 2
         mov si, msg_fail
         call popup
+        pop ds
         pop es
         popa
         retf
+
+; ZF = 1 when 4000:0000 holds this build's hi code. Clobbers ax, es.
+chk:    mov ax, HI_SEG
+        mov es, ax
+        cmp word [es:0], 'RS'
+        jne .r
+        cmp word [es:2], 'HI'
+        jne .r
+        cmp word [es:4], HI_VERSION
+.r:     ret
+
+; Read the first OS file of the current hard-disk volume: 5 x 64 KB, each into 4000:0000, so the last one
+; (file offset 0x40000) is the hi code. CF = 1 on any error. DS = 0. Clobbers everything but ds.
+; The stock LOAD OS reboots after this, we don't: the list word at [8032] (UI state) is put back. The request
+; block 80A8-80AD and the search fields 80B5 / 80EA are set by the OS before each of its own disk calls.
+hd:     mov si, [0x8032]
+        push si
+        push word [si]
+        call hd1
+        pop dx                    ; mov / pop keep CF
+        pop si
+        mov [si], dx
+        ret
+
+hd1:    mov byte [0x80EA], 0x63   ; type: operating system
+        mov byte [0x80B5], 1      ; match the type, any name
+        mov si, [0x8032]
+        mov word [si], 0xFFFF     ; search from the first entry (as the stock LOAD OS)
+        mov al, 5
+        call osf
+        jc .x
+        mov byte [cs:nchk], 5
+.c:     mov word [0x80AA], HI_SEG
+        mov word [0x80A8], 0
+        mov word [0x80AC], 0x8000
+        mov al, 6
+        call osf
+        jc .e
+        mov word [0x80AC], 0x8000
+        mov al, 6
+        call osf
+        jc .e
+        dec byte [cs:nchk]
+        jnz .c
+        mov al, 7
+        call osf
+        clc
+        ret
+.e:     mov al, 7
+        call osf
+        stc
+.x:     ret
+
+; far -> near call into 0FE4:850B: its near ret lands on a retf in 0FE4, which comes back here
+osf:    push cs
+        push word .back
+        push word RETF_0FE4
+        jmp 0x0FE4:OS_FILE
+.back:  ret
 
 ; cs:si = 2 x 16 chars -> the OS popup buffer, shown for a few seconds (0FE4:0D4E, DS = 0).
 ; Clobbers ax, bx, si.
@@ -120,5 +203,6 @@ popup:  push es
         ret
 
 nblk:     dw 0
+nchk:     db 0
 msg_load: db "ROSETTA+        LOADING DISK... "
 msg_fail: db "ROSETTA+ FAILED EXTRAS ARE OFF  "

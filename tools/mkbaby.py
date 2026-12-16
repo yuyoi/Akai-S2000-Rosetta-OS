@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 OS_BLOCK, OS_SIZE = 17, 0x40000
-VERSION = "0.30"
+VERSION = "0.31"
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # NASM: $NASM, else the author's copy next to the GP-16 project, else `nasm` on PATH
@@ -120,6 +120,7 @@ def build_dragon(build_dir):
     sep = os.sep
     # speed: one delay step ~29 ms per DLY_OUTER unit on hw (0.04: DLY_OUTER=1 flew in ~1.5 s, "way too fast")
     defs = [f"-D{k}={os.environ[k]}" for k in ("DLY_OUTER", "HOLD_STEPS") if os.environ.get(k)]
+    defs += [f"-DLOAD_SEG={LOAD_SEG:#x}", f"-DMENU_SEG={MENU_SEG:#x}"]   # reset the hi loader's state at every boot (SCSI-saved OS)
     subprocess.run([NASM, "-f", "bin", "-o", out, *defs,
                     "-i", os.path.join(ROOT, "src") + sep, "-i", os.path.join(ROOT, "art") + sep,
                     "-i", build_dir + sep, os.path.join(ROOT, "src", "s2k_dragon.asm")], check=True)
@@ -136,6 +137,14 @@ BOOT_POPUP = os.environ.get("BOOT_POPUP") == "1"
 assert not BOOT_POPUP, "the 0FE4:F6B2 pad now holds the SysEx stub; the boot popup can't come back without new space"
 
 PATCHES = [
+    # SCSI boot (0.31). SAVE OS writes 64 KB chunks from linear 0 up to [0x80D5] << 16: 4 -> 5, so the file also
+    # carries the hi code (0x40000-0x4FFFF) and src/rosetta_load.asm can read it back from a hard disk.
+    (lin(SEG_MAIN, 0x9999), bytes.fromhex("C606D58004"), bytes.fromhex("C606D58005")),
+    # ...and the stock LOAD OS (reads [0x80ED] x 64 KB to 5000:0000) stays at 4 x 64 KB, so a 320 KB file can't
+    # run it past 0x8FFFF (its relaunch stub sits at 8000:FF00); the loader fetches the rest itself
+    (lin(SEG_MAIN, 0x9B02), bytes.fromhex("2A06ED80"), bytes.fromhex("2C049090")),
+    # the loader's near-call trick needs this retf in segment 0FE4 (src/rosetta_load.asm RETF_0FE4)
+    (lin(SEG_MAIN, 0x9962), b"\xCB", b"\xCB"),
     # SAVE page, type "System": shown next to GO
     (0x2F9CE, b"VERSION 2.00", f"ROSETTA {VERSION}".encode()),
     # splash text (2 lines x 16, line 2 is 15 chars + FF terminator)
@@ -231,7 +240,8 @@ def build_hi(build_dir):
 
 
 def build_loader(build_dir, nblk):
-    blob = nasm_blob(build_dir, "rosetta_load.asm", [f"-DHI_BLOCK={HI_BLOCK}", f"-DHI_NBLK={nblk}"])
+    vw = "0x%02d%02d" % tuple(int(x) for x in VERSION.split("."))
+    blob = nasm_blob(build_dir, "rosetta_load.asm", [f"-DHI_BLOCK={HI_BLOCK}", f"-DHI_NBLK={nblk}", f"-DHI_VERSION={vw}"])
     lo = lin(LOAD_SEG, 0)
     assert JUNK_LO <= lo and lo + LOAD_SPAN <= lin(DRAGON_SEG, 0) and len(blob) <= LOAD_SPAN, len(blob)
     return blob
@@ -276,11 +286,11 @@ def main():
         assert cur == old, f"{off:#x}: expected {old!r}, found {cur!r}"
         osb[off:off + len(new)] = new
         print(f"  {off:#07x}  {old!r} -> {new!r}")
+    menu = build_menu(os.path.dirname(os.path.abspath(prefix)))   # first: writes lo_syms.inc for the dragon
     blob = build_dragon(os.path.dirname(os.path.abspath(prefix)))
     lo = lin(DRAGON_SEG, 0)
     osb[lo:lo + len(blob)] = blob
     print(f"  {lo:#07x}  dragon blob {len(blob)} B (DRAGON_SEG {DRAGON_SEG:04x}:0000)")
-    menu = build_menu(os.path.dirname(os.path.abspath(prefix)))
     lo = lin(MENU_SEG, 0)
     osb[lo:lo + len(menu)] = menu
     print(f"  {lo:#07x}  menu blob {len(menu)} B (MENU_SEG {MENU_SEG:04x}:0000)")

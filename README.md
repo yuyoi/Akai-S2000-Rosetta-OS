@@ -211,6 +211,22 @@ stick to swap the instrument (more personalities are planned: docs/ideas.md).
 PERSONALITY=sampler python -I tools/mkbaby.py build/s2kos2.img template.hfe build/S2K_ROSETTA_SMP
 ```
 
+### Boot from a SCSI hard disk (0.31, untested on hardware)
+
+Requested by doktorhack and @conlannormington4659. Rosetta+ (the FX, SYNTH page, CCs) used to need the floppy:
+booted from a hard disk it said `ROSETTA+ FAILED`. From 0.31:
+1. Boot 0.31 from the Gotek / floppy once, as usual.
+2. SAVE → HDSK → pick the volume → type **System** (OPERATING SYSTEM) → GO. Rosetta's SAVE OS now writes 320 KB
+   (the stock 256 KB plus the Rosetta+ code), so the disk gets everything.
+3. Set the S2000 to boot from the hard disk and boot without the floppy. Rosetta looks for the floppy first, then
+   reads Rosetta+ from the first OS file in the current hard-disk volume (the stock OS's own file routine). A good
+   boot says `ROSETTA+ READY`.
+
+Notes: the OS file must be one saved by 0.31 or later (an older or stock OS file has no Rosetta+ part). The effect
+comes back as OFF after a hard-disk boot. The stock LOAD → OPERATING SYSTEM still loads only the first 256 KB, so
+it can't overrun memory with the bigger file. Emulator-tested only (the emulator has no SCSI chip, so the disk
+side was mocked): please report what your S2000 does.
+
 ### 90s sample CDs from an SD card (ZuluSCSI / BlueSCSI)
 
 The S2000 loads Akai sample CDs over SCSI, and a SCSI emulator on an SD card stands in for the CD-ROM drive
@@ -293,12 +309,13 @@ Notes for anyone hacking an S2000 / S3000-family sampler (L7A1045 voice chip, V5
 
 It boots, and the FX, menus, sampling and synth layer work on a real S2000. Expect rough edges.
 
-**⚠️ 0.29 + 0.30 are UNTESTED on hardware** (emulator only, hardware test pending). If you want proven, use 0.28.
+**⚠️ 0.29 - 0.31 are UNTESTED on hardware** (emulator only, hardware test pending; 0.30 booted fine on a real S2000 from a floppy). If you want proven, use 0.28.
 - 0.29: FX on MIDI CC 102-107; TIME / FB / RATE edits no longer mute the taps (the steppy crackle).
 - 0.30: **effect slots**: 8 combo effects (ECHO+CHO, PING+CHO, ECHO+FLG, DUB+JUNO, DUB+FLG, PING+JNO, RESO+JNO,
   TAPE+RES) in the EFFECTS cycle after RESO (idea: Looney Tune). Reverbs don't combine: they use all 30 taps.
   Combos with CHORUS / FLANGER / JUNO / TAPE carry the held-chord crackle. Plus `PERSONALITY=sampler`
   (stock MULTI back) and the sample-CD-on-SCSI how-to.
+- 0.31: **boot from a SCSI hard disk** (BlueSCSI / ZuluSCSI / real drive), no Gotek needed: see below.
 
 **Known issue:** the moving FX (CHORUS, FLANGER, JUNO, TAPE) crackle on held chords ([Walls](#walls-we-hit)).
 The static ones (ROOM, HALL, PLATE, ECHO, PINGPONG, DUB, RESO) are clean.

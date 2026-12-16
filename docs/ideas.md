@@ -45,7 +45,9 @@ songs/setups (user OK'd).
 - **Format HD** not reachable (@hucky29): fixed in 0.28.
 - **Boot from ZuluSCSI / BlueSCSI without a Gotek** (@conlannormington4659, doktorhack on Discord): SCSI boot. @theprogrammerrolandmc3039's
   route: load from the Gotek, SAVE the OS to the SCSI disk (ID 5, vol 1), boot from that. The hi code then needs
-  its own SCSI load path (today: ROSETTA+ FAILED).
+  its own SCSI load path (today: ROSETTA+ FAILED). **Built in 0.31** (emulator-tested): SAVE OS writes 320 KB,
+  the loader reads the hi part back through 0FE4:850B (find OS file / read chunks), the dragon resets the hi
+  loader + menu FX state at boot.
 - **Multi mode is missed** (@theprogrammerrolandmc3039: program / keygroup / MIDI ch without MULTI is confusing).
   The SYNTH page took over MULTI: the personality disks solve it (a sampler disk keeps stock MULTI).
 - **Auto-chop** (same user built it himself): chop every sample at transients, one keygroup-mapped chop program
