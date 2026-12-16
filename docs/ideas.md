@@ -43,7 +43,7 @@ songs/setups (user OK'd).
 ## Fan requests (YouTube comments, pulled 2026-12-15)
 - **FX on MIDI CC** (@hucky29): planned, CC 102-107 (type, wet, time, FB, rate, IN).
 - **Format HD** not reachable (@hucky29): fixed in 0.28.
-- **Boot from ZuluSCSI / BlueSCSI without a Gotek** (@conlannormington4659): SCSI boot. @theprogrammerrolandmc3039's
+- **Boot from ZuluSCSI / BlueSCSI without a Gotek** (@conlannormington4659, doktorhack on Discord): SCSI boot. @theprogrammerrolandmc3039's
   route: load from the Gotek, SAVE the OS to the SCSI disk (ID 5, vol 1), boot from that. The hi code then needs
   its own SCSI load path (today: ROSETTA+ FAILED).
 - **Multi mode is missed** (@theprogrammerrolandmc3039: program / keygroup / MIDI ch without MULTI is confusing).
