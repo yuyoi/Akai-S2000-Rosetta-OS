@@ -262,6 +262,9 @@ Noise loop on voice 25, its dry L/R (reg7 word0) = 0, one tap fn1 gain 0.4 -> L 
 - 0.34 KEY FX: send84 calls the hi code (+21, src/rosetta_kfx.asm) with the key; table 0 = the page's WET, 1 = DRY
   (the voice's stock word), 2-100 = own send 1-99. Emulator (tmp kfx034.py): KEY field follows notes (C3, C#3, D3,
   C0, G8), DRY -> 0000, own 50 -> C00F, WET 99 -> 800F, WET 50 -> C00F.
+- **0.34 on hw (12-18)**: RS PLUCK, ECHO, key 60 plucked, onset found in the audio: dry -13.2 dB every time; echo
+  tail WET -25.2, DRY -89.8 (none), own 30 -35.7 (-10.5 dB = 20 log 30/99), own 99 -25.1. klast = 60 after the note
+  (+0Bh = the key holds on hw). Lab trap: take() opens late (~0.3 s), so start it well before the note.
 
 ## Random register hunt (hw lab 2026-12-18, 0.33, tools/lab/hunt/, 441 Hz loop on voice 25)
 - **reg 0 reads back the live playhead**: word 1 = A19-4 walks the loop (E000-E07C here), word 0 = A3-0 << 12 +
