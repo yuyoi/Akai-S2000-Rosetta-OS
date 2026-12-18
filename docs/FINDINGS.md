@@ -269,6 +269,13 @@ Noise loop on voice 25, its dry L/R (reg7 word0) = 0, one tap fn1 gain 0.4 -> L 
 - **Writing FF50h (word, 30h) hung the unit at once** (loud junk out of L at -1 dB, volume knob dead = CPU gone);
   a full power cycle restored it, 0.33 verified. The word-per-page layout is a guess from the start code: get the
   V53 manual's PGR layout and try it in the emulator before any hardware write. The ROM is still undumped.
+- Schematic (service manual p.52): IC7 AM27C040 "4MBIT SYSTEM ROM", 8-bit (D0-7, BS8/16 = BROM), A0-18, /CE =
+  BROM from PLD IC12 (A0 / A19 / A20, BCYST, R/W, M/IO, UBE); the board decodes A0-A20 only (2 MB). At reset the
+  ROM answers at physical 080000-0FFFFF. RAM 2 x 512 KB (IC3 / IC8). rec/memuse_hi.txt: the OS writes logical
+  60000-920FF and A0000-F6FFF (first writer of A0000 = the disk code 1F50), so A0000 was in use.
+- **Second hang, same way**: entry 19 (FF26h, logical 4C000 = Rosetta scratch the OS never writes) = 3Fh froze the
+  unit on that first write too. So the real V53 here is not MAME's plain word table at FF00h (reads 0003h,
+  writes hang). **Never write FFxxh ports on the S2000.** The ROM gets read in a programmer (socketed 27C040, T48).
 
 ## Floppy write, the rocker (0.25, emulator-checked 2026-10-14)
 - **Raw sector write** = the raw read `1F50:00BB` (CL cyl, DH head, DL sector 1-based, CH 3 = 1 KB, BX bytes,
