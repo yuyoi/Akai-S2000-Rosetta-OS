@@ -195,6 +195,21 @@ Per-voice registers: 0 start, 1 end + rate (4.12 fixed point vs 44.1k), 2 loop, 
 - So filter "flavours" in Rosetta = movement only (cutoff / res curves, key track, env shapes, glide); real
   character needs analog filters on the 8 outs (hw/ib208_clone).
 
+## Send bus hunt (hw lab 2026-12-18, 0.31, tools/lab/buslab.py, Focusrite in 1-2)
+Noise loop on voice 25, its dry L/R (reg7 word0) = 0, one tap fn1 gain 0.4 -> L at 100 ms; levels in dB RMS.
+- **reg7 word1 dest nibble**: bit 3 = send on (dest 0-7 = silence). Bits 1-0 pick where the send goes:
+  0 = straight to L out (-31.8, louder than the wet -39.8 = the bare send level), 1 = straight to R, 2 = also R
+  (maybe a separate output the board mixes into R, or an individual out for the IB-208P: untested), 3 = the delay engine.
+  Bit 2 changes nothing heard (8 = C, 9 = D, A = E, B = F). So a voice has a second, independently levelled path to L or R.
+- **e bits (7-4)**: all 16 values identical (+-0.1 dB). Nothing audible on the send.
+- **Tap route 2**: silent alone; a tap behind it (fn2, 200 ms) hears the same with or without it, so route 2 does not feed
+  the line audibly. Same "2" mystery as the dest: a possible individual-out path.
+- **Tap word 86h (the preset "x" field)**: 9 values, no change. Reads back 0.
+- **fn11 = the line length** (word = 2 - length; stock 65535 -> 0x0003). Word 0 or FFFF = a 2-3 sample line: the wet is gone.
+  Never zero fn11 with the taps. A shorter line = a shorter maximum delay (untried: small rooms, resonators).
+- **Verdict: one FX input.** No second send bus via e, dest, route 2 or x. Per-key-group FX on/off works (dest 3 vs off);
+  different FX per key group needs voice-side tricks. Open lead: the "2" paths on a machine with an IB-208P (or the clone).
+
 ## Floppy write, the rocker (0.25, emulator-checked 2026-10-14)
 - **Raw sector write** = the raw read `1F50:00BB` (CL cyl, DH head, DL sector 1-based, CH 3 = 1 KB, BX bytes,
   ES:BP buffer, AL 0 = OK) with two immediates flipped for the call: `1F50:0158` DMA mode 4 → 8 (memory to the

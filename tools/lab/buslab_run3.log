@@ -1,0 +1,52 @@
+version 0x31
+hi header matches build/rosetta_hi.bin
+voice 25 reg7: L/R 0x0 send 0xc00f
+floor (tap gain 0)                 L  -92.3  R  -91.1
+BASE e0 dest F, fn1 -> L           L  -39.8  R  -90.9
+A e=0 dest F                       L  -39.9  R  -90.9
+A e=1 dest F                       L  -39.8  R  -90.9
+A e=2 dest F                       L  -39.8  R  -90.9
+A e=3 dest F                       L  -39.8  R  -90.9
+A e=4 dest F                       L  -39.9  R  -90.9
+A e=5 dest F                       L  -39.9  R  -90.9
+A e=6 dest F                       L  -39.8  R  -90.9
+A e=7 dest F                       L  -39.8  R  -90.9
+A e=8 dest F                       L  -39.9  R  -90.9
+A e=9 dest F                       L  -39.9  R  -90.9
+A e=A dest F                       L  -39.9  R  -90.9
+A e=B dest F                       L  -39.9  R  -90.9
+A e=C dest F                       L  -39.9  R  -90.9
+A e=D dest F                       L  -40.0  R  -90.9
+A e=E dest F                       L  -39.9  R  -90.9
+A e=F dest F                       L  -39.9  R  -90.9
+B dest=0 e0                        L  -92.3  R  -91.0
+B dest=1 e0                        L  -92.3  R  -91.0
+B dest=2 e0                        L  -92.3  R  -91.0
+B dest=3 e0                        L  -92.3  R  -91.0
+B dest=4 e0                        L  -92.3  R  -91.0
+B dest=5 e0                        L  -92.3  R  -91.0
+B dest=6 e0                        L  -92.3  R  -91.0
+B dest=7 e0                        L  -92.3  R  -91.0
+B dest=8 e0                        L  -31.8  R  -90.6
+B dest=9 e0                        L  -91.5  R  -30.1
+B dest=A e0                        L  -91.6  R  -30.2
+B dest=B e0                        L  -39.8  R  -90.9
+B dest=C e0                        L  -31.8  R  -90.6
+B dest=D e0                        L  -91.5  R  -30.1
+B dest=E e0                        L  -91.5  R  -30.2
+C fn1 route 2 alone                L  -92.3  R  -91.1
+C fn1 route 2 + fn2 -> L 200ms     L  -39.9  R  -90.9
+C fn2 -> L 200ms alone (ref)       L  -39.9  R  -90.9
+fn1 word 86h reads 0x0
+D e=0 fn1 x=0001                   L  -39.9  R  -90.9
+D e=0 fn1 x=0002                   L  -39.9  R  -90.9
+D e=0 fn1 x=0004                   L  -39.8  R  -91.0
+D e=0 fn1 x=0008                   L  -39.8  R  -90.9
+D e=0 fn1 x=0010                   L  -39.8  R  -90.9
+D e=0 fn1 x=0100                   L  -39.8  R  -90.9
+D e=0 fn1 x=1000                   L  -39.8  R  -90.9
+D e=0 fn1 x=8000                   L  -39.8  R  -90.9
+D e=0 fn1 x=FFFF                   L  -39.8  R  -90.9
+
+quiet e values (fn1 stopped hearing): none
+tone off, taps zeroed, results in tools/lab/buslab.json
