@@ -260,6 +260,16 @@ Noise loop on voice 25, its dry L/R (reg7 word0) = 0, one tap fn1 gain 0.4 -> L 
 - **E0 bank latched at key-on: no effect** either (banks 0 / 3 / 5 / 6 / 7 E2 / E4 = 20h / 8000h / FFFFh, banks 1 / 2 / 4
   other values, each followed by a key-on): level, pitch and purity unchanged within 0.5 dB.
 
+## Boot EPROM + the V53 memory mapper (hw lab 2026-12-18): HANDLE WITH CARE
+- The ROM's start code (also in the OS file at 2000:2C70): RETXA 10h (normal mode), page registers FF00h + 2n
+  (word outs) = n for n 0-31 and 60h + n - 32 for 32-63, then copies logical C000-F000:0000 (the ROM in normal
+  mode, 256 KB) to 0-3FFFF, sets [8690] = 1, [8691] = (FF80h bit 0) << 4, PGR 48-63 = 70h-7Fh, BRKXA 13h, jmp 0:0.
+- Running OS: FF80h reads A301h (bit 0 = extended addressing on). The page registers read back 0003h (all 64):
+  write-only, so the current map can't be read.
+- **Writing FF50h (word, 30h) hung the unit at once** (loud junk out of L at -1 dB, volume knob dead = CPU gone);
+  a full power cycle restored it, 0.33 verified. The word-per-page layout is a guess from the start code: get the
+  V53 manual's PGR layout and try it in the emulator before any hardware write. The ROM is still undumped.
+
 ## Floppy write, the rocker (0.25, emulator-checked 2026-10-14)
 - **Raw sector write** = the raw read `1F50:00BB` (CL cyl, DH head, DL sector 1-based, CH 3 = 1 KB, BX bytes,
   ES:BP buffer, AL 0 = OK) with two immediates flipped for the call: `1F50:0158` DMA mode 4 → 8 (memory to the
