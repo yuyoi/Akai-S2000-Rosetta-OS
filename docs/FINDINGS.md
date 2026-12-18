@@ -246,6 +246,20 @@ Noise loop on voice 25, its dry L/R (reg7 word0) = 0, one tap fn1 gain 0.4 -> L 
   - Entering SAMPLE resets every voice (the reader too: LR 0, volume 0). FX "on" by poking LO_fxon alone did not
     start the delay engine; a preset select (lab.select = stepping with EFFECTS) did.
 
+## Random register hunt (hw lab 2026-12-18, 0.33, tools/lab/hunt/, 441 Hz loop on voice 25)
+- **reg 0 reads back the live playhead**: word 1 = A19-4 walks the loop (E000-E07C here), word 0 = A3-0 << 12 +
+  fraction, word 2 = 000Fh (the start flag 100h is gone once playing). Firmware can see where any voice is.
+- **Writing reg 0 mid-note parks the voice**: it reads 010Fh / the new address and stays there, silent, until a
+  key-on. Write + key-on (reg 8 port 88h) resumes from the new spot with the envelope untouched (reg 3 stays
+  ~1F80h) = a retrigger / stutter without re-running the note start. Over MIDI the lab gets ~2 jumps a second, too
+  slow to judge the click: a firmware test.
+- **reg 8 / 9 = internal state, not features**: words 0 / 1 change on every read like sample values (interpolator /
+  filter history), word 2 reads 000Fh (as reg 5 / 6 word 2). Writing word 2 = junk: loud low rumble (+10 dB,
+  30-80 Hz, 8-9 dB wobble on reg 9) or silence; vstart's 8Ch zeroing at the next note clears it. Words 0 / 1:
+  no effect. Never write word 2.
+- **E0 bank latched at key-on: no effect** either (banks 0 / 3 / 5 / 6 / 7 E2 / E4 = 20h / 8000h / FFFFh, banks 1 / 2 / 4
+  other values, each followed by a key-on): level, pitch and purity unchanged within 0.5 dB.
+
 ## Floppy write, the rocker (0.25, emulator-checked 2026-10-14)
 - **Raw sector write** = the raw read `1F50:00BB` (CL cyl, DH head, DL sector 1-based, CH 3 = 1 KB, BX bytes,
   ES:BP buffer, AL 0 = OK) with two immediates flipped for the call: `1F50:0158` DMA mode 4 → 8 (memory to the
