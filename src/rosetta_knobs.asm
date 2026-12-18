@@ -9,7 +9,8 @@
 HI_BLOCK  equ 273                 ; set by mkbaby.py
 %endif
 KN_BLOCK  equ HI_BLOCK + (kn_blk - $$) / 1024
-KN_NB     equ lr_en + 1 - lr_bpm  ; lr_bpm .. lr_en: one run of bytes in rosetta_lrev.asm
+KN_NB     equ lr_fwd + 1 - lr_bpm ; lr_bpm .. lr_fwd: one run of bytes in rosetta_lrev.asm (0.33 added lr_fwd:
+                                  ; an older block holds one byte less and loads too, FWD stays REV)
 KO_N      equ 4                   ; block: "RKNB", KN_NB, 0, REV FB (w), MFX IN (w), the knob bytes
 KO_FB     equ 6
 KO_IN     equ 8
@@ -23,11 +24,14 @@ kn_load:
         jne .r
         cmp word [cs:kn_blk + 2], 'NB'
         jne .r
-        cmp byte [cs:kn_blk + KO_N], KN_NB
-        jne .r
+        mov cl, [cs:kn_blk + KO_N]
+        cmp cl, KN_NB
+        ja .r
+        cmp cl, KN_NB - 1
+        jb .r
         mov si, kn_blk + KO_LR
         mov di, lr_bpm
-        mov cx, KN_NB
+        xor ch, ch
 .c:     mov al, [cs:si]
         mov [cs:di], al
         inc si

@@ -25,6 +25,10 @@
 ;   ping-pong each chunk on the other side; tone = the wet voice's own low-pass
 ;   start/end a loop inside the reversed chunk, like a sample's loop points: only START..END % plays, round and
 ;             round until the next chunk (each pass faded in / out)
+;   direction (0.33) REV / FWD: FWD reads each chunk forwards instead, from far enough back that it never
+;             passes the newest sample (OCT +1: 2N samples in N frames, so it starts N + LR_FM back). FWD + OCT +1
+;             = an octave-up pitch shifter on the input; with FB its output goes round again = SHIMMER (the
+;             octaves climb). START / END are not used forwards (the whole chunk plays)
 LR_HOFF   equ 0x4000              ; input history 4000:4000-DFFF (20480 words; LABBUF / SCANBUF overlap it, they
 LR_HEND   equ 0xE000              ; are never used on the SAMPLE page)
 LR_BOFF   equ 0xE000              ; ch3 ring 4000:E000-FFFF = linear 4E000h
@@ -33,12 +37,81 @@ LR_D      equ 512                 ; frames our writes lead ch3 (11.6 ms; hw: pas
                                   ; with feedback on)
 LR_FMIN   equ 258                 ; shortest fade (2^24 / it must fit 16 bits)
 LR_NMIN   equ 2048
+LR_FM     equ 2048                ; FWD: history samples kept between the read and the newest (a pass's block
+                                  ; reads up to ~900 frames at OCT +1 while the history only grows after it)
 LR_ELVL   equ 0x741A              ; the wet voice's envelope level (its template, 2D95:38C0 + 16h)
 LR_ESTEP  equ 0x1388              ; fastest envelope step we use = the OS's own for this voice (hw 0.24: 7FFFh
                                   ; never climbed: the wet stayed silent after a release)
 LR_EMIN   equ (LR_ELVL * 256) / LR_ESTEP + 1  ; = the shortest attack / release, frames (~34 ms)
 RING      equ 0x90D0              ; the OS's ADC ring (segment 0), 0x2000 bytes
 RETF_0FE4 equ 0x522C              ; a `retf` in segment 0FE4 (after 5229 `call 5390`): near-call trampoline
+
+; the chunk reader (DS = hi; DF = 1 backwards, 0 forwards): %1 = si after reading the history's last sample in
+; this direction, %2 = where it goes on from. cx = pairs x 2 frames, es:di = our ring
+%macro RDR 2
+        mov al, [cs:lr_e]
+        or al, al
+        jz %%e0
+        js %%em
+        cmp al, 1
+        jne %%eg
+        shr cx, 1                 ; e = 1: each history sample, then halfway to the next (a pair of frames)
+        mov bx, [cs:lr_cur]
+%%e1:   mov [es:di + 2], bx
+        lodsw
+        cmp si, %1
+        jne %%e1a
+        mov si, %2
+%%e1a:  mov dx, ax
+        sar ax, 1
+        mov bp, bx
+        sar bp, 1
+        add ax, bp
+        mov [es:di + 6], ax
+        mov bx, dx
+        add di, 8
+        loop %%e1
+        mov [cs:lr_cur], bx
+        jmp .rx
+%%eg:   mov bx, [cs:lr_out]       ; e >= 2: 2^e frames per history sample, linear steps
+        mov dx, [cs:lr_dst]
+        mov bp, [cs:lr_cnt]
+%%ei:   mov [es:di + 2], bx
+        add di, 4
+        add bx, dx
+        dec bp
+        jnz %%ein
+        call lr_next
+%%ein:  loop %%ei
+        mov [cs:lr_out], bx
+        mov [cs:lr_dst], dx
+        mov [cs:lr_cnt], bp
+        jmp .rx
+%%e0:   lodsw                     ; e = 0: a history sample a frame
+        cmp si, %1
+        jne %%e0a
+        mov si, %2
+%%e0a:  mov [es:di + 2], ax
+        add di, 4
+        loop %%e0
+        jmp .rx
+%%em:   lodsw                     ; e = -1 (octave up at 44.1 kHz): two a frame, averaged
+        cmp si, %1
+        jne %%em1
+        mov si, %2
+%%em1:  sar ax, 1
+        mov dx, ax
+        lodsw
+        cmp si, %1
+        jne %%em2
+        mov si, %2
+%%em2:  sar ax, 1
+        add ax, dx
+        mov [es:di + 2], ax
+        add di, 4
+        loop %%em
+        jmp .rx
+%endmacro
 
 lr_run:
         cmp byte [cs:lr_act], 0
@@ -413,68 +486,13 @@ lr_fill:
         push ds
         mov ax, cs
         mov ds, ax
-        std
-        mov al, [cs:lr_e]
-        or al, al
-        jz .e0
-        js .em
-        cmp al, 1
-        jne .eg
-        shr cx, 1                 ; e = 1: each history sample, then halfway to the next (a pair of frames)
-        mov bx, [cs:lr_cur]
-.e1:    mov [es:di + 2], bx
-        lodsw
-        cmp si, LR_HOFF - 2
-        jne .e1a
-        mov si, LR_HEND - 2
-.e1a:   mov dx, ax
-        sar ax, 1
-        mov bp, bx
-        sar bp, 1
-        add ax, bp
-        mov [es:di + 6], ax
-        mov bx, dx
-        add di, 8
-        loop .e1
-        mov [cs:lr_cur], bx
-        jmp .rx
-.eg:    mov bx, [cs:lr_out]       ; e >= 2: 2^e frames per history sample, linear steps
-        mov dx, [cs:lr_dst]
-        mov bp, [cs:lr_cnt]
-.ei:    mov [es:di + 2], bx
-        add di, 4
-        add bx, dx
-        dec bp
-        jnz .ein
-        call lr_next
-.ein:   loop .ei
-        mov [cs:lr_out], bx
-        mov [cs:lr_dst], dx
-        mov [cs:lr_cnt], bp
-        jmp .rx
-.e0:    lodsw                     ; e = 0: a history sample a frame
-        cmp si, LR_HOFF - 2
-        jne .e0a
-        mov si, LR_HEND - 2
-.e0a:   mov [es:di + 2], ax
-        add di, 4
-        loop .e0
-        jmp .rx
-.em:    lodsw                     ; e = -1 (octave up at 44.1 kHz): two a frame, averaged
-        cmp si, LR_HOFF - 2
-        jne .em1
-        mov si, LR_HEND - 2
-.em1:   sar ax, 1
-        mov dx, ax
-        lodsw
-        cmp si, LR_HOFF - 2
-        jne .em2
-        mov si, LR_HEND - 2
-.em2:   sar ax, 1
-        add ax, dx
-        mov [es:di + 2], ax
-        add di, 4
-        loop .em
+        cmp byte [cs:lr_fw], 0
+        je .bk
+        jmp .fw
+.bk:    std
+        RDR LR_HOFF - 2, LR_HEND - 2
+.fw:    cld                       ; FWD (0.33): the same readers forwards, wrapping at the history end
+        RDR LR_HEND, LR_HOFF
 .rx:    cld
         pop ds
         mov [cs:lr_rr], si
@@ -708,9 +726,12 @@ lr_hput:
 lr_next:
         mov bx, [cs:lr_nx]
         lodsw
-        cmp si, LR_HOFF - 2
-        jne .a
+        cmp si, LR_HOFF - 2       ; (backwards: past the start; forwards: past the end)
+        jne .a0
         mov si, LR_HEND - 2
+.a0:    cmp si, LR_HEND
+        jne .a
+        mov si, LR_HOFF
 .a:     mov [cs:lr_nx], ax
         sar ax, 1
         mov dx, bx
@@ -733,6 +754,8 @@ lr_chunk:
         mov [cs:lr_rl], al
         mov al, [cs:lr_eq]
         mov [cs:lr_e], al
+        mov al, [cs:lr_fwd]
+        mov [cs:lr_fw], al
         mov ax, [cs:lr_nq]
         mov [cs:lr_n], ax
         shr ax, 1                 ; fade = LR_FMIN .. N / 2 by SWELL
@@ -809,6 +832,27 @@ lr_chunk:
 .a0:    mov [cs:lr_hw], ax
 .h:     call lr_back              ; the newest sample
         mov [cs:lr_nw], ax
+        cmp byte [cs:lr_fw], 0
+        je .rv
+        mov ax, [cs:lr_n]         ; FWD: the whole chunk; start = newest - (C - A) - LR_FM history samples, C = N x
+        mov [cs:lr_s], ax         ; 2^-e read, A = N >> rl written meanwhile (C <= A: LR_FM only)
+        mov dx, ax
+        mov cl, [cs:lr_rl]
+        shr dx, cl
+        mov cl, [cs:lr_e]
+        or cl, cl
+        js .f1
+        shr ax, cl
+        jmp .f2
+.f1:    shl ax, 1
+.f2:    sub ax, dx
+        jae .f3
+        xor ax, ax
+.f3:    add ax, LR_FM
+        shl ax, 1
+        mov [cs:lr_soff], ax
+        jmp lr_slice
+.rv:
         mov al, [cs:lr_en]        ; START / END: the slice = (END + 1 - START) % of N, at least 4 fades long
         sub al, [cs:lr_st]
         jnc .s1
@@ -866,7 +910,7 @@ lr_slice:
         mov bx, ax                ; e = 1: it is the current sample
         mov bx, [cs:bx]
         mov [cs:lr_cur], bx
-        call lr_back
+        call lr_step
         mov [cs:lr_rr], ax
         ret
 .g:     mov bx, ax                ; e >= 2: it is the first 'next'; the reader starts on it at once
@@ -875,12 +919,21 @@ lr_slice:
         mov [cs:lr_out], bx
         mov word [cs:lr_dst], 0
         mov word [cs:lr_cnt], 1
-        call lr_back
+        call lr_step
         mov [cs:lr_rr], ax
         mov cl, [cs:lr_e]
         mov ax, 1
         shl ax, cl
         mov [cs:lr_ecnt], ax
+.r:     ret
+
+lr_step:                      ; ax = the next history sample in the chunk's direction (wraps)
+        cmp byte [cs:lr_fw], 0
+        je lr_back
+        add ax, 2
+        cmp ax, LR_HEND
+        jb .r
+        mov ax, LR_HOFF
 .r:     ret
 
 lr_back:                      ; ax = the history sample before ax (wraps)
@@ -917,9 +970,11 @@ lr_comp:  db 0                ; comp 0-99
 lr_st:    db 3                ; (boot 3) start 0-99 (% into the reversed chunk)
 lr_dry:   db 99               ; the dry input's level 0-99 (99 = stock)
 lr_en:    db 75               ; (boot 75) end 0-99 (last %)
+lr_fwd:   db 0                ; 0.33 direction: 0 REV, 1 FWD (saved: the last knob byte)
 lr_divm:  db 4, 8, 12, 16, 24 ; in sixteenths
 
 lr_act:   db 0
+lr_fw:    db 0                ; direction in use (lr_fwd taken at the next chunk)
 lr_rl:    db 0                ; history rate in use: 44.1 kHz >> lr_rl
 lr_rlq:   db 0                ; ... wanted (taken at the next chunk), likewise lr_e / lr_n
 lr_e:     db 0                ; read step 2^-e

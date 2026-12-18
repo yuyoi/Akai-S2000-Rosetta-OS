@@ -317,6 +317,7 @@ It boots, and the FX, menus, sampling and synth layer work on a real S2000. Expe
   (stock MULTI back) and the sample-CD-on-SCSI how-to.
 - 0.31: **boot from a SCSI hard disk** (BlueSCSI / ZuluSCSI / real drive), no Gotek needed: see below.
 - 0.32: **WILD** on the FX page (scroll right past RATE; MIDI CC 108, 64+ = on): TIME / FEEDBACK / RATE moves stutter and glitch again like 0.28 (Looney Tuney missed the wildness after the 0.29 smoothing). A `!` after RATE shows it is on. Untested on hardware.
+- 0.33: **SHIMMER on the input**: the live reverse (SAMPLE page, EFFECTS, a REV type) gets a 5th page, **DIR REV / FWD**. FWD plays each chunk forwards instead of backwards; with OCT +1 that is an octave-up pitch shifter on your guitar, and FB sends it round again so the octaves climb (the chip's reverb of the REV type on top). LEN sets the grain (short = smoother). Saved with SAV; older saved knobs still load. Checked in tools/lrsim.py, untested on hardware.
 
 **Known issue:** the moving FX (CHORUS, FLANGER, JUNO, TAPE) crackle on held chords ([Walls](#walls-we-hit)).
 The static ones (ROOM, HALL, PLATE, ECHO, PINGPONG, DUB, RESO) are clean.

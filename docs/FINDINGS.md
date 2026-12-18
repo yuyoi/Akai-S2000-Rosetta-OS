@@ -238,6 +238,13 @@ Noise loop on voice 25, its dry L/R (reg7 word0) = 0, one tap fn1 gain 0.4 -> L 
     The echo time is random per key-on (420-1150 ms seen): firmware must key the reader at write position - delay.
   - **Shimmer (tools/lab/shimlab.py)**: reader rate 2000h = 881.7 Hz from a 441 Hz source (97% of the power on it),
     1800h = 661.3 Hz (98%). No dropouts at the lap; the residue is the phase jump once per 65536 / (rate - 1) samples.
+    By ear (the user, Ode to Joy on the test tone): the shimmer pass was "epic", the dub ones "bloopy". The reader at
+    lvl 3F80h / LR 40h was ~26 dB under the dry (unheard); LR 7Fh + lvl 7F00h = -14 dB (FF00h no louder).
+  - **The readers fail on the SAMPLE page**: there (chip in input mode) a reader at word 0 plays silence: test tone
+    sent at 66h, nothing at 2x on the reader side. The chip's own taps still echo the input. So the input
+    shimmer is the CPU's job instead: 0.33 live reverse DIR FWD (tools/lrsim.py checks it).
+  - Entering SAMPLE resets every voice (the reader too: LR 0, volume 0). FX "on" by poking LO_fxon alone did not
+    start the delay engine; a preset select (lab.select = stepping with EFFECTS) did.
 
 ## Floppy write, the rocker (0.25, emulator-checked 2026-10-14)
 - **Raw sector write** = the raw read `1F50:00BB` (CL cyl, DH head, DL sector 1-based, CH 3 = 1 KB, BX bytes,

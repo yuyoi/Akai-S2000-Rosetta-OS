@@ -6,10 +6,11 @@
 ; rocker (0.25, sent as keys 8 / 9 / 4 / 5): half push = previous / next knob straight over the pages, full = a page:
 ;   >REVERSE >IN  70    >FB   35>ATK  40    >STR   0>END  99    >PNG OFF>DRY  99
 ;   >1/8     >BPM  92   >REL  30>CMP  60    >OCT   0>TON  99    >SWL   0>SAV  OK
+; page 5 (0.33): >DIR FWD = the chunks forwards (FWD + OCT +1 + FB = SHIMMER, src/rosetta_lrev.asm)
 ; SAV (0.25): any value step writes the knobs to the boot floppy (src/rosetta_knobs.asm); OK / ERR stays until
 ; the cursor or page moves.
 ; DIV is LEN (ms, 10 ms a step) while BPM is FREE (one below the slowest tempo).
-RV_NP     equ 4
+RV_NP     equ 5
 K_NONE    equ 0
 K_TYPE    equ 1
 K_IN      equ 2                   ; menu-code words (MFX IN, FX FB)
@@ -20,6 +21,7 @@ K_BPM     equ 6
 K_OCT     equ 7
 K_ONOFF   equ 8
 K_SAV     equ 9                   ; save the knobs (rosetta_knobs.asm)
+K_DIR     equ 10                  ; REV / FWD (a hi byte 0 / 1)
 RVF       equ 10                  ; field: pos (line x 16 + col), kind, var, min, max, label[4]
 
 rv_ui:
@@ -389,6 +391,8 @@ rv_one:
         je .oct
         cmp bl, K_ONOFF
         je .onoff
+        cmp bl, K_DIR
+        je .dir
         cmp bl, K_BPM
         jne .num
         cmp al, 39
@@ -421,6 +425,13 @@ rv_one:
         jz .r
         mov word [cs:di], 'ER'
         mov byte [cs:di + 2], 'R'
+        ret
+.dir:   mov word [cs:di], 'RE'
+        mov byte [cs:di + 2], 'V'
+        or al, al
+        jz .r
+        mov word [cs:di], 'FW'
+        mov byte [cs:di + 2], 'D'
         ret
 .onoff: mov word [cs:di], 'OF'
         mov byte [cs:di + 2], 'F'
@@ -519,3 +530,7 @@ rv_fields:
         FLD 8, K_NUM, lr_dry, 0, 99, "DRY "
         FLD 16, K_NUM, lr_sw, 0, 99, "SWL "
         FLD 24, K_SAV, 0, 0, 0, "SAV "
+        FLD 0, K_DIR, lr_fwd, 0, 1, "DIR "
+        FLD 8, K_NONE, 0, 0, 0, "    "
+        FLD 16, K_NONE, 0, 0, 0, "    "
+        FLD 24, K_NONE, 0, 0, 0, "    "

@@ -5,7 +5,8 @@ DMA pointers, every mode checked against numpy. Run it after any engine change, 
 
 Each pass the "ADC" writes 200-600 samples into the ring at 0:90D0, lr_fill runs, then "ch3" reads as many frames
 from our ring (it starts 512 frames behind our first write, like on hw). L must equal the input 512 frames late;
-R must be the previous chunk backwards (at the octave's speed, inside START..END). Half / quarter rate shows
+R must be the previous chunk backwards (at the octave's speed, inside START..END), or with FWD (0.33) the input
+forwards from LR_FM + (read - written) history samples back. Half / quarter rate shows
 ~0.5 % error (the interpolation); full rate is exact. "runaway" = a loop that never ends.
 """
 import os
@@ -91,12 +92,12 @@ def r16(a):
     return struct.unpack("<H", mu.mem_read(a, 2))[0]
 
 
-def run(sig, lenms=390, pfb=0, bpm=0, div=1, oct_=0, st=0, en=99, passes=400, seed=1):
+def run(sig, lenms=390, pfb=0, bpm=0, div=1, oct_=0, st=0, en=99, fwd=0, passes=400, seed=1):
     """knobs as on the REV menu; returns (state, input, L, R) as ch3 read them"""
     rng = np.random.default_rng(seed)
     w8(LO + ls("fxon"), 8)                                    # REVERSE
     w16(LO + ls("pfb"), pfb)
-    for n, v in (("lr_bpm", bpm), ("lr_div", div), ("lr_oct", oct_), ("lr_st", st), ("lr_en", en)):
+    for n, v in (("lr_bpm", bpm), ("lr_div", div), ("lr_oct", oct_), ("lr_st", st), ("lr_en", en), ("lr_fwd", fwd)):
         w8(HI + hs(n), v)
     w16(HI + hs("lr_lenms"), lenms)
     mu.mem_write(HI + 0x4000, bytes(0xC000))                 # = lr_start's state, minus the OS / chip calls
@@ -104,7 +105,7 @@ def run(sig, lenms=390, pfb=0, bpm=0, div=1, oct_=0, st=0, en=99, passes=400, se
     w16(HI + hs("lr_j"), 0xFFFF)
     w16(HI + hs("lr_wb"), 0xE000 + D * 4)
     w16(HI + hs("lr_last"), 0)
-    for n in ("lr_hph", "lr_side", "lr_evaon", "lr_evron"):
+    for n in ("lr_hph", "lr_side", "lr_evaon", "lr_evron", "lr_fw"):
         w8(HI + hs(n), 0)
     mu.mem_write(HI + hs("lr_c3f"), bytes(4))
     mu.mem_write(HI + hs("lr_wf"), struct.pack("<I", D))
@@ -149,7 +150,13 @@ def check(name, **kw):
             o = D + c * n + j
             if o >= len(R):
                 break
-            errs.append(abs(R[o] - np.interp(c * n - 1 - (p0 + js) * sp, np.arange(len(inp)), inp)))
+            if kw.get("fwd"):                                  # FWD: from (C - A)+ + LR_FM history samples back
+                rl = stt["rl"]
+                back = (max(int(n * sp) >> rl, n >> rl) - (n >> rl) + 2048) << rl
+                want = c * n - 1 - back + j * sp
+            else:
+                want = c * n - 1 - (p0 + js) * sp
+            errs.append(abs(R[o] - np.interp(want, np.arange(len(inp)), inp)))
     errs = np.array(errs) if errs else np.zeros(1)
     lok = np.array_equal(L[D + 2000:D + 6000], inp[2000:6000])
     print(f"{name:22s} chunk {n:5d} ({n / SR * 1000:4.0f} ms) slice {sl:5d} 44.1k>>{stt['rl']} e {stt['e']:2d} | "
@@ -166,4 +173,14 @@ if __name__ == "__main__":
     check("92 bpm 1/4 oct -1", bpm=92, div=3, oct_=-1)
     check("START 20 END 39", lenms=160, st=20, en=39)
     check("1/8 START 50 END 59", bpm=92, div=1, st=50, en=59)
-    check("160 ms FB 40 (+repeats)", lenms=160, pfb=40)   # feedback adds the repeats: R differs on purpose
+    check("160 ms FB 40 (+repeats)", lenms=160, pfb=40)
+    check("FWD 92 bpm 1/16 oct +1", bpm=92, div=0, oct_=1, fwd=1)
+    check("FWD 80 ms oct +1", lenms=80, oct_=1, fwd=1)
+    check("FWD 150 ms oct +1", lenms=150, oct_=1, fwd=1)
+    check("FWD 300 ms oct +1 (22k)", lenms=300, oct_=1, fwd=1)
+    check("FWD 160 ms oct 0", lenms=160, fwd=1)
+    check("FWD 390 ms oct 0 (22k)", lenms=390, fwd=1)
+    check("FWD 160 ms oct -1", lenms=160, oct_=-1, fwd=1)
+    check("FWD 92 bpm 1/4 oct -1", bpm=92, div=3, oct_=-1, fwd=1)
+    check("FWD 92 1/4 START 50 (unused)", bpm=92, div=3, st=50, en=59, fwd=1)
+    check("FWD 80 ms oct +1 FB 60", lenms=80, oct_=1, fwd=1, pfb=60)   # shimmer: R differs on purpose   # feedback adds the repeats: R differs on purpose
