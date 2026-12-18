@@ -316,6 +316,7 @@ It boots, and the FX, menus, sampling and synth layer work on a real S2000. Expe
   Combos with CHORUS / FLANGER / JUNO / TAPE carry the held-chord crackle. Plus `PERSONALITY=sampler`
   (stock MULTI back) and the sample-CD-on-SCSI how-to.
 - 0.31: **boot from a SCSI hard disk** (BlueSCSI / ZuluSCSI / real drive), no Gotek needed: see below.
+- 0.32: **WILD** on the FX page (scroll right past RATE; MIDI CC 108, 64+ = on): TIME / FEEDBACK / RATE moves stutter and glitch again like 0.28 (Looney Tuney missed the wildness after the 0.29 smoothing). A `!` after RATE shows it is on. Untested on hardware.
 
 **Known issue:** the moving FX (CHORUS, FLANGER, JUNO, TAPE) crackle on held chords ([Walls](#walls-we-hit)).
 The static ones (ROOM, HALL, PLATE, ECHO, PINGPONG, DUB, RESO) are clean.

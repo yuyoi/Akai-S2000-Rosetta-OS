@@ -3,7 +3,9 @@
 ;
 ; Page 0x0C of mode 6 (stock "EB16 not present") becomes
 ;     >HALL    >WET 50          TYPE / WET (send level 0-99)
-;     >T100 >F100 >R100         TIME % (delays/size) / FEEDBACK % / LFO RATE %
+;     >T100 >F100 >R100         TIME % (delays/size) / FEEDBACK % / LFO RATE %  (! at the end = WILD on)
+; Past RATE: line 2 shows " R100 >WILD  ON ": WILD = TIME / FB / RATE edits mute and rewrite all taps, the 0.28
+; stutter (Looney Tuney missed the "wildness" after the 0.29 fix). Wheel up = ON, down = OFF.
 ; '>' marks the selected field. Soft keys 0x40/0x41 (r2c1/r5c1) move it, the inner DATA wheel ([73A5]) and
 ; the +-1 step ([73AC]) and soft keys 0x44-0x47 change it. EFFECTS again = next type.
 
@@ -14,12 +16,13 @@ INCDEC    equ 0x73AC          ; +1 / -1 step from port 0x40 bits 5/2 with slow r
 ROCKER    equ 0x73A4          ; the big knob's rocker ring (panel, added at 2345-side 1BD52 with the wheel): half push +-1,
                               ; full push +-5 = a jump. Stock: the cursor / a list 1 or 5 at a time (0FE4:0478, 1F50:05CE)
 FXPAGE    equ 0x0C
-NFIELDS   equ 5
+NFIELDS   equ 6
 F_TYPE    equ 0
 F_WET     equ 1
 F_TIME    equ 2
 F_FB      equ 3
 F_RATE    equ 4
+F_WILD    equ 5
 
 ; ---------------------------------------------------------------------------------------------
 ; EFFECTS key (0FE4:03CB, EB16-absent path; the OS draws page 0x0C from RAM right after).
@@ -187,7 +190,15 @@ fx_change:
         je fx_show
         call fx_settype
         jmp fx_show
-.p:     xor bh, bh
+.p:     cmp bl, F_WILD
+        jne .p2
+        mov cl, 1             ; WILD: up = on, down = off
+        or ax, ax
+        jns .wo
+        xor cl, cl
+.wo:    mov [cs:wild], cl
+        jmp fx_show
+.p2:    xor bh, bh
         shl bx, 1
         mov di, [cs:fparam+bx]
         cmp bl, F_WET * 2
@@ -314,7 +325,7 @@ hi_rv:  cmp byte [cs:ctx], CTX_SYN    ; the SYNTH page: header +1E, same protoco
         ret
 
 ; far, from the hi code's tick (MIDI CC 102-107, so it runs in the main loop like the FX page): al = param
-; (0 TYPE, 1 WET, 2 TIME, 3 FB, 4 RATE, 5 IN), ah = CC value 0-127, scaled onto the page's own range
+; (0 TYPE, 1 WET, 2 TIME, 3 FB, 4 RATE, 5 IN, 6 WILD), ah = CC value 0-127, scaled onto the page's own range
 fx_ext: push es
         pusha
         mov cl, ah
@@ -357,7 +368,15 @@ fx_ext: push es
         add ax, 10                ; RATE 10-400
         mov [cs:prate], ax
         jmp .ap
-.i:     cmp al, 5
+.i:     cmp al, 6
+        jne .i5
+        xor al, al                ; WILD: 64+ = on
+        cmp ah, 64
+        jb .wl
+        inc al
+.wl:    mov [cs:wild], al
+        jmp .show
+.i5:    cmp al, 5
         jne .done
         mov bx, 99
         call sc127
@@ -487,7 +506,27 @@ fx_render:
         mov di, fxbuf + 28
         call itoa3
         mov byte [cs:fxbuf + 31], ' '
-        pop ax
+        cmp byte [cs:wild], 0
+        je .nw1
+        mov byte [cs:fxbuf + 31], '!'
+.nw1:   cmp byte [cs:fcur], F_WILD
+        jne .nw2
+        mov cx, 5             ; line 2 scrolls: " R100 >WILD  ON "
+.wc:    mov bx, cx
+        mov al, [cs:fxbuf + 25 + bx]
+        mov [cs:fxbuf + 15 + bx], al
+        loop .wc
+        mov word [cs:fxbuf + 21], ' >'
+        mov word [cs:fxbuf + 23], 'WI'
+        mov word [cs:fxbuf + 25], 'LD'
+        mov word [cs:fxbuf + 27], '  '
+        mov word [cs:fxbuf + 29], 'ON'
+        mov byte [cs:fxbuf + 31], ' '
+        cmp byte [cs:wild], 0
+        jne .nw2
+        mov word [cs:fxbuf + 28], 'OF'
+        mov byte [cs:fxbuf + 30], 'F'
+.nw2:   pop ax
         jmp fx_out
 .r0:    ret
 ; the hi code's SYNTH page, far: fxbuf (filled by it) -> the page
@@ -662,8 +701,10 @@ fx_apply:
         pusha
         mov byte [cs:nmods], 0
         cmp byte [cs:keepph], 0
-        jne .nz
-        mov al, 1
+        je .mute
+        cmp byte [cs:wild], 0     ; WILD: edits mute + rewrite like 0.28 (the stutter)
+        je .nz
+.mute:  mov al, 1
         xor bx, bx
         mov cx, 2
 .z:     cmp al, 11
@@ -858,6 +899,7 @@ fcur:     db 0                ; selected field
 onfx:     db 0                ; FX page is showing (cleared by page0_hook on any mode entry)
 wasfx:    db 0                ; ... and was showing when this mode entry started
 keepph:   db 0
+wild:     db 0                ; WILD on the FX page: TIME / FB / RATE edits stutter (0.28 style)
 nmods:    db 0
 lasttick: db 0
 pwet:     dw 50

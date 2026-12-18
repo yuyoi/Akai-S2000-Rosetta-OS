@@ -31,7 +31,8 @@ LOREL     equ (HI_SEG - MENU_SEG) * 16
 POPUP     equ 0x8FE0          ; OS popup text buffer in segment 0 (2 x 16 chars + FF)
 NVOICE    equ 32
 CC_FIRST  equ 20
-FXCC_FIRST equ 102            ; CC 102-107: FX TYPE, WET, TIME, FB, RATE, IN (undefined in the MIDI spec)
+FXCC_FIRST equ 102            ; CC 102-108: FX TYPE, WET, TIME, FB, RATE, IN, WILD (undefined in the MIDI spec)
+NFXCC     equ 7
 NCC       equ 12              ; CC 20-31
 RETF_2345 equ 0x27CB          ; a retf in segment 2345 (near-call trick)
 
@@ -190,7 +191,7 @@ cc_in:  push bp
         mov bp, sp
         cmp dl, FXCC_FIRST        ; CC 102-107: the FX page (applied in the main loop, fx_ccrun)
         jb .syn
-        cmp dl, FXCC_FIRST + 6
+        cmp dl, FXCC_FIRST + NFXCC
         jae .syn
         push bx
         mov bl, dl
@@ -237,7 +238,7 @@ fx_ccrun:
         jmp .x
 .s:     popf
 .x:     inc bx
-        cmp bx, 6
+        cmp bx, NFXCC
         jb .n
         ret
 
@@ -729,9 +730,9 @@ racc:     db 0
 cacc:     db 0
 cbusy:    db 0                ; the last pass had a control on
 nt:       db 0
-fxcc:     times 6 db 0        ; CC 102-107 last values
+fxcc:     times NFXCC db 0    ; CC 102-108 last values
 fxpend:   db 0                ; bit n = CC 102+n waiting for the main loop
-fxbit:    db 1, 2, 4, 8, 16, 32
+fxbit:    db 1, 2, 4, 8, 16, 32, 64
 par:     times NCC db 0      ; CC 20-31: drift, speed, detune, flt LFO depth, rate, spread, REV x4, (30-31 free)
           db 0
 seed:     dw 0xACE1
