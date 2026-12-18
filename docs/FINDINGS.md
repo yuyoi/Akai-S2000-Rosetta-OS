@@ -233,6 +233,11 @@ Noise loop on voice 25, its dry L/R (reg7 word0) = 0, one tap fn1 gain 0.4 -> L 
   - Opens: filtered feedback (dub delay: the reader's send dest 3 back into the line through its low-pass), pitch-shifted
     readers (shimmer, one glitch per lap), and a **crossover**: a low-passed reader + an inverted low-passed copy of a full
     reader = low and high bands of the wet with their own delay/pan = different FX for bass and treble instruments.
+  - **Dub delay, measured (tools/lab/dubdemo.py)**: chip taps off, the reader (cutoff 0480h) sends back into the line at
+    +50h (0.63): echoes -59.5 / -70 / -79 dB (about -10 dB a repeat on noise), the first already -39 dB highs vs lows.
+    The echo time is random per key-on (420-1150 ms seen): firmware must key the reader at write position - delay.
+  - **Shimmer (tools/lab/shimlab.py)**: reader rate 2000h = 881.7 Hz from a 441 Hz source (97% of the power on it),
+    1800h = 661.3 Hz (98%). No dropouts at the lap; the residue is the phase jump once per 65536 / (rate - 1) samples.
 
 ## Floppy write, the rocker (0.25, emulator-checked 2026-10-14)
 - **Raw sector write** = the raw read `1F50:00BB` (CL cyl, DH head, DL sector 1-based, CH 3 = 1 KB, BX bytes,
