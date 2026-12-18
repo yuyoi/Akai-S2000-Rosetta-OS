@@ -65,7 +65,10 @@ rev_params:
         add ax, 8
         mov [cs:rp_sl], ax
         mov al, [cs:par + 8]
-        shl al, 1
+        cmp al, 63                ; CC 0-127 x2, at most 7Eh: the send byte is signed (80h+ = back down, inverted)
+        jbe .fq
+        mov al, 63
+.fq:    shl al, 1
         mov [cs:rp_fb], al
         mov al, [cs:par + 9]
         cmp al, 64
@@ -97,10 +100,15 @@ rev_params:
         jbe .t2               ; 0x8000 played junk after the first lap)
         mov ax, 60
 .t2:    mov [cs:rp_sl], ax
-        mov ax, [es:LO_pfb]       ; FEEDBACK 0-99 -> send 0-247 (0.24: every REV type, the REV menu's FB)
-        mov cl, 5
+        mov ax, [es:LO_pfb]       ; FEEDBACK 0-99 -> send 0-127 (0.24: every REV type, the REV menu's FB; 0.34:
+        mov cl, 128               ; was x5/2 = 0-247, but the byte is signed: past FB 50 it faded and inverted)
         mul cl
-        shr ax, 1
+        mov cl, 99
+        div cl
+        cmp al, 127
+        jbe .fb2
+        mov al, 127
+.fb2:
         mov [cs:rp_fb], al
         xor al, al                ; octave up = the REV menu's OCT +1
         cmp byte [cs:lr_oct], 1

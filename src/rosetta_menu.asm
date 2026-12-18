@@ -74,8 +74,37 @@ page0_hook:
 ; reg7 word1 writes (send level / effect / destination): add the delay-engine send while FX is on.
 send84: mov ax, [si+0x84]
         call fxsend
-        out 0x84, ax
+        cmp byte [cs:fxon], 0
+        je .o
+        call hiup
+        jne .o
+        push bx                   ; KEY FX (0.34): the hi code's per-key table decides this voice's send
+        push dx
+        push bp
+        mov bp, sp
+        mov bl, [si+0x0B]         ; the voice's MIDI key (voice struct +0B, hw 0.33 lab)
+        xor bh, bh
+        cmp word [bp+6], 0x50F3   ; called from the note-on site (2345:50EE lcall), not the periodic update
+        jne .n
+        inc bh
+        mov byte [cs:kdirty], 1
+.n:     mov dx, [si+0x84]
+        call HI_SEG:0x0021
+        pop bp
+        pop dx
+        pop bx
+.o:     out 0x84, ax
         retf
+
+; ZF = 1: the hi code is in and running (src/rosetta_load.asm state)
+hiup:   push es
+        push bx
+        mov bx, LOAD_SEG
+        mov es, bx
+        cmp byte [es:3], 1
+        pop bx
+        pop es
+        ret
 
 send22: mov ax, [si+0x22]
         call fxsend
@@ -96,7 +125,7 @@ fxsend: cmp byte [cs:fxon], 0
 SX_STOCK  equ 0x63CB          ; Akai SysEx handler 0FE4:63CB
 SX_STUB   equ 0xF6B2          ; 0FE4:F6B2 pad stub -> sx_byte
 SX_MAX    equ 420
-VERSION_W equ 0x0033          ; reply to PING
+VERSION_W equ 0x0034          ; reply to PING
 
 sx_start:
         mov word [0x7DE6], SX_STOCK

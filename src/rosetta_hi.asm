@@ -48,6 +48,8 @@ RETF_2345 equ 0x27CB          ; a retf in segment 2345 (near-call trick)
         dw par                ; +19 the CC 20-29 values (lab)
         jmp near rv_ui        ; +1B the REV menu (src/rosetta_rvui.asm), from the menu code's MFX page
         jmp near syn_ui       ; +1E the SYNTH page (src/rosetta_synui.asm), MULTI
+        jmp near kfx_send     ; +21 KEY FX (0.34, src/rosetta_kfx.asm): a voice's send, from the menu's send84
+        jmp near kfx_ui       ; +24 KEY FX: the FX page's KEY field (draw / step)
 
 hi_init:
         pusha
@@ -750,6 +752,7 @@ msg_pf:   db "ROSETTA+ READY  PATCH MISMATCH! "
 %include "rosetta_rvui.asm"
 %include "rosetta_knobs.asm"
 %include "rosetta_synui.asm"
+%include "rosetta_kfx.asm"
 %include "hi_fx.inc"
 %include "lo_syms.inc"
 %include "hi_tables.inc"      ; hsin (256 x Q14), dtab (32 x signed detune spread), from mkbaby.py

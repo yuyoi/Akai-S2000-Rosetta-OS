@@ -35,7 +35,7 @@ def peek(seg, off, n):
                 r = lab.peek(seg, off, k)
                 if len(r) == k:
                     break
-            except SystemExit:
+            except (SystemExit, ValueError):   # a garbled reply (Focusrite) = retry
                 pass
             time.sleep(0.1)
         else:

@@ -16,13 +16,14 @@ INCDEC    equ 0x73AC          ; +1 / -1 step from port 0x40 bits 5/2 with slow r
 ROCKER    equ 0x73A4          ; the big knob's rocker ring (panel, added at 2345-side 1BD52 with the wheel): half push +-1,
                               ; full push +-5 = a jump. Stock: the cursor / a list 1 or 5 at a time (0FE4:0478, 1F50:05CE)
 FXPAGE    equ 0x0C
-NFIELDS   equ 6
+NFIELDS   equ 7
 F_TYPE    equ 0
 F_WET     equ 1
 F_TIME    equ 2
 F_FB      equ 3
 F_RATE    equ 4
 F_WILD    equ 5
+F_KEY     equ 6                   ; KEY FX (0.34): the last key played + its own FX (hi code +24, src/rosetta_kfx.asm)
 
 ; ---------------------------------------------------------------------------------------------
 ; EFFECTS key (0FE4:03CB, EB16-absent path; the OS draws page 0x0C from RAM right after).
@@ -104,7 +105,15 @@ fx_poll:
         jne .r
         cmp byte [PAGE], FXPAGE
         jne .r
-.ok:    xor al, al
+.ok:    cmp byte [cs:kdirty], 0
+        je .ok2
+        mov byte [cs:kdirty], 0
+        cmp byte [cs:fcur], F_KEY
+        jne .ok2
+        cmp byte [cs:mfx], 0
+        jne .ok2
+        call fx_show
+.ok2:   xor al, al
         xchg al, [ROCKER]     ; (taken on our pages: the stock page underneath must not move its cursor)
         or al, al
         jnz .rk
@@ -190,7 +199,14 @@ fx_change:
         je fx_show
         call fx_settype
         jmp fx_show
-.p:     cmp bl, F_WILD
+.p:     cmp bl, F_KEY
+        jne .p1
+        mov ah, 2                 ; the hi code steps the key's value
+        call hiup
+        jne fx_show
+        call HI_SEG:0x0024
+        jmp fx_show
+.p1:    cmp bl, F_WILD
         jne .p2
         mov cl, 1             ; WILD: up = on, down = off
         or ax, ax
@@ -252,11 +268,19 @@ fx_settype:
         call setsend
         jmp fx_apply
 
-; send level byte = WET * 255 / 99 into reg7 word1 (dest 0xF = delay engine) via fxsendv; the same for the
-; input (MFX IN) into isendv, 0 when IN is 0 (the stock monitor voices' word1)
+; send level byte into reg7 word1 (dest 0xF = delay engine) via fxsendv. The byte is SIGNED (hw 12-18, FX dest
+; too: 7Fh = 80h = loudest, FFh = -1 = silent), so WET 0-99 -> 0 .. -128 (80h = the stock S2000 send; before
+; 0.34 it was WET * 255 / 99, loudest at WET 50, nothing at 99). MFX IN -> isendv stays 0-255 (the hi code
+; scales it again, unsigned), 0 when IN is 0 (the stock monitor voices' word1)
 setsend:
         mov ax, [cs:pwet]
-        call sendlvl
+        mov dx, 128
+        mul dx
+        mov bx, 99
+        div bx
+        neg al
+        mov ah, al
+        mov al, 0x0F
         mov [cs:fxsendv], ax
         mov ax, [cs:iwet]
         or ax, ax
@@ -526,7 +550,13 @@ fx_render:
         jne .nw2
         mov word [cs:fxbuf + 28], 'OF'
         mov byte [cs:fxbuf + 30], 'F'
-.nw2:   pop ax
+.nw2:   cmp byte [cs:fcur], F_KEY
+        jne .nw3
+        mov ah, 0
+        call hiup
+        jne .nw3
+        call HI_SEG:0x0024
+.nw3:   pop ax
         jmp fx_out
 .r0:    ret
 ; the hi code's SYNTH page, far: fxbuf (filled by it) -> the page
@@ -896,13 +926,14 @@ lfo_run:
 
 ; ---------------------------------------------------------------------------------------------
 fcur:     db 0                ; selected field
+kdirty:   db 0                ; a note-on since the KEY field was drawn (send84)
 onfx:     db 0                ; FX page is showing (cleared by page0_hook on any mode entry)
 wasfx:    db 0                ; ... and was showing when this mode entry started
 keepph:   db 0
 wild:     db 0                ; WILD on the FX page: TIME / FB / RATE edits stutter (0.28 style)
 nmods:    db 0
 lasttick: db 0
-pwet:     dw 50
+pwet:     dw 99                ; 99 = send 80h, the same as stock (0.34)
 iwet:     dw 0                ; MFX IN (0-99): input into the FX, 0 = stock
 isendv:   dw 0                ; its reg7 word1 for the input monitor voices (hi code reads it)
 mfx:      db 0                ; MFX page showing over the REC meter

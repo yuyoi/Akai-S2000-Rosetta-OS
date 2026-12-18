@@ -246,6 +246,23 @@ Noise loop on voice 25, its dry L/R (reg7 word0) = 0, one tap fn1 gain 0.4 -> L 
   - Entering SAMPLE resets every voice (the reader too: LR 0, volume 0). FX "on" by poking LO_fxon alone did not
     start the delay engine; a preset select (lab.select = stepping with EFFECTS) did.
 
+## KEY FX + the signed FX send (hw lab 2026-12-18, 0.33, tools/lab/hunt/vnote.py + wetlab.py)
+- **The voice's MIDI key = voice struct +0Bh** (2D95:9F80 + v x 1BCh): notes 60 / 67 held, both on voice 31, +0B held
+  the note (and nothing else that changed did). The send84 hook (2345:50EE note-on, 2345:5480 periodic) runs with SI on
+  the voice, DS = 2D95, so a per-key table is one lookup. The note-on site returns to 2345:50F3, the periodic one to
+  5485: send84 tells a fresh note from a refresh by its return IP.
+- The +F0h far pointer read 0000:7CAA on the held voice (not a keygroup segment): left alone.
+- **The FX send (dest Fh) is a signed byte too**, by magnitude: noise loop on voice 25, dry L/R = 0, ECHO:
+  00 -65.6 dB, 10 -52.8, 40 -41.0, 7F -35.0, 80 -35.0, 81 -35.0, C0 -41.0, F0 -52.8, FF -64.1 (L; R 1.5 dB up).
+  So Rosetta's WET (WET x 255 / 99) peaked at WET 50 (80h) and faded to nothing at 99 (FFh), and the REV FB
+  (FB x 5 / 2) peaked at 50 and came back down inverted. Fixed in 0.34: WET 0-99 -> 0 .. 80h (negative side,
+  like the stock send), FB 0-99 -> 0-7Fh, CC 28 x 2 capped at 7Eh.
+- **The FX send works with the dry at 0** (L/R reg = 0, wet still -35 dB): a "wet only" key is possible if the pan
+  / level writes get a hook too (not done).
+- 0.34 KEY FX: send84 calls the hi code (+21, src/rosetta_kfx.asm) with the key; table 0 = the page's WET, 1 = DRY
+  (the voice's stock word), 2-100 = own send 1-99. Emulator (tmp kfx034.py): KEY field follows notes (C3, C#3, D3,
+  C0, G8), DRY -> 0000, own 50 -> C00F, WET 99 -> 800F, WET 50 -> C00F.
+
 ## Random register hunt (hw lab 2026-12-18, 0.33, tools/lab/hunt/, 441 Hz loop on voice 25)
 - **reg 0 reads back the live playhead**: word 1 = A19-4 walks the loop (E000-E07C here), word 0 = A3-0 << 12 +
   fraction, word 2 = 000Fh (the start flag 100h is gone once playing). Firmware can see where any voice is.
