@@ -1,5 +1,6 @@
 ; Saved knobs (0.25). Included by rosetta_hi.asm.
-; The REV menu's SAV field writes the live-reverse knobs, the REV FB and MFX IN into kn_blk: the last 1 KB of the
+; The REV menu's SAV field (and the FX page's SAVE KEYS, 0.34: + the KEY FX table at +200h, src/rosetta_kfx.asm)
+; writes the live-reverse knobs, the REV FB and MFX IN into kn_blk: the last 1 KB of the
 ; hi code, so it has its own block on the boot floppy inside the OS file's FAT chain (the OS never hands it out,
 ; tools/mkbaby.py) and the loader reads it in with the code at boot. hi_init takes the values if the magic is there.
 ; Raw write = the OS's raw read 1F50:00BB with two immediates flipped for the one call, the pair its own sector
@@ -53,9 +54,16 @@ kn_save:
         push es
         mov ax, MENU_SEG
         mov es, ax
+        push bx
+        push es
+        call rv_isrev             ; ZF = 0: a REV type, its FB is the REV FB
+        pop es
+        pop bx
+        mov ax, [cs:lr_fbm]
+        jz .nr
         mov ax, [es:LO_pfb]
-        mov [cs:kn_blk + KO_FB], ax
         mov [cs:lr_fbm], ax
+.nr:    mov [cs:kn_blk + KO_FB], ax
         mov ax, [es:LO_iwet]
         mov [cs:kn_blk + KO_IN], ax
         pop es

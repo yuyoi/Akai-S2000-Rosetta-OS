@@ -4,7 +4,8 @@
 ;     >KEY C#3  FX WET    WET = the page's WET (all keys start here: stock behaviour)
 ;     >KEY C#3  FX DRY    no FX on this key (the voice's stock send word)
 ;     >KEY C#3  FX  75    its own send, 1-99 like WET (99 = 80h)
-; Play a key, turn the wheel: that key's value. One table for all programs; RAM only (not saved yet).
+; Play a key, turn the wheel: that key's value. One table for all programs. The next field, SAVE KEYS
+; (turn the wheel either way), writes it to the floppy with the knobs: OK / ERR.
 ; The voice's key = voice struct +0Bh (hw lab 12-18: held notes 60 / 67 on voice 31).
 
 ; far, from send84: ax = the send word with the page's WET, dx = the voice's stock word, bl = key,
@@ -48,6 +49,8 @@ kfx_ui:
         push es
         mov bx, MENU_SEG
         mov es, bx
+        cmp byte [es:LO_fcur], 7                 ; the FX page field SAVE KEYS (rosetta_fx.asm F_KSAV)
+        je .sav
         mov bl, [cs:klast]
         xor bh, bh
         cmp ah, 2
@@ -124,6 +127,36 @@ kfx_ui:
         jbe .s2
         mov ax, 100
 .s2:    mov [cs:kfx + bx], al
+        jmp .out
+.sav:   cmp ah, 2                 ; SAVE KEYS: any wheel step saves, then shows OK / ERR
+        jne .sd
+        mov byte [cs:kn_st], 0xFE
+        push si
+        push bp
+        call kn_save
+        pop bp
+        pop si
+        mov ax, MENU_SEG
+        mov es, ax
+        jmp .out
+.sd:    mov di, LO_fxbuf + 16
+        mov si, kf_sav
+        mov cx, 16
+.c2:    mov al, [cs:si]
+        mov [es:di], al
+        inc si
+        inc di
+        loop .c2
+        mov al, [cs:kn_st]
+        mov di, LO_fxbuf + 29
+        cmp al, 0xFE
+        jae .out
+        mov word [es:di], ' O'
+        mov byte [es:di + 2], 'K'
+        or al, al
+        jz .out
+        mov word [es:di], 'ER'
+        mov byte [es:di + 2], 'R'
 .out:   pop es
         pop di
         pop si
@@ -137,4 +170,7 @@ kf_tpl:   db ">KEY      FX    "
 kf_none:  db ">KEY: play one  "
 kf_names: db "C C#D D#E F F#G G#A A#B "
 klast:    db 0xFF                 ; the last key played (FFh = none yet)
-kfx:      times 128 db 0          ; per key: 0 = WET, 1 = DRY, 2-100 = own send 1-99
+kfx       equ kn_blk + 0x200      ; per key: 0 = WET, 1 = DRY, 2-100 = own send 1-99. In the saved knob block
+                                  ; (src/rosetta_knobs.asm): SAVE KEYS / SAV write it, the boot loads it; blocks
+                                  ; saved before 0.34 are 0 there = all WET
+kf_sav:   db ">SAVE KEYS    --"

@@ -16,7 +16,7 @@ INCDEC    equ 0x73AC          ; +1 / -1 step from port 0x40 bits 5/2 with slow r
 ROCKER    equ 0x73A4          ; the big knob's rocker ring (panel, added at 2345-side 1BD52 with the wheel): half push +-1,
                               ; full push +-5 = a jump. Stock: the cursor / a list 1 or 5 at a time (0FE4:0478, 1F50:05CE)
 FXPAGE    equ 0x0C
-NFIELDS   equ 7
+NFIELDS   equ 8
 F_TYPE    equ 0
 F_WET     equ 1
 F_TIME    equ 2
@@ -24,6 +24,7 @@ F_FB      equ 3
 F_RATE    equ 4
 F_WILD    equ 5
 F_KEY     equ 6                   ; KEY FX (0.34): the last key played + its own FX (hi code +24, src/rosetta_kfx.asm)
+F_KSAV    equ 7                   ; SAVE KEYS (0.34): the key table (+ the knobs) to the floppy, hi code too
 
 ; ---------------------------------------------------------------------------------------------
 ; EFFECTS key (0FE4:03CB, EB16-absent path; the OS draws page 0x0C from RAM right after).
@@ -200,7 +201,7 @@ fx_change:
         call fx_settype
         jmp fx_show
 .p:     cmp bl, F_KEY
-        jne .p1
+        jb .p1                    ; KEY + SAVE KEYS: the hi code
         mov ah, 2                 ; the hi code steps the key's value
         call hiup
         jne fx_show
@@ -551,7 +552,7 @@ fx_render:
         mov word [cs:fxbuf + 28], 'OF'
         mov byte [cs:fxbuf + 30], 'F'
 .nw2:   cmp byte [cs:fcur], F_KEY
-        jne .nw3
+        jb .nw3
         mov ah, 0
         call hiup
         jne .nw3
