@@ -209,6 +209,18 @@ Noise loop on voice 25, its dry L/R (reg7 word0) = 0, one tap fn1 gain 0.4 -> L 
   Never zero fn11 with the taps. A shorter line = a shorter maximum delay (untried: small rooms, resonators).
 - **Verdict: one FX input.** No second send bus via e, dest, route 2 or x. Per-key-group FX on/off works (dest 3 vs off);
   different FX per key group needs voice-side tricks. Open lead: the "2" paths on a machine with an IB-208P (or the clone).
+- **Follow-up, the direct send (tools/lab/lrlab.py, same day)**:
+  - **The send level is a SIGNED byte**: 80h = loudest (-25.8 dB, phase inverted), C0h = -64 (-31.8), 40h = +64 (-31.9),
+    20h -37.9, 10h -43.9 (6 dB per halving), FFh = -1 (-67.9). Cross-correlation confirms C0h is inverted. So every
+    "send 0x80" Rosetta and the OS write is the maximum **inverted** send (inaudible on the reverb alone).
+  - **Post filter and post volume**: a dark cutoff (0x380) gives the send the same spectrum as the dry; a volume
+    target of 1000h drops both by ~12 dB. The send is a second copy of the finished voice: own level, own polarity.
+  - **dest 2 is its own path**: it lands on R **exactly 1 sample later** than dest 1 / the dry (cross-correlation;
+    dest 1 and dest 0 are sample-aligned with the dry). Dry R + dest 2 makes a 1-sample comb: x[n] - x[n-1] with an
+    inverted send (a high-pass tilt, measured +6 dB at 16 kHz vs a cancel at 250 Hz) or x[n] + x[n-1] (a gentle low-pass).
+    A different output stage summed into R, probably; on an IB-208P it may be an individual out (untested).
+  - Tricks this opens: per-voice phase flip (dry L + inverted send L = cancel / hollow), dry L + inverted send R = wide
+    out-of-phase stereo, and a free per-voice tone tilt on R via dest 2.
 
 ## Floppy write, the rocker (0.25, emulator-checked 2026-10-14)
 - **Raw sector write** = the raw read `1F50:00BB` (CL cyl, DH head, DL sector 1-based, CH 3 = 1 KB, BX bytes,

@@ -1,0 +1,20 @@
+bands (dB) at [250, 1000, 4000, 8000, 12000, 16000] Hz, on the louder channel
+dry L only (LR C000)           L  -28.4 R  -90.5 | bands   12.1   15.4   15.8   14.1   14.3   14.0
+send FF dest 8 (L)             L  -67.9 R  -91.4 | bands  -27.4  -24.2  -23.8  -25.5  -25.3  -25.6
+send C0 dest 8 (L)             L  -31.8 R  -91.0 | bands    8.6   11.9   12.3   10.6   10.8   10.5
+send 80 dest 8 (L)             L  -25.8 R  -90.0 | bands   14.6   17.9   18.3   16.6   16.8   16.5
+send 40 dest 8 (L)             L  -31.9 R  -91.0 | bands    8.6   11.9   12.3   10.6   10.8   10.5
+send 20 dest 8 (L)             L  -37.9 R  -91.3 | bands    2.6    5.9    6.2    4.6    4.7    4.4
+send 10 dest 8 (L)             L  -43.9 R  -91.3 | bands   -3.5   -0.1    0.2   -1.4   -1.3   -1.6
+send C0 dest 9 (R)             L  -91.8 R  -30.1 | bands   10.2   13.5   13.9   12.2   12.4   12.2
+send C0 dest A (R2)            L  -91.8 R  -30.1 | bands   10.2   13.5   13.9   12.2   12.4   12.2
+DARK dry L only                L  -48.4 R  -91.4 | bands    8.0  -12.4  -36.2  -46.3  -48.2  -48.7
+DARK send C0 dest 8 (L)        L  -52.0 R  -91.3 | bands    4.5  -15.9  -39.7  -48.3  -49.3  -49.6
+DARK send C0 dest 9 (R)        L  -92.5 R  -50.5 | bands    6.0  -14.4  -37.9  -46.9  -47.9  -48.3
+DARK send C0 dest A (R2)       L  -92.5 R  -50.4 | bands    6.0  -14.4  -37.9  -47.0  -47.9  -48.2
+VOL 1000 send C0 dest 8 (L)    L  -43.7 R  -91.4 | bands   -3.3    0.1    0.4   -1.2   -1.1   -1.4
+VOL 1000 dry L only            L  -40.1 R  -90.9 | bands    0.3    3.6    4.0    2.3    2.5    2.1
+R: dry R 00C0 alone            L  -90.9 R  -26.9 | bands   13.4   16.7   17.1   15.5   15.6   15.5
+R: dry R + send dest 9         L  -92.1 R  -36.4 | bands    3.8    7.2    7.5    5.9    6.1    5.9
+R: dry R + send dest A         L  -88.8 R  -25.7 | bands    3.9    7.7   12.4   15.1   17.9   19.1
+tone off, voice 25 reset, results in tools/lab/lrlab.json
