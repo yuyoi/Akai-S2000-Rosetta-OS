@@ -221,6 +221,18 @@ Noise loop on voice 25, its dry L/R (reg7 word0) = 0, one tap fn1 gain 0.4 -> L 
     A different output stage summed into R, probably; on an IB-208P it may be an individual out (untested).
   - Tricks this opens: per-voice phase flip (dry L + inverted send L = cancel / hollow), dry L + inverted send R = wide
     out-of-phase stereo, and a free per-voice tone tilt on R via dest 2.
+- **A voice as a tape player on the line (tools/lab/readlab.py + zoom/ring runs, same day)**: a voice started at sample-RAM
+  word 0 at rate 1000h reads the delay line cleanly (correlation 0.97 against the source, -48 dB with LR 0040h).
+  - Loop 0x4000 x1 (multiplier F000h = -1.0): clean audio, but the delay jumps +16384 every 0.37 s (the ring is 65536).
+    Loop 0x7FFF: a loud click (+13 dB) at every wrap. **fn11 does not shrink the ring**: any fn11 other than stock gave dropouts.
+  - **The loop multiplier (reg 2 word 1, signed 4.12) solves it**: end = 0x10000, loop 0x4000 x4 (C000h) or 0x2000 x8
+    (8000h) = the reader jumps back exactly 65536. A rock-steady fixed delay for 2.5 s, no clicks, no dropouts (source
+    loop 2000 samples so a jump could not hide). **A voice = a full delay tap with its own filter, pan, signed level and
+    send** (the chip taps have only gain + L/R/feedback). The delay = where the write head is when the reader keys on
+    (2345:3294 gives the write position, as the reverse effect uses).
+  - Opens: filtered feedback (dub delay: the reader's send dest 3 back into the line through its low-pass), pitch-shifted
+    readers (shimmer, one glitch per lap), and a **crossover**: a low-passed reader + an inverted low-passed copy of a full
+    reader = low and high bands of the wet with their own delay/pan = different FX for bass and treble instruments.
 
 ## Floppy write, the rocker (0.25, emulator-checked 2026-10-14)
 - **Raw sector write** = the raw read `1F50:00BB` (CL cyl, DH head, DL sector 1-based, CH 3 = 1 KB, BX bytes,
