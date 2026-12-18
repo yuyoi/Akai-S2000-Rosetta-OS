@@ -113,7 +113,7 @@ engine, floppy, LCD, keys, MIDI) make that realistic.
 ## Ideas, coolest-per-effort first
 | # | Idea | How | Effort |
 |---|---|---|---|
-| 1 | **Shimmer / pitch-shift / harmonizer FX** | two sawtooth-swept, crossfaded delay taps (the chorus LFO code already does crossfaded taps); route the shifted tap back into the line = shimmer | small |
+| 1 | **Shimmer / pitch-shift / harmonizer FX** | two sawtooth-swept, crossfaded delay taps (the chorus LFO code already does crossfaded taps); route the shifted tap back into the line = shimmer. **12-18:** keys = a voice reading the delay line at 2x (lab, "epic" by ear); input = 0.33 live reverse DIR FWD + OCT +1 + FB | small |
 | 2 | **Freeze / live looper** | feedback 1.0 + voice sends off = the 1.49 s line loops forever; a button punches in/out | small |
 | 3 | **Resonator** (Rings-lite) | short feedback taps tuned to the last MIDI note(s): plucked/bowed strings from any sample | small |
 | 4 | **Unison / detune / supersaw, round-robin, velocity layers** | note-on hook (2B9D:016C): stack detuned voices, rotate zones per hit | small-med |
@@ -125,6 +125,7 @@ engine, floppy, LCD, keys, MIDI) make that realistic.
 | 10 | **Flash rompler** | 2 x FMX016 (DIY or bought) = 32 MB of samples that need no loading (chip ROM space) + 32 MB RAM for sampling | hw + med |
 | 11 | **Pad / pattern mode** | 16 pads from a MIDI controller, note repeat, swing, the SMF player grown into a pattern sequencer | big |
 | 12 | **Stereo hold-to-record** | finish 0.17's stop-on-release for stereo takes | small |
+| 13 | **Playhead: stutter / beat repeat, scratch, position bar** (user OK 12-18) | hw lab 12-18: reg 0 reads any voice's live playhead; a reg 0 write parks the voice, key-on resumes there with the envelope untouched. Firmware: jump back on the beat = beat repeat on a held note, the wheel moves the playhead = scrub, an LCD bar shows where the sample is. Click on the jump untested (needs firmware speed) | small-med |
 
 ## Synth layer (user, 2026-10-13: "we don't need many true voices, fake LA, fake analog, wavetable with a
 ## software backend so it's easy to sequence")
