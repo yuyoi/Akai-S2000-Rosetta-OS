@@ -23,6 +23,7 @@ body[data-theme=GREEN]{--rec:#ff6b52;--play:#4fe08a;--case:#0e1510;--edge:#05080
 body[data-theme=STEEL]{--case:#8f969c;--edge:#4b5156;--ink:#14181b;--soft:#343b40;--bad:#7c1405;--key:#c3c9ce;--pad:#2b2f33;--padink:#c8ced3;--hot:#c2410c;--case-bg:repeating-linear-gradient(90deg,#fff1 0 1px,#0000 1px 3px),linear-gradient(115deg,#a7aeb4,#7f868c 30%,#b4bbc0 52%,#858c92 75%,#a1a8ae) fixed;
 --key-bg:linear-gradient(#e3e7ea,#b2b9be 48%,#9ba2a8 52%,#c6ccd0);--tray-bg:linear-gradient(#3f4549,#5d6469);--pad-bg:linear-gradient(160deg,#4c5257,var(--pad) 45%,#1d2023);--glass-bg:linear-gradient(#1a1d20,#2b2f33);--soft-bg:linear-gradient(#5d6469,#3a3f44);
 --wheel-bg:radial-gradient(circle,#0000 61%,#4b5156 64%,#23272a 70%,#8f969c 71%),conic-gradient(#eef1f3,#8d949a 12%,#dfe3e6 25%,#7f868c 38%,#eef1f3 50%,#8d949a 62%,#dfe3e6 75%,#7f868c 88%,#eef1f3);--dent-bg:radial-gradient(circle at 50% 70%,#dfe3e6,#767d83);--xy-bg:#23272a;--lcd:#0b0e10;--lcd-off:#171b1e;--lcd-on:#d8dee3}
+body[data-theme=PURPLE]{--hot:#6b4be8;--lcd:#070612;--lcd-off:#110f22;--lcd-on:#8f45ff,#6450ff,#4a74ff,#6450ff,#9a45ff,#d05cff}   /* several colours = they run across the letters */
 /* END OF THEMES */
 html,body{height:100%;touch-action:pan-y}
 body{margin:0;background:var(--case-bg);color:var(--ink);font:600 12px/1.2 "Helvetica Neue",Arial,sans-serif;overscroll-behavior:none;display:flex;justify-content:center}
@@ -81,12 +82,13 @@ let ws,g=$('lcd').getContext('2d'),bank=+(keep('bank')||0),full=0,lev=0,src=36,q
 const raw=(a,b,c)=>{if(ws&&ws.readyState==1)ws.send(new Uint8Array([a,b,c]))},tx=(s,a,b)=>raw(s|+$('ch').value,a,b);
 for(let i=1;i<17;i++)$('ch').add(new Option('MIDI '+i,i-1));$('ch').value=keep('ch')||__CH__;
 // ---- its screen
-const TH=['RAINBOW','CLASSIC','AMBER','ICE','SUNSET','GREEN','STEEL'];let cells=new Uint8Array(257);      // the same order as in theme.h
+const TH=['RAINBOW','CLASSIC','AMBER','ICE','SUNSET','GREEN','STEEL','PURPLE'];let cells=new Uint8Array(257);      // the same order as in theme.h
 TH.forEach((n,i)=>$('th').add(new Option('THEME: '+n,i)));
 function theme(i){if(!TH[i])return;document.body.dataset.theme=TH[i];$('th').value=i;keep('th',i);const c=getComputedStyle(document.body);document.querySelector('[name=theme-color]').content=c.getPropertyValue('--case').trim();draw(cells)}
 $('th').onchange=()=>{const i=+$('th').value;theme(i);if(ws.readyState==1)ws.send('theme '+i)};
 function draw(b){cells=b;const c=getComputedStyle(document.body),v=n=>c.getPropertyValue(n).trim(),no=v('--lcd-off');let yes=v('--lcd-on');g.fillStyle=v('--lcd');g.fillRect(0,0,856,200);
  if(yes=='rainbow'){yes=g.createLinearGradient(0,0,856,0);for(let i=0;i<=12;i++)yes.addColorStop(i/12,`hsl(${i*30} 100% ${i>6&&i<10?68:55}%)`)}
+ else if(yes.includes(',')){const a=yes.split(',');yes=g.createLinearGradient(0,0,856,0);a.forEach((x,i)=>yes.addColorStop(i/(a.length-1),x.trim()))}
  for(let c=0;c<32;c++)for(let y=0;y<8;y++){const r=b[1+c*8+y];for(let x=0;x<5;x++){g.fillStyle=r>>(4-x)&1?yes:no;g.fillRect(16+(c&15)*52+x*9,12+(c>>4)*92+y*10,8,9)}}}
 theme(+(keep('th')||0));
 const say=(t,bad)=>{$('st').textContent=t;$('st').className=bad?'bad':''};
