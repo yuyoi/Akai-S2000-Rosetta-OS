@@ -32,7 +32,8 @@ int view = SHOW;                                     // the boot screen, then th
 bool redraw = true, demo = true, apUp = false;
 uint8_t rom[256][8];                                 // 5x8 dots per character, bit 4 = left
 uint8_t shown[32][8]; uint32_t shownKey[32];
-const uint16_t BG = 0x0862, OFFDOT = 0x10C4;
+const uint16_t BG = 0x0862;                          // the info page
+#include "theme.h"
 
 void makeRom() {                                     // the library's 5x7 font is close to the LCD's own
   memset(rom, 0, sizeof rom);
@@ -59,29 +60,29 @@ void cellBits(int i, uint8_t out[8]) {
   }
 }
 
-uint16_t rainbow[256]; int liveUs = 0;                // every colour once around, the blue lifted a little so it stays readable
+int liveUs = 0, liveList = -1, liveSel = 0;
 
-void makeRainbow() {
-  for (int i = 0; i < 256; i++) {
-    auto wave = [&](int off) { int h = (i + off & 255) * 6; return h < 256 ? 255 : h < 512 ? 511 - h : h < 1024 ? 0 : h < 1280 ? h - 1024 : 255; };
-    int r = wave(0), g = wave(171), b = wave(85), lift = b > 180 ? (b - 180) * (255 - max(r, g)) / 255 : 0;
-    rainbow[i] = tft.color565(min(255, r + lift), min(255, g + lift), b);
-  }
-}
-
-// The S2000's text. The letters are a rainbow that flows: 8 characters per call, so the phone's notes never wait for it.
+// The S2000's text. A menu Rosetta knows is drawn as a list. Colours that flow are drawn 8 characters per call, so the phone's
+// notes never wait for it.
 void drawLive() {
-  static int at = 0; uint32_t t0 = micros(), now = millis();
-  if (redraw) { tft.fillScreen(BG); memset(shown, 0xFF, sizeof shown); at = 0; }
+  static int at = 0; static uint32_t seen = 0; uint32_t t0 = micros(), now = millis();
+  char text[32]; for (int i = 0; i < 32; i++) text[i] = lcd.at(i & 15, i >> 4);
+  int sel = 0, l = menu::find(text, sel);
+  if (l >= 0) seen = now; else if (liveList >= 0 && now - seen < 60) { l = liveList; sel = liveSel; }      // half-written text between two menus
+  if (l >= 0 && !menu::ready()) l = -1;
+  if ((l >= 0) != (liveList >= 0)) redraw = true;
+  liveList = l; liveSel = sel;
+  if (redraw) { tft.fillScreen(theme::bg); memset(shown, 0xFF, sizeof shown); menu::forget(); at = 0; }
+  if (l >= 0) { menu::draw(l, sel); liveUs = micros() - t0; return; }
   tft.startWrite();
   for (int i = 0; i < 32; i++) {
     uint8_t b[8]; cellBits(i, b);
-    bool same = !memcmp(b, shown[i], 8), turn = i >= at && i < at + 8;
+    bool same = !memcmp(b, shown[i], 8), turn = theme::flows() && i >= at && i < at + 8;
     if (same && !turn) continue;                      // a changed character is drawn at once
     int x0 = 6 + (i & 15) * 26, y0 = 18 + (i >> 4) * 56;
     for (int y = 0; y < 8; y++) for (int x = 0; x < 5; x++) {
       bool on = b[y] >> (4 - x) & 1;
-      if (on || !same) tft.fillRect(x0 + x * 5, y0 + y * 6, 4, 5, on ? rainbow[((x0 + x * 5) * 256 / 428 + (y0 + y * 6) / 3 - now / 16) & 255] : OFFDOT);
+      if (on || !same) tft.fillRect(x0 + x * 5, y0 + y * 6, 4, 5, on ? theme::ink(x0 + x * 5, y0 + y * 6, now) : theme::off);
     }
     memcpy(shown[i], b, 8);
   }
@@ -168,12 +169,13 @@ String akaiLine() {                                  // for the page: 0 = no S20
 }
 
 void onWs(uint8_t id, WStype_t type, uint8_t* p, size_t n) {
-  if (type == WStype_CONNECTED) { sendLcd(id); String s = akaiLine(); ws.sendTXT(id, s); }
+  if (type == WStype_CONNECTED) { sendLcd(id); String s = akaiLine(); ws.sendTXT(id, s); s = "theme " + String(theme::now); ws.sendTXT(id, s); }
   else if (type == WStype_DISCONNECTED) midi::allOff();
   else if (type == WStype_BIN && n == 3) {           // see page.h
     if (p[0] == akai::KEY) akai::key(p[1], p[2]); else if (p[0] == akai::WHEEL) akai::wheel((int8_t)p[1]); else midi::send(p[0], p[1], p[2]);
   }
   else if (type == WStype_TEXT && n == 4 && !memcmp(p, "view", 4)) nextView();
+  else if (type == WStype_TEXT && n > 6 && n < 10 && !memcmp(p, "theme ", 6)) { theme::use(atoi((const char*)p + 6)); theme::save(); redraw = true; String s = "theme " + String(theme::now); ws.broadcastTXT(s); }
 }
 
 void say(int row, const char* s) { lcd.cmd(0x80 | (row ? 0x40 : 0)); while (*s) lcd.data(*s++); }
@@ -202,7 +204,7 @@ void setup() {
   selfTest();
   Serial.printf("screen init: %s\n", tft.init() ? "sent" : "FAILED");
   tft.setRotation(TFT_ROTATION); tft.setBrightness(255);
-  makeRom(); makeRainbow();
+  makeRom(); theme::load();
   lcd.reset();
   say(0, "ROSETTA OS PANEL"); say(1, "Ready");
   akai::begin();
@@ -221,7 +223,13 @@ void setup() {
   http.begin();
   // Its own task at the lowest priority: the server waits up to 5 s for a slow phone, and notes must not wait with it.
   xTaskCreatePinnedToCore([](void*) { for (;;) { http.handleClient(); delay(2); } }, "web", 8192, nullptr, 0, nullptr, 0);
-  http.on("/stat", [] { http.send(200, "text/plain", String(showtask::ok ? "show ok, " : "show FAILED, ") + (showtask::quick ? "" : "unzipper in SLOW memory, ") + String(showtask::fps10 / 10.f, 1) + " fps, drawing " + String(showtask::drawUs / 1000.f, 1) + " ms, free memory " + String(ESP.getFreeHeap() / 1024) + " KB, smallest so far " + String(ESP.getMinFreeHeap() / 1024) + " KB, S2000 " + akaiLine() + " (" + String(akai::polls) + " looks, " + String(akai::sent) + " sent, " + String(akai::lost) + " lost), view " + String(view) + (view == LIVE ? ", the S2000's text" : view != SHOW ? "" : showtask::still ? ", home page, still" : ", boot screen") + ", letters " + String(liveUs) + " us; last picture: unpack " + String(show::us[0]) + " background " + String(show::us[1]) + " her " + String(show::us[2]) + " text " + String(show::us[4]) + " us"); });
+  http.on("/stat", [] { http.send(200, "text/plain", String(showtask::ok ? "show ok, " : "show FAILED, ") + (showtask::quick ? "" : "unzipper in SLOW memory, ") + String(showtask::fps10 / 10.f, 1) + " fps, drawing " + String(showtask::drawUs / 1000.f, 1) + " ms, free memory " + String(ESP.getFreeHeap() / 1024) + " KB, smallest so far " + String(ESP.getMinFreeHeap() / 1024) + " KB, S2000 " + akaiLine() + " (" + String(akai::polls) + " looks, " + String(akai::sent) + " sent, " + String(akai::lost) + " lost), view " + String(view) + (view == LIVE ? (liveList >= 0 ? ", menu list" : ", the S2000's text") : view != SHOW ? "" : showtask::still ? ", home page, still" : ", boot screen") + ", letters " + String(liveUs) + " us; last picture: unpack " + String(show::us[0]) + " background " + String(show::us[1]) + " her " + String(show::us[2]) + " text " + String(show::us[4]) + " us"); });
+  http.on("/list", [] {                              // for checking a list on a PC: /list?l=0&sel=3 -> 428 x 142 dots, as they go to the screen
+    int l = constrain(http.arg("l").toInt(), 0, NLISTS - 1), sel = constrain(http.arg("sel").toInt(), 0, LISTS[l].n - 1);
+    if (!menu::ready()) { http.send(500, "text/plain", "no memory"); return; }
+    http.setContentLength(428 * 142 * 2); http.send(200, "application/octet-stream", "");
+    for (int r = 0; r <= menu::ROWS; r++) { menu::paint(l, sel, r); http.sendContent((const char*)menu::row->getBuffer(), 428 * 2 * (r ? menu::ROW : menu::HEAD)); }
+  });
   http.on("/boot", [] { view = SHOW; redraw = true; showtask::boot = true; http.send(200, "text/plain", "playing the boot screen\n"); });
   home::begin();
   ws.begin(); ws.onEvent(onWs);

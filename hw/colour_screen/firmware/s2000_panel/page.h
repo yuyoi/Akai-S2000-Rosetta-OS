@@ -6,33 +6,50 @@ static const char PAGE[] PROGMEM = R"HTML(<!doctype html><html lang=en><meta cha
 <meta name=mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-capable content=yes><title>S2000</title>
 <style>
 .off #pads,.off #xy{opacity:.4}*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
-:root{--case:#cbc6b8;--edge:#a9a493;--ink:#33322e;--soft:#6d695d;--key:#e6e2d6;--pad:#45474b;--hot:#e4572e;--go:#2f8f5b}
+/* THEMES. Everything that is only looks goes through these names. A theme = one block that changes some of them. */
+body{--case:#cbc6b8;--edge:#a9a493;--ink:#33322e;--soft:#6d695d;--bad:#b3301a;--key:#e6e2d6;--keyink:var(--ink);--pad:#45474b;--padink:#b9b7ae;--hot:#e4572e;--rec:#c22d12;--play:#1d7a48;
+--case-bg:var(--case);--key-bg:var(--key);--tray-bg:#b7b2a3;--pad-bg:linear-gradient(#505257,var(--pad) 40%,#3a3c40);--glass-bg:#2b2a27;--soft-bg:#54524c;
+--wheel-bg:radial-gradient(circle at 50% 42%,#f0ede3,#d8d3c5 62%,#b9b4a4 64%,#8f8a7b 70%,#b3ae9e 71%);--dent-bg:radial-gradient(circle at 50% 70%,#d9d4c6,#a29d8d);--xy-bg:#36383c;
+--lcd:#b9c49a;--lcd-off:#b0bb91;--lcd-on:#1f2a1c}
+body[data-theme=RAINBOW]{--lcd:#080c10;--lcd-off:#101820;--lcd-on:rainbow}
+body[data-theme=AMBER]{--rec:#ff6b52;--play:#4fe08a;--case:#1d1813;--edge:#0c0a07;--ink:#ffc46b;--soft:#a98352;--bad:#ff7a5c;--key:#352a1e;--pad:#2b231a;--padink:#d79b4a;--hot:#c96a00;--tray-bg:#120f0b;--pad-bg:linear-gradient(#3b3023,var(--pad) 40%,#211a12);--glass-bg:#0c0a07;--soft-bg:#352a1e;
+--wheel-bg:radial-gradient(circle at 50% 42%,#4a3b29,#33281b 62%,#1c150d 64%,#0c0906 70%,#2a2117 71%);--dent-bg:radial-gradient(circle at 50% 70%,#5a4731,#241b11);--xy-bg:#15110c;--lcd:#120a00;--lcd-off:#1f1300;--lcd-on:#ffa726}
+body[data-theme=ICE]{--case:#c9d5de;--edge:#93a5b3;--ink:#1d3142;--soft:#557083;--key:#eaf2f7;--pad:#2d4a63;--padink:#b9d5e8;--hot:#1677c9;--tray-bg:#a9bac7;--pad-bg:linear-gradient(#3d5f7c,var(--pad) 40%,#233c52);--glass-bg:#14222e;--soft-bg:#34506a;
+--wheel-bg:radial-gradient(circle at 50% 42%,#f7fbfd,#dbe7ef 62%,#a9bac7 64%,#7c91a1 70%,#b4c4cf 71%);--dent-bg:radial-gradient(circle at 50% 70%,#e3edf3,#93a5b3);--xy-bg:#1f3547;--lcd:#0b2d8f;--lcd-off:#1438a0;--lcd-on:#f2f8ff}
+body[data-theme=SUNSET]{--rec:#ff6b52;--play:#4fe08a;--case:#24103f;--edge:#12061f;--ink:#ffd9f0;--soft:#b08ad0;--bad:#ff8a7a;--key:#45206b;--pad:#331654;--padink:#7de3f4;--hot:#e0407f;--case-bg:linear-gradient(#180a35,#4a1468 55%,#8f2468) fixed;--tray-bg:#1a0a30;--pad-bg:linear-gradient(#4a2474,var(--pad) 40%,#260f40);--glass-bg:#0f0620;--soft-bg:#45206b;
+--wheel-bg:radial-gradient(circle at 50% 42%,#ffc94d,#ff7a59 45%,#d63384 62%,#3a1560 64%,#1b0833 70%,#5a2488 71%);--dent-bg:radial-gradient(circle at 50% 70%,#ffd98a,#c43a78);--xy-bg:#1a0a30;--lcd:#0d0428;--lcd-off:#1b0c3c;--lcd-on:#ff9a5a}
+body[data-theme=GREEN]{--rec:#ff6b52;--play:#4fe08a;--case:#0e1510;--edge:#050806;--ink:#8dfc9c;--soft:#58a065;--bad:#ff8a6b;--key:#1b2a1f;--pad:#162219;--padink:#63c974;--hot:#17803a;--tray-bg:#070b08;--pad-bg:linear-gradient(#22352a,var(--pad) 40%,#101912);--glass-bg:#050806;--soft-bg:#1b2a1f;
+--wheel-bg:radial-gradient(circle at 50% 42%,#2a4232,#1c2d22 62%,#0d1610 64%,#050806 70%,#1a281e 71%);--dent-bg:radial-gradient(circle at 50% 70%,#34523e,#101912);--xy-bg:#0a100c;--lcd:#020a03;--lcd-off:#081407;--lcd-on:#3dff5a}
+body[data-theme=STEEL]{--case:#8f969c;--edge:#4b5156;--ink:#14181b;--soft:#343b40;--bad:#7c1405;--key:#c3c9ce;--pad:#2b2f33;--padink:#c8ced3;--hot:#c2410c;--case-bg:repeating-linear-gradient(90deg,#fff1 0 1px,#0000 1px 3px),linear-gradient(115deg,#a7aeb4,#7f868c 30%,#b4bbc0 52%,#858c92 75%,#a1a8ae) fixed;
+--key-bg:linear-gradient(#e3e7ea,#b2b9be 48%,#9ba2a8 52%,#c6ccd0);--tray-bg:linear-gradient(#3f4549,#5d6469);--pad-bg:linear-gradient(160deg,#4c5257,var(--pad) 45%,#1d2023);--glass-bg:linear-gradient(#1a1d20,#2b2f33);--soft-bg:linear-gradient(#5d6469,#3a3f44);
+--wheel-bg:radial-gradient(circle,#0000 61%,#4b5156 64%,#23272a 70%,#8f969c 71%),conic-gradient(#eef1f3,#8d949a 12%,#dfe3e6 25%,#7f868c 38%,#eef1f3 50%,#8d949a 62%,#dfe3e6 75%,#7f868c 88%,#eef1f3);--dent-bg:radial-gradient(circle at 50% 70%,#dfe3e6,#767d83);--xy-bg:#23272a;--lcd:#0b0e10;--lcd-off:#171b1e;--lcd-on:#d8dee3}
+/* END OF THEMES */
 html,body{height:100%;touch-action:pan-y}
-body{margin:0;background:var(--case);color:var(--ink);font:600 12px/1.2 "Helvetica Neue",Arial,sans-serif;overscroll-behavior:none;display:flex;justify-content:center}
+body{margin:0;background:var(--case-bg);color:var(--ink);font:600 12px/1.2 "Helvetica Neue",Arial,sans-serif;overscroll-behavior:none;display:flex;justify-content:center}
 #box{width:100%;max-width:1060px;padding:max(10px,env(safe-area-inset-top)) 12px 12px;display:grid;gap:12px;align-content:start}
 header{display:flex;align-items:baseline;gap:8px}
 header b{font-size:19px;letter-spacing:-.4px;font-weight:800}header i{font-weight:500;font-size:13px;color:var(--soft);font-style:normal}
-#st{margin-left:auto;font-weight:500;color:var(--soft);text-align:right}#st.bad{color:#b3301a}
-#glass{background:#2b2a27;border-radius:8px;padding:10px 10px 0;box-shadow:inset 0 2px 5px #0008}
+#st{margin-left:auto;font-weight:500;color:var(--soft);text-align:right}#st.bad{color:var(--bad)}
+#glass{background:var(--glass-bg);border-radius:8px;padding:10px 10px 0;box-shadow:inset 0 2px 5px #0008}
 #lcd{width:100%;display:block;border-radius:3px;touch-action:none}
 #soft{display:flex;justify-content:space-between;padding:8px 0 10px}
-#soft button{width:30%;background:#54524c;color:#eee9db;box-shadow:0 2px 0 #1a1917;padding:9px 0}
-button,select{font:inherit;color:inherit;border:0;border-radius:5px;background:var(--key);box-shadow:0 2px 0 var(--edge),0 3px 5px #0003;padding:11px 4px;touch-action:none;min-height:40px}
+#soft button{width:30%;background:var(--soft-bg);color:#eee9db;box-shadow:0 2px 0 #1a1917;padding:9px 0}
+button,select{font:inherit;color:var(--keyink);border:0;border-radius:5px;background:var(--key-bg);box-shadow:0 2px 0 var(--edge),0 3px 5px #0003;padding:11px 4px;touch-action:none;min-height:40px}
 button.d,button:active{transform:translateY(2px);box-shadow:0 0 0 var(--edge)}
-button.l{background:var(--hot);color:#fff}
+button.l{background:var(--hot);color:#fff}#glass,#pads{background-size:cover}option{background:var(--key);color:var(--keyink)}
 button:focus-visible,select:focus-visible{outline:2px solid #2258c7;outline-offset:2px}
 #tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 #tabs .l{background:var(--ink);color:var(--key)}
-#pads{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;touch-action:none;background:#b7b2a3;padding:10px;border-radius:10px;box-shadow:inset 0 1px 4px #0005}
-.p{aspect-ratio:1;border-radius:7px;background:linear-gradient(#505257,var(--pad) 40%,#3a3c40);box-shadow:0 3px 0 #232427,0 5px 7px #0005,inset 0 1px 0 #6b6d72;color:#b9b7ae;display:flex;flex-direction:column;justify-content:space-between;padding:7px;font-size:11px}
-.p span{pointer-events:none}.p span+span{align-self:end;font-weight:500;color:#96958e}
-.p.on{transform:translateY(2px);background:hsl(var(--h,30) 85% 55%);color:#1b1b1b;box-shadow:0 0 0 #232427,0 0 18px hsl(var(--h,30) 85% 55%)}.p.on span+span{color:#1b1b1b}
-.row{display:grid;gap:8px;margin-bottom:10px}.r6{grid-template-columns:repeat(4,1fr) 1.5fr 1.5fr}.r4{grid-template-columns:repeat(4,1fr)}.r2{grid-template-columns:1fr 1fr}
+#pads{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;touch-action:none;background:var(--tray-bg);padding:10px;border-radius:10px;box-shadow:inset 0 1px 4px #0005}
+.p{aspect-ratio:1;border-radius:7px;background:var(--pad-bg);box-shadow:0 3px 0 #0009,0 5px 7px #0005,inset 0 1px 0 #fff3;color:var(--padink);display:flex;flex-direction:column;justify-content:space-between;padding:7px;font-size:11px}
+.p span{pointer-events:none}.p span+span{align-self:end;font-weight:500;opacity:.8}
+.p.on{transform:translateY(2px);background:hsl(var(--h,30) 85% 55%);color:#1b1b1b;box-shadow:0 0 18px hsl(var(--h,30) 85% 55%)}.p.on span+span{color:#1b1b1b}
+.row{display:grid;gap:8px;margin-bottom:10px}.r6{grid-template-columns:repeat(4,1fr) 1.5fr 1.5fr}.r4{grid-template-columns:repeat(4,1fr)}.r2{grid-template-columns:1fr 1fr}.r3{grid-template-columns:1.2fr 1fr 1fr}
 #deck{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center;margin-bottom:14px}
-#wheel{position:relative;width:100%;max-width:190px;aspect-ratio:1;border-radius:50%;margin:auto;touch-action:none;cursor:grab;background:radial-gradient(circle at 50% 42%,#f0ede3,#d8d3c5 62%,#b9b4a4 64%,#8f8a7b 70%,#b3ae9e 71%);box-shadow:0 5px 10px #0005}
-#dent{position:absolute;inset:0;pointer-events:none}#dent:after{content:"";position:absolute;left:50%;top:15%;width:21%;height:21%;margin-left:-10.5%;border-radius:50%;background:radial-gradient(circle at 50% 70%,#d9d4c6,#a29d8d);box-shadow:inset 0 2px 4px #0006}
+#wheel{position:relative;width:100%;max-width:190px;aspect-ratio:1;border-radius:50%;margin:auto;touch-action:none;cursor:grab;background:var(--wheel-bg);box-shadow:0 5px 10px #0005}
+#dent{position:absolute;inset:0;pointer-events:none}#dent:after{content:"";position:absolute;left:50%;top:15%;width:21%;height:21%;margin-left:-10.5%;border-radius:50%;background:var(--dent-bg);box-shadow:inset 0 2px 4px #0006}
 #nav{display:grid;gap:8px}#nav .r2{margin:0}
-#xy{position:relative;aspect-ratio:1;border-radius:8px;background:linear-gradient(#fff1 1px,#0000 1px) 0 0/25% 25%,linear-gradient(90deg,#fff1 1px,#0000 1px) 0 0/25% 25%,#36383c;touch-action:none;overflow:hidden;margin-bottom:10px;box-shadow:inset 0 2px 6px #0008}
+#xy{position:relative;aspect-ratio:1;border-radius:8px;background:linear-gradient(#fff1 1px,#0000 1px) 0 0/25% 25%,linear-gradient(90deg,#fff1 1px,#0000 1px) 0 0/25% 25%,var(--xy-bg);touch-action:none;overflow:hidden;margin-bottom:10px;box-shadow:inset 0 2px 6px #0008}
 #dot{position:absolute;width:38px;height:38px;margin:-19px;border-radius:50%;background:var(--hot);left:50%;top:50%;pointer-events:none;box-shadow:0 0 16px var(--hot)}
 .ax{position:absolute;color:#c9c6bb;pointer-events:none}
 small{display:block;color:var(--soft);font-weight:500;margin:0 0 5px}
@@ -52,8 +69,8 @@ section{display:none}body[data-t=pads] #A,body[data-t=keys] #B,body[data-t=xy] #
 <div class="row r2"><button data-k=20 aria-label="Group back">&#9664; GROUP</button><button data-k=16 aria-label="Next group">GROUP &#9654;</button></div>
 <div class="row r2"><button data-k=1>EDIT</button><button data-k=5>EXIT</button></div></div></div>
 <div class="row r4"><button data-k=8>LOAD</button><button data-k=25>SAVE</button><button data-k=17>MULTI</button><button data-k=12>EFFECTS</button></div>
-<div class="row r4"><button data-k=13>GLOBAL</button><button data-k=29 style="color:#c22d12">&#9679; REC</button><button data-k=24 style="color:#1d7a48">&#9654; PLAY</button><select id=ch aria-label="MIDI channel"></select></div>
-<div class="row r2"><button id=view>COLOUR SCREEN: NEXT VIEW</button><button id=upd>UPDATE PANEL</button></div></section>
+<div class="row r4"><button data-k=13>GLOBAL</button><button data-k=29 style="color:var(--rec)">&#9679; REC</button><button data-k=24 style="color:var(--play)">&#9654; PLAY</button><select id=ch aria-label="MIDI channel"></select></div>
+<div class="row r3"><select id=th aria-label="Theme"></select><button id=view>NEXT VIEW</button><button id=upd>UPDATE PANEL</button></div></section>
 <section id=C><div id=xy><div id=dot></div><span class=ax style="left:10px;bottom:8px" id=lx></span><span class=ax style="left:10px;top:8px" id=ly></span></div>
 <div class="row r2"><label><small>Sideways</small><select id=cx style="width:100%"></select></label><label><small>Up and down</small><select id=cy style="width:100%"></select></label></div></section>
 </div><script>
@@ -64,13 +81,18 @@ let ws,g=$('lcd').getContext('2d'),bank=+(keep('bank')||0),full=0,lev=0,src=36,q
 const raw=(a,b,c)=>{if(ws&&ws.readyState==1)ws.send(new Uint8Array([a,b,c]))},tx=(s,a,b)=>raw(s|+$('ch').value,a,b);
 for(let i=1;i<17;i++)$('ch').add(new Option('MIDI '+i,i-1));$('ch').value=keep('ch')||__CH__;
 // ---- its screen
-function draw(b){g.fillStyle='#b9c49a';g.fillRect(0,0,856,200);
- for(let c=0;c<32;c++)for(let y=0;y<8;y++){const r=b[1+c*8+y];for(let x=0;x<5;x++){g.fillStyle=r>>(4-x)&1?'#1f2a1c':'#b0bb91';g.fillRect(16+(c&15)*52+x*9,12+(c>>4)*92+y*10,8,9)}}}
-draw(new Uint8Array(257));
+const TH=['RAINBOW','CLASSIC','AMBER','ICE','SUNSET','GREEN','STEEL'];let cells=new Uint8Array(257);      // the same order as in theme.h
+TH.forEach((n,i)=>$('th').add(new Option('THEME: '+n,i)));
+function theme(i){if(!TH[i])return;document.body.dataset.theme=TH[i];$('th').value=i;keep('th',i);const c=getComputedStyle(document.body);document.querySelector('[name=theme-color]').content=c.getPropertyValue('--case').trim();draw(cells)}
+$('th').onchange=()=>{const i=+$('th').value;theme(i);if(ws.readyState==1)ws.send('theme '+i)};
+function draw(b){cells=b;const c=getComputedStyle(document.body),v=n=>c.getPropertyValue(n).trim(),no=v('--lcd-off');let yes=v('--lcd-on');g.fillStyle=v('--lcd');g.fillRect(0,0,856,200);
+ if(yes=='rainbow'){yes=g.createLinearGradient(0,0,856,0);for(let i=0;i<=12;i++)yes.addColorStop(i/12,`hsl(${i*30} 100% ${i>6&&i<10?68:55}%)`)}
+ for(let c=0;c<32;c++)for(let y=0;y<8;y++){const r=b[1+c*8+y];for(let x=0;x<5;x++){g.fillStyle=r>>(4-x)&1?yes:no;g.fillRect(16+(c&15)*52+x*9,12+(c>>4)*92+y*10,8,9)}}}
+theme(+(keep('th')||0));
 const say=(t,bad)=>{$('st').textContent=t;$('st').className=bad?'bad':''};
 function go(){ws=new WebSocket('ws://'+location.hostname+':81/');ws.binaryType='arraybuffer';
  ws.onmessage=e=>{if(typeof e.data!='string')return draw(new Uint8Array(e.data));
-  const[k,v]=e.data.split(' ');document.body.classList.toggle('off',k!='2');k=='2'?say('v'+v):k=='1'?say('Pads are off: start the S2000 with the 0.36 stick in',1):say('Waiting for the S2000',1)};
+  const[k,v]=e.data.split(' ');if(k=='theme')return theme(+v);document.body.classList.toggle('off',k!='2');k=='2'?say('v'+v):k=='1'?say('Pads are off: start the S2000 with the 0.36 stick in',1):say('Waiting for the S2000',1)};
  ws.onclose=()=>{document.body.classList.add('off');say('Panel is gone, trying again',1);setTimeout(go,1000)}}
 go();
 // ---- keys: held as long as you hold them
