@@ -199,6 +199,8 @@ class S2K:
         site = SITE_READS.get(self.lin())
         if site:
             return site(self)
+        if port in (0x60, 0x62) and getattr(self, "nolcd", False):
+            return 0xFF        # no LCD on P9: the bus floats high, "busy" forever
         if port == 0x62:
             return 0x00
         if port == 0x60:

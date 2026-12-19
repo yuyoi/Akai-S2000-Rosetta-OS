@@ -289,6 +289,7 @@ Noise loop on voice 25, its dry L/R (reg7 word0) = 0, one tap fn1 gain 0.4 -> L 
 - **Writing FF50h (word, 30h) hung the unit at once** (loud junk out of L at -1 dB, volume knob dead = CPU gone);
   a full power cycle restored it, 0.33 verified. The word-per-page layout is a guess from the start code: get the
   V53 manual's PGR layout and try it in the emulator before any hardware write. The ROM is still undumped.
+- **Correction 2026-12-19: the line below is the S3200XL. The S2000 has IC12 = AM27C256-150 (32 KB, 28 pins, "S2000 V1.02", parts list p.13; pin 1 = A15).** The board also has the S3000XL's 27C040 spot (IC17, p.56, jumpers JW8 / JW9).
 - Schematic (service manual p.52): IC7 AM27C040 "4MBIT SYSTEM ROM", 8-bit (D0-7, BS8/16 = BROM), A0-18, /CE =
   BROM from PLD IC12 (A0 / A19 / A20, BCYST, R/W, M/IO, UBE); the board decodes A0-A20 only (2 MB). At reset the
   ROM answers at physical 080000-0FFFFF. RAM 2 x 512 KB (IC3 / IC8). rec/memuse_hi.txt: the OS writes logical
@@ -328,3 +329,31 @@ Noise loop on voice 25, its dry L/R (reg7 word0) = 0, one tap fn1 gain 0.4 -> L 
 ## Next
 - Ghidra (x86 real mode 16-bit, base 0000:0000) or the capstone helpers. Follow 0FE4:0002 to the main loop, then the key/encoder dispatch, then the page/menu tables.
 - Decide the first real feature (MIDI/perf, or live-FX mode). Free space is the 0x3E036 slack.
+
+## Boot chip IC12 and starting without the LCD (2026-12-19)
+
+- IC12 = 32 KB, runs from F800:0000, copies itself to RAM at 0 and continues at 000D:01F4. LCD code at 0x20E-0x2C3: 9 endless busy polls. It loads the first 256 KB of the OS file to 5000:0000, then a stub at 8000:FF00 copies it to 0 and jumps to 0:0050. No checksum check was found.
+- Emulator (`tools/rom_emu.py`): stock chip + LCD boots to the home page; stock chip without the LCD hangs at 0x27A with 0 floppy reads, as on hardware.
+- `tools/bootrom.py` patches a dump of your own chip; 0.35 does the same for the OS's 66 polls. Patched chip + 0.35 without the LCD reaches the home page. Confirmed on hardware 2026-12-19: LCD unplugged, the Gotek ends at T:14 (blocks 280-286, the end of the hi code) and PLAY sounds.
+- The OS reads the LCD back in 3 places (0x10BEB, 0x10C0B, 0x23FAA), only to restore what a popup or meter covered, so a missing LCD does no harm there.
+
+## The stock OS's SCSI remote, and the panel on it (0.36)
+
+The stock OS is a SCSI target (ID 6 from the factory, "processor" type) with a remote protocol at 0FE4:BB5B-BFxx. Checked on hw 2026-12-19
+with an ESP32-S3 as initiator (ID 7, no ATN, no messages out); a call takes 1.5-2 ms.
+
+- `12 00 00 00 24 00` INQUIRY: "AKAI EMI S2000 SAMPLER   2.00". `03` sense, 4 bytes.
+- `09 00 01 00 00 00` = MIDI over SCSI on ([7576]), `09 00 00` off. While it is on, the MIDI IN plug is dead (0FE4:0CC8) and outgoing MIDI that
+  goes through 0FE4:0C2A (far: 0FE4:0C3B) lands in the SCSI ring 0400 / [81C2].. instead of the UART ring.
+- `0C 00 n n n 00` + data = MIDI in. `0D` = 3-byte count of waiting MIDI out, `0E 00 n n n 00` = fetch it.
+- `20 m a b c d` + 5 data bytes = front panel. Byte 0 = 40h | key = press, C0h | key = release (key = row * 4 + column, matrix 73C4, active low; it stays
+  down until released). Byte 1 adds to [73A4]/[73A6], byte 2 to [73A5]/[73A7] (data wheel). m = 2: also jump to mode/page a b c d ([762B]).
+  Tested on hw: LOAD 8, EXIT 5, SAVE 25, EFFECTS 12, GLOBAL 13; even a 0 ms tap counts.
+
+0.36 adds src/rosetta_panel.asm (3E48:0000, between the dragon and the menu code):
+- every LCD write (41 command + 22 data sites in the OS, ours, the dragon) also goes into a copy, so the text is there without an LCD. The 3 LCD reads
+  come from the copy too.
+- INQUIRY with CDB byte 1 = 12h: byte 2 = 0 text + cursor + change counter, 1 / 2 custom characters, 3 mode / page / version.
+- `20 13 ..` = two MIDI messages into a mailbox, played from the main-loop tick when MIDI IN is between two messages: keyboard and pads work together.
+- Rosetta's SysEx replies use 0FE4:0C3B, so PING / PEEK answer over SCSI too.
+- tools/panel_emu.py tests all of it, with and without an LCD.

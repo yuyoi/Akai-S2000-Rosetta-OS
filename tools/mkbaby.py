@@ -12,7 +12,10 @@ import subprocess
 import sys
 
 OS_BLOCK, OS_SIZE = 17, 0x40000
-VERSION = "0.34"
+VERSION = "0.36"
+LINE = "C"                            # the colour screen's own line (git branch colour, from 0.34); "" = the normal one
+NAME = VERSION + LINE                 # 0.36C
+SHORT = NAME.replace(".", "") if LINE else NAME          # where there is room for 12 characters only
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # NASM: $NASM, else the author's copy next to the GP-16 project, else `nasm` on PATH
@@ -27,11 +30,19 @@ MENU_SEG = 0x3EA0                     # permanent Rosetta code at linear 0x3EA00
 MENU_SPAN = 0x1600                    # up to the end of the junk (0x40000)
 LOAD_SEG = 0x3E02                     # hi-code loader (src/rosetta_load.asm) in the junk before the dragon
 LOAD_SPAN = 0x1E0                     # up to the dragon (0x3E200)
+LCD_WAIT = 0x1CA                      # LOAD_SEG: busy wait with a time limit (src/rosetta_load.asm), so no LCD is needed
+PANEL_SEG = 0x3E48                    # the colour panel's side (src/rosetta_panel.asm) at linear 0x3E480: after the dragon's
+PANEL_SPAN = 0x380                    # code, far below its stack (which starts at 0x3EA00)
+VERSION_W = "0x%02d%02d" % tuple(int(x) for x in VERSION.split("."))
+# stock LCD access: in al,62h / test al,80h / jnz back (forever) / push ax / pop ax / ...
+LCD_POLL = bytes.fromhex("E462A88075FA5058")
+LCD_SITES = [(LCD_POLL + bytes.fromhex("8AC4E662"), 0, 41), (LCD_POLL + bytes.fromhex("8AC4E660"), 3, 22),   # writes, AH = byte
+             (LCD_POLL + bytes.fromhex("E460"), 6, 3)]                                                        # reads -> AL
 # PERSONALITY (docs/ideas.md "Personality disks"): synth = MULTI is the SYNTH page (default); sampler = stock
 # MULTI mode stays (fan request: program / keygroup / MIDI channel setups without MULTI were confusing)
 PERSONALITY = os.environ.get("PERSONALITY", "synth")
 assert PERSONALITY in ("synth", "sampler"), "PERSONALITY = synth | sampler"
-BANNER = (" JSW ROSETTA OS ", f"  S2000  v{VERSION}  " if PERSONALITY == "synth" else f" S2000 v{VERSION} SMP")
+BANNER = (" JSW ROSETTA OS ", (f"S2000 v{NAME}" if LINE else f"S2000  v{NAME}").center(16) if PERSONALITY == "synth" else f"S2000 v{NAME} SMP".center(16))
 
 AKAI_CHARS = "0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ#+-."
 
@@ -76,6 +87,9 @@ def nasm_blob(build_dir, src, extra=()):
     return open(out, "rb").read()
 
 
+SEGS = [f"-DLOAD_SEG={LOAD_SEG:#x}", f"-DLCD_WAIT={LCD_WAIT:#x}", f"-DPANEL_SEG={PANEL_SEG:#x}"]
+
+
 def build_menu(build_dir):
     sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
     import fxbank
@@ -87,7 +101,7 @@ def build_menu(build_dir):
     if os.path.exists(mapf):
         os.remove(mapf)                         # a stale map would give the hi code old addresses
     pdefs = ["-DMULTI_STOCK"] if PERSONALITY == "sampler" else []
-    blob = nasm_blob(build_dir, "rosetta_menu.asm", [f"-DLOAD_SEG={LOAD_SEG:#x}", *pdefs, "-P", pre])
+    blob = nasm_blob(build_dir, "rosetta_menu.asm", [*SEGS, f"-DVERSION_W={VERSION_W}", *pdefs, "-P", pre])
     assert os.path.exists(mapf), "NASM wrote no menu map"
     lo_syms(build_dir, mapf)
     lo = lin(MENU_SEG, 0)
@@ -120,7 +134,7 @@ def build_dragon(build_dir):
     sep = os.sep
     # speed: one delay step ~29 ms per DLY_OUTER unit on hw (0.04: DLY_OUTER=1 flew in ~1.5 s, "way too fast")
     defs = [f"-D{k}={os.environ[k]}" for k in ("DLY_OUTER", "HOLD_STEPS") if os.environ.get(k)]
-    defs += [f"-DLOAD_SEG={LOAD_SEG:#x}", f"-DMENU_SEG={MENU_SEG:#x}"]   # reset the hi loader's state at every boot (SCSI-saved OS)
+    defs += [f"-DLOAD_SEG={LOAD_SEG:#x}", f"-DMENU_SEG={MENU_SEG:#x}", f"-DLCD_WAIT={LCD_WAIT:#x}", f"-DPANEL_SEG={PANEL_SEG:#x}"]   # reset the hi loader's state at every boot (SCSI-saved OS)
     subprocess.run([NASM, "-f", "bin", "-o", out, *defs,
                     "-i", os.path.join(ROOT, "src") + sep, "-i", os.path.join(ROOT, "art") + sep,
                     "-i", build_dir + sep, os.path.join(ROOT, "src", "s2k_dragon.asm")], check=True)
@@ -146,9 +160,9 @@ PATCHES = [
     # the loader's near-call trick needs this retf in segment 0FE4 (src/rosetta_load.asm RETF_0FE4)
     (lin(SEG_MAIN, 0x9962), b"\xCB", b"\xCB"),
     # SAVE page, type "System": shown next to GO
-    (0x2F9CE, b"VERSION 2.00", f"ROSETTA {VERSION}".encode()),
+    (0x2F9CE, b"VERSION 2.00", f"ROSETTA {SHORT}".encode()),
     # splash text (2 lines x 16, line 2 is 15 chars + FF terminator)
-    (MSG, b"Searching for   AKAI SCSI disk ", f"ROSETTA OS v{VERSION}dragon was here".encode()),
+    (MSG, b"Searching for   AKAI SCSI disk ", f"ROSETTA OS {'' if LINE else 'v'}{NAME}dragon was here".encode()),
     # menu flow: mode entry page-0 write -> far call MENU_SEG:0000 (LOAD/SAVE skip DISK/FLASHROM w/o flash)
     (lin(SEG_MAIN, 0x03B1), bytes.fromhex("C6062C7600"), b"\x9A\x00\x00" + MENU_SEG.to_bytes(2, "little")),
     # Rosetta FX (no EB16): EFFECTS toggles the L7A1045 delay engine with the unused reverb preset,
@@ -179,6 +193,10 @@ PATCHES = [
     # `mov byte [8215],0`) -> MENU_SEG:001B, which flags it so the main loop jumps to the sample select page
     (0x2E9C3, b"             ARM", b"SETUP        ARM"),
     (lin(SEG_MAIN, 0x3CE7), bytes.fromhex("C606158200"), bytes.fromhex("9A1B00") + MENU_SEG.to_bytes(2, "little")),
+    # the colour panel over SCSI (0.36, src/rosetta_panel.asm): INQUIRY's `mov si,6B00 / mov di,81CA / mov cx,24h /
+    # rep movsb`, and remote command 20h's `mov si,81CA / lodsb / test al,40h` after its data
+    (lin(SEG_MAIN, 0xBE58), bytes.fromhex("BE006BBFCA81B92400F3A4"), b"\x9A\x09\x00" + PANEL_SEG.to_bytes(2, "little") + b"\x90" * 6),
+    (lin(SEG_MAIN, 0xBEFE), bytes.fromhex("BECA81ACA840"), b"\x9A\x0C\x00" + PANEL_SEG.to_bytes(2, "little") + b"\x90"),
     # REC key = start/stop: the armed loop's key read -> MENU_SEG:001E (REC = GO), and a record step's DMA
     # wait (2345:27EB `call 27F8` + `jb 27F7`) -> MENU_SEG:0021 (watches the key, ends the take early)
     (lin(SEG_MAIN, 0x3AA0), bytes.fromhex("A0D473C606D47300"), bytes.fromhex("9A1E00") + MENU_SEG.to_bytes(2, "little") + bytes.fromhex("909090")),
@@ -199,7 +217,7 @@ PATCHES = [
     (lin(SEG_MAIN, HOOK), bytes(len(boot_hook())), boot_hook()),
 ] if BOOT_POPUP else []) + [
     # default program header name (Akai charset), 3 copies: id 01, kg ptr, name[12]
-    (off, akai("TEST PROGRAM"), akai(f"ROSETTA {VERSION}"))
+    (off, akai("TEST PROGRAM"), akai(f"ROSETTA {SHORT}"))
     for off in (0x1629, 0xA0D3, 0x1EE88)
 ]
 
@@ -234,14 +252,14 @@ def build_hi(build_dir):
         f.write("[map symbols rosetta_hi.map]" + chr(10))
     if os.path.exists(os.path.join(build_dir, "rosetta_hi.map")):
         os.remove(os.path.join(build_dir, "rosetta_hi.map"))
-    blob = nasm_blob(build_dir, "rosetta_hi.asm", [f"-DHI_VERSION={vw}", f"-DHI_BLOCK={HI_BLOCK}", "-P", pre])
+    blob = nasm_blob(build_dir, "rosetta_hi.asm", [f"-DHI_VERSION={vw}", f"-DHI_BLOCK={HI_BLOCK}", *SEGS, "-P", pre])
     assert blob[:4] == b"RSHI" and len(blob) <= 0x4000, "hi code must stay below 0x44000 (live reverse history + LABBUF, src/rosetta_lrev.asm)"
     return blob + bytes(-len(blob) % 1024)
 
 
 def build_loader(build_dir, nblk):
     vw = "0x%02d%02d" % tuple(int(x) for x in VERSION.split("."))
-    blob = nasm_blob(build_dir, "rosetta_load.asm", [f"-DHI_BLOCK={HI_BLOCK}", f"-DHI_NBLK={nblk}", f"-DHI_VERSION={vw}"])
+    blob = nasm_blob(build_dir, "rosetta_load.asm", [f"-DHI_BLOCK={HI_BLOCK}", f"-DHI_NBLK={nblk}", f"-DHI_VERSION={vw}", f"-DLCD_WAIT={LCD_WAIT:#x}"])
     lo = lin(LOAD_SEG, 0)
     assert JUNK_LO <= lo and lo + LOAD_SPAN <= lin(DRAGON_SEG, 0) and len(blob) <= LOAD_SPAN, len(blob)
     return blob
@@ -286,8 +304,20 @@ def main():
         assert cur == old, f"{off:#x}: expected {old!r}, found {cur!r}"
         osb[off:off + len(new)] = new
         print(f"  {off:#07x}  {old!r} -> {new!r}")
+    for old, entry, want in LCD_SITES:                 # every LCD access goes through src/rosetta_panel.asm
+        n = osb[:JUNK_LO].count(old)
+        assert n == want, f"{n} LCD sites {old.hex()}, expected {want}"
+        osb[:JUNK_LO] = osb[:JUNK_LO].replace(old, (b"\x9A" + struct.pack("<HH", entry, PANEL_SEG)).ljust(len(old), b"\x90"))
+        print(f"  {n} LCD sites -> {PANEL_SEG:04x}:{entry:04x}")
+    assert LCD_POLL[:6] not in osb[:JUNK_LO], "an LCD poll that can hang is left"
     menu = build_menu(os.path.dirname(os.path.abspath(prefix)))   # first: writes lo_syms.inc for the dragon
     blob = build_dragon(os.path.dirname(os.path.abspath(prefix)))
+    lo = lin(PANEL_SEG, 0)
+    assert len(blob) <= lo - lin(DRAGON_SEG, 0), "the dragon runs into the panel code"
+    pn = nasm_blob(os.path.dirname(os.path.abspath(prefix)), "rosetta_panel.asm", [*SEGS, f"-DVERSION_W={VERSION_W}", f"-DLINE_CH={ord(LINE or chr(0))}"])
+    assert len(pn) <= PANEL_SPAN, len(pn)
+    osb[lo:lo + len(pn)] = pn
+    print(f"  {lo:#07x}  panel blob {len(pn)} B (PANEL_SEG {PANEL_SEG:04x}:0000)")
     lo = lin(DRAGON_SEG, 0)
     osb[lo:lo + len(blob)] = blob
     print(f"  {lo:#07x}  dragon blob {len(blob)} B (DRAGON_SEG {DRAGON_SEG:04x}:0000)")

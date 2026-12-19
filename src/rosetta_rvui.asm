@@ -483,23 +483,15 @@ rv_d3:
         loopnz .d
         ret
 
-rv_lw:  push ax                   ; LCD busy flag at 0x62 bit 7, with a timeout
-        push cx
-        mov cx, 4000
-.w:     in al, 0x62
-        test al, 0x80
-        loopnz .w
-        pop cx
+rv_lcmd:
+        push ax
+        mov ah, al
+        call PANEL_SEG:0          ; src/rosetta_panel.asm: LCD + the panel's copy
         pop ax
         ret
-rv_lcmd:
-        call rv_lw
-        out 0x62, al
-        ret
 rv_l16: mov cx, 16                ; cs:si -> LCD data, si advanced
-.l:     call rv_lw
-        mov al, [cs:si]
-        out 0x60, al
+.l:     mov ah, [cs:si]
+        call PANEL_SEG:3
         inc si
         loop .l
         ret

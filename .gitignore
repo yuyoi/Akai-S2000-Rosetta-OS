@@ -25,3 +25,19 @@ tools/__pycache__/
 
 # the dragon animation frames (JSW's GP-16 art), not Akai data
 !/art/dragon_frames.bin
+
+# his rack photo + mock-ups (private)
+hw/colour_screen/*.png
+hw/colour_screen/firmware/build/
+hw/colour_screen/print/out*/
+hw/colour_screen/print/*.gcode
+hw/colour_screen/print/*.png
+hw/colour_screen/print/**/*.gcode
+hw/colour_screen/print/**/*.log
+hw/colour_screen/print/esp_box/out*/
+hw/colour_screen/firmware/s2000_panel/build/
+
+# her 3D model: private, stays on his machine
+hw/colour_screen/firmware/s2000_panel/her_mesh.h
+# our own source, not Akai data
+!/hw/colour_screen/firmware/s2000_panel/*.inc

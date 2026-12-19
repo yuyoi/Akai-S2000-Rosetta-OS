@@ -633,23 +633,14 @@ cpy16:  mov cx, 16
         loop .c
         ret
 
-lcd_wait:                     ; busy flag at 0x62 bit 7 (as 0FE4:07FA), with a timeout
-        push ax
-        push cx
-        mov cx, 4000
-.w:     in al, 0x62
-        test al, 0x80
-        loopnz .w
-        pop cx
+lcd_cmd: push ax
+        mov ah, al
+        call PANEL_SEG:0      ; src/rosetta_panel.asm: LCD + the panel's copy
         pop ax
         ret
-lcd_cmd: call lcd_wait
-        out 0x62, al
-        ret
 lcd16:  mov cx, 16            ; cs:si -> LCD data, si advanced
-.l:     call lcd_wait
-        mov al, [cs:si]
-        out 0x60, al
+.l:     mov ah, [cs:si]
+        call PANEL_SEG:3
         inc si
         loop .l
         ret
@@ -829,6 +820,7 @@ lfo_hook:
         call fx_poll
         call pm_poll
         call rec_poll
+        call PANEL_SEG:0x000F ; MIDI from the panel
         call LOAD_SEG:0x0000  ; hi code: loads it on the first tick, then runs its tick (src/rosetta_load.asm)
         pop ax
         push ax

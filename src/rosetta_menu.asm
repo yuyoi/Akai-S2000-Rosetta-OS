@@ -125,7 +125,7 @@ fxsend: cmp byte [cs:fxon], 0
 SX_STOCK  equ 0x63CB          ; Akai SysEx handler 0FE4:63CB
 SX_STUB   equ 0xF6B2          ; 0FE4:F6B2 pad stub -> sx_byte
 SX_MAX    equ 420
-VERSION_W equ 0x0034          ; reply to PING
+                              ; VERSION_W (reply to PING) comes from mkbaby.py
 
 sx_start:
         mov word [0x7DE6], SX_STOCK
@@ -263,7 +263,7 @@ sx_exec:
 txa:    push dx
         push ax
         mov ah, al
-        call 0x2345:0x0A6B
+        call 0x0FE4:0x0C3B    ; the MIDI OUT plug, or SCSI when the OS's MIDI over SCSI is on
         pop ax
         pop dx
         ret

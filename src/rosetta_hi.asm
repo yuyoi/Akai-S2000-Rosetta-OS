@@ -54,6 +54,7 @@ RETF_2345 equ 0x27CB          ; a retf in segment 2345 (near-call trick)
 hi_init:
         pusha
         push es
+        call tr_install       ; debug 12-18: the crash reporter (src/rosetta_trap.asm)
         call apply
         call hi_setup
         call kn_load          ; the knobs saved on the floppy (REV menu SAV)
@@ -77,7 +78,9 @@ hi_setup:
         ret
 
 ; patch table: dw seg, off / db n / n stock bytes / n new bytes; seg 0 ends it
-apply:  mov si, patches
+apply:  pushf                 ; 0.34 fix (12-18): no interrupts while the OS code is half patched. The sites run in
+        cli                   ; the OS's interrupt paths too: a half-written far call there jumped into the junk RAM
+        mov si, patches       ; past the code (hw: "Internal Error Divide 4000:4078", now and then at boot)
 .p:     mov ax, [cs:si]
         or ax, ax
         jz .r
@@ -131,7 +134,8 @@ apply:  mov si, patches
         add si, cx
         mov byte [cs:pfail], 1
         jmp .p
-.r:     ret
+.r:     popf
+        ret
 
 patches:
         dw 0x2345, 0x5611     ; push cs / call 52A3 / add ax,[si+0B6h]  ->  pitch_in
@@ -250,6 +254,7 @@ fx_ccrun:
 hi_tick:
         pusha
         push es
+        call tr_install       ; debug 12-18: re-arm the crash reporter every tick
         cmp byte [cs:inited], 0
         jne .go
         mov byte [cs:inited], 1   ; sent in over SysEx: hook the OS ourselves
@@ -756,6 +761,7 @@ msg_pf:   db "ROSETTA+ READY  PATCH MISMATCH! "
 %include "hi_fx.inc"
 %include "lo_syms.inc"
 %include "hi_tables.inc"      ; hsin (256 x Q14), dtab (32 x signed detune spread), from mkbaby.py
+%include "rosetta_trap.asm"    ; debug 12-18: the crash reporter, at the end
 
         align 1024, db 0
 kn_blk:   times 1024 db 0     ; the saved knobs: its own floppy block, loaded with the code (rosetta_knobs.asm)

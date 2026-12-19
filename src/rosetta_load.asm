@@ -206,3 +206,22 @@ nblk:     dw 0
 nchk:     db 0
 msg_load: db "ROSETTA+        LOADING DISK... "
 msg_fail: db "ROSETTA+ FAILED EXTRAS ARE OFF  "
+
+; LCD busy wait with a time limit (0.35). The stock OS polls 0x62 bit 7 forever before every character, so it
+; hangs without the LCD on P9 (hw 12-19). mkbaby.py points all 66 polls here, and our own code uses it too.
+; No answer in 65536 polls = no LCD fitted: the nop becomes a retf, so every later call returns at once.
+; Only that one byte changes (an interrupt in the middle is safe). Like the stock poll it clobbers AL and leaves
+; CF = 0, ZF = 1. The dragon puts the nop back at every boot (an OS saved from RAM carries the retf).
+        times LCD_WAIT - ($ - $$) db 0
+lcd_wait:
+        test al, 0
+.gate:  nop                   ; LCD_WAIT + 2
+        push cx
+        xor cx, cx
+.w:     in al, 0x62
+        test al, 0x80
+        loopnz .w
+        jz .ok
+        mov byte [cs:.gate], 0xCB
+.ok:    pop cx
+        retf

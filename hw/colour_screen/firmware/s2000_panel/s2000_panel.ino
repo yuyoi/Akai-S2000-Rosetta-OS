@@ -1,0 +1,271 @@
+// Akai S2000 colour screen + phone panel, ESP32-S3. Part of Rosetta OS.
+// Talks to the S2000 over its SCSI header: shows its 16x2 text big on an NV3007 and on a web page, and plays and steers
+// it from there. Build with build.ps1: the Arduino loop MUST run on core 0 (core 1 belongs to the LCD tap).
+#include <WiFi.h>
+#include <WebServer.h>
+#include <WebSocketsServer.h>
+#include <esp_wifi.h>
+#include "config.h"
+#include "nv3007.h"
+#include "hd44780.h"
+#include "lcdtap.h"
+#include "scsi.h"
+#include "akai.h"
+#include "midi.h"
+#include "page.h"
+#include "fwupdate.h"
+#include "home.h"
+#include "wires.h"
+#include "showtask.h"
+
+#if ARDUINO_RUNNING_CORE != 0
+#error "Build with LoopCore=0 (use build.ps1)"
+#endif
+
+Screen tft;
+HD44780 lcd;
+WebServer http(80);
+WebSocketsServer ws(81);
+
+enum View { LIVE, SHOW, FIT, COLOURS, INFO, NVIEWS };
+int view = SHOW;                                     // the boot screen, then the home page
+bool redraw = true, demo = true, apUp = false;
+uint8_t rom[256][8];                                 // 5x8 dots per character, bit 4 = left
+uint8_t shown[32][8]; uint32_t shownKey[32];
+const uint16_t BG = 0x0862, OFFDOT = 0x10C4, ONDOT = 0xF77C;
+
+void makeRom() {                                     // the library's 5x7 font is close to the LCD's own
+  memset(rom, 0, sizeof rom);
+  lgfx::LGFX_Sprite s(nullptr);
+  s.setColorDepth(16);
+  if (!s.createSprite(6, 8)) return;
+  s.setFont(&lgfx::fonts::Font0); s.setTextColor(TFT_WHITE);
+  for (int c = 33; c < 126; c++) {
+    s.fillSprite(0);
+    s.drawChar((uint16_t)c, 0, 0);
+    for (int y = 0; y < 8; y++) for (int x = 0; x < 5; x++) if (s.readPixel(x, y)) rom[c][y] |= 16 >> x;
+  }
+  const uint8_t yen[8] = {17, 10, 31, 4, 31, 4, 4, 0}, right[8] = {0, 4, 2, 31, 2, 4, 0, 0}, left[8] = {0, 4, 8, 31, 8, 4, 0, 0};
+  memcpy(rom[0x5C], yen, 8); memcpy(rom[0x7E], right, 8); memcpy(rom[0x7F], left, 8);
+  memset(rom[0xFF], 31, 8);
+}
+
+void cellBits(int i, uint8_t out[8]) {
+  uint8_t c = lcd.at(i & 15, i >> 4);
+  memcpy(out, c < 16 ? &lcd.cg[(c & 7) * 8] : rom[c], 8);
+  if (lcd.cursorCell() == i) {
+    if (lcd.blink && (millis() / 400 & 1)) memset(out, 31, 8);
+    else if (lcd.cursor) out[7] = 31;
+  }
+}
+
+void drawLive() {
+  if (redraw) { tft.fillScreen(BG); memset(shown, 0xFF, sizeof shown); }
+  tft.startWrite();
+  for (int i = 0; i < 32; i++) {
+    uint8_t b[8]; cellBits(i, b);
+    if (!memcmp(b, shown[i], 8)) continue;
+    memcpy(shown[i], b, 8);
+    int x0 = 6 + (i & 15) * 26, y0 = 18 + (i >> 4) * 56;
+    for (int y = 0; y < 8; y++) for (int x = 0; x < 5; x++)
+      tft.fillRect(x0 + x * 5, y0 + y * 6, 4, 5, b[y] >> (4 - x) & 1 ? ONDOT : OFFDOT);
+  }
+  tft.endWrite();
+}
+
+// for fitting the printed frame: a 1-pixel line on the very edge, rings at 2 / 4 / 6 / 8, centre cross
+void drawFit() {
+  if (!redraw) return;
+  int w = tft.width(), h = tft.height();
+  tft.fillScreen(0);
+  tft.drawRect(0, 0, w, h, 0xFFFF);
+  const uint16_t c[4] = {0xF800, 0xFFE0, 0x07E0, 0x07FF};
+  for (int i = 1; i <= 4; i++) tft.drawRect(i * 2, i * 2, w - i * 4, h - i * 4, c[i - 1]);
+  tft.drawFastHLine(0, h / 2, w, 0x7BEF); tft.drawFastVLine(w / 2, 0, h, 0x7BEF);
+  tft.setTextDatum(textdatum_t::middle_center); tft.setFont(&lgfx::fonts::FreeSansBold12pt7b);
+  tft.setTextColor(0xFFFF, 0); tft.drawString("FIT: white line = edge", w / 2, h / 2 - 22);
+  tft.setFont(&lgfx::fonts::Font2); tft.drawString("red 2  yellow 4  green 6  cyan 8 pixels in", w / 2, h / 2 + 20);
+}
+
+void drawColours() {
+  if (!redraw) return;
+  const uint16_t c[8] = {0xF800, 0x07E0, 0x001F, 0xFFFF, 0xFFE0, 0x07FF, 0xF81F, 0x0000};
+  const char* n[8] = {"RED", "GREEN", "BLUE", "WHITE", "YELLOW", "CYAN", "PINK", "BLACK"};
+  int w = tft.width(), h = tft.height();
+  tft.setTextDatum(textdatum_t::middle_center); tft.setFont(&lgfx::fonts::Font2);
+  for (int i = 0; i < 8; i++) {
+    tft.fillRect(i * w / 8, 0, w / 8 + 1, h - 40, c[i]);
+    tft.setTextColor(i == 7 || i == 2 || i == 0 ? 0xFFFF : 0x0000);
+    tft.drawString(n[i], i * w / 8 + w / 16, 50);
+  }
+  for (int x = 0; x < w; x++) { uint8_t v = x * 255 / w; tft.drawFastVLine(x, h - 40, 40, tft.color565(v, v, v)); }
+}
+
+int phoneSignal() {                                  // the strongest phone on our network, 0 = none
+  wifi_sta_list_t l; int best = -999;
+  if (esp_wifi_ap_get_sta_list(&l) != ESP_OK) return 0;
+  for (int i = 0; i < l.num; i++) best = max(best, (int)l.sta[i].rssi);
+  return l.num ? best : 0;
+}
+
+String tapLine() {
+  if (!LCD_TAP) return "LCD tap off";
+  uint32_t s = lcdtap::shortest;
+  return "LCD writes " + String(lcdtap::writes) + "  reads " + String(lcdtap::reads) + "  lost " + String(lcdtap::lost) +
+         "  E min " + (s == 0xFFFFFFFF ? String("-") : String(s)) + " samples";
+}
+
+void drawInfo() {
+  static uint32_t t = 0;
+  if (!redraw && millis() - t < 500) return;
+  t = millis();
+  if (redraw) tft.fillScreen(BG);
+  tft.setTextDatum(textdatum_t::top_left); tft.setFont(&lgfx::fonts::FreeSansBold18pt7b);
+  int r = phoneSignal();
+  tft.setTextColor(r == 0 ? 0x9CF3 : r > -67 ? 0x57F1 : r > -78 ? 0xFD48 : 0xF9C7, BG);
+  tft.setTextPadding(416);
+  tft.drawString(r ? "Phone " + String(r) + " dBm" : String("No phone connected"), 8, 10);
+  tft.setFont(&lgfx::fonts::Font2); tft.setTextColor(0xFFFF, BG);
+  tft.drawString("Wi-Fi: " WIFI_NAME "   http://" + WiFi.softAPIP().toString() + (home::up ? "   home: " + home::address() : String("")), 8, 58);
+  tft.drawString(tapLine(), 8, 80);
+  tft.drawString("better than -67 good, -78 is the limit for playing", 8, 98);
+  tft.drawString(String("version ") + fwupdate::VERSION + "  (" + fwupdate::slot() + ")", 8, 118);
+  tft.setTextPadding(0);
+}
+
+void drawUpdate(int kb, bool first) {
+  if (first) tft.fillScreen(0);
+  tft.setTextDatum(textdatum_t::middle_center); tft.setFont(&lgfx::fonts::FreeSansBold18pt7b); tft.setTextColor(0xFFFF, 0);
+  if (first) tft.drawString("Updating", tft.width() / 2, 50);
+  tft.setTextPadding(200); tft.drawString(String(kb) + " KB", tft.width() / 2, 95); tft.setTextPadding(0);
+}
+
+void sendLcd(int client = -1) {                      // 'L' + 32 cells x 8 rows: the phone needs no font of its own
+  uint8_t b[257]; b[0] = 'L';
+  for (int i = 0; i < 32; i++) cellBits(i, b + 1 + i * 8);
+  if (client < 0) ws.broadcastBIN(b, sizeof b); else ws.sendBIN(client, b, sizeof b);
+}
+
+void nextView() { view = (view + 1) % NVIEWS; redraw = true; }
+
+String akaiLine() {                                  // for the page: 0 = no S2000, 1 = too old, 2 + version
+  char v[14], l[2] = {akai::letter, 0}; snprintf(v, sizeof v, "%d %x.%02x%s", akai::state, akai::version >> 8, akai::version & 255, l); return v;
+}
+
+void onWs(uint8_t id, WStype_t type, uint8_t* p, size_t n) {
+  if (type == WStype_CONNECTED) { sendLcd(id); String s = akaiLine(); ws.sendTXT(id, s); }
+  else if (type == WStype_DISCONNECTED) midi::allOff();
+  else if (type == WStype_BIN && n == 3) {           // see page.h
+    if (p[0] == akai::KEY) akai::key(p[1], p[2]); else if (p[0] == akai::WHEEL) akai::wheel((int8_t)p[1]); else midi::send(p[0], p[1], p[2]);
+  }
+  else if (type == WStype_TEXT && n == 4 && !memcmp(p, "view", 4)) nextView();
+}
+
+void say(int row, const char* s) { lcd.cmd(0x80 | (row ? 0x40 : 0)); while (*s) lcd.data(*s++); }
+
+void selfTest() {                                    // the LCD decoder, without an S2000
+  HD44780 t; t.reset(); int bad = 0;
+  t.cmd(0x38); t.cmd(0x0C); t.cmd(0x06); t.cmd(0x01);
+  for (const char* s = "HELLO"; *s; s++) t.data(*s);
+  if (t.at(0, 0) != 'H' || t.at(4, 0) != 'O' || t.at(5, 0) != ' ') bad |= 1;
+  t.cmd(0xC0); t.data('X'); if (t.at(0, 1) != 'X') bad |= 2;
+  t.cmd(0x48); for (int i = 0; i < 8; i++) t.data(i); if (t.cg[8] != 0 || t.cg[15] != 7) bad |= 4;
+  t.cmd(0x80 | 0x27); t.data('A'); t.data('B'); if (t.dd[0x27] != 'A' || t.at(0, 1) != 'B') bad |= 8;
+  t.cmd(0x18); if (t.at(0, 0) != 'E') bad |= 16;
+  t.cmd(0x02); t.cmd(0x08); if (t.at(0, 0) != ' ') bad |= 32;
+  t.cmd(0x0E); t.cmd(0xC3); if (t.cursorCell() != 19) bad |= 64;
+  Serial.printf("LCD decoder self test: %s (%d)\n", bad ? "FAILED" : "ok", bad);
+}
+
+void setup() {
+  Serial.begin(115200);
+#if ARDUINO_USB_CDC_ON_BOOT
+  Serial.setTxTimeoutMs(0);                          // never wait for a PC that isn't listening
+#endif
+  scsi::begin();                                     // early: the Akai calls its drives while it starts
+  pinMode(PIN_BUTTON, INPUT_PULLUP);
+  selfTest();
+  Serial.printf("screen init: %s\n", tft.init() ? "sent" : "FAILED");
+  tft.setRotation(TFT_ROTATION); tft.setBrightness(255);
+  makeRom();
+  lcd.reset();
+  say(0, "ROSETTA OS PANEL"); say(1, "Ready");
+  akai::begin();
+  WiFi.persistent(false);
+  home::load();
+  WiFi.setHostname("s2000");
+  WiFi.mode(WIFI_AP_STA);
+  apUp = WiFi.softAP(WIFI_NAME, strlen(WIFI_PASS) ? WIFI_PASS : nullptr);
+  WiFi.setSleep(false);
+  Serial.printf("wifi \"%s\": %s, http://%s\n", WIFI_NAME, apUp ? "up" : "FAILED", WiFi.softAPIP().toString().c_str());
+  http.on("/", [] { String p = FPSTR(PAGE); p.replace("__CH__", String(MIDI_CHANNEL - 1)); http.send(200, "text/html", p); });
+  fwupdate::begin(http);
+  wires::begin(http);
+  scsi::page(http);
+  http.onNotFound([] { http.sendHeader("Location", "/"); http.send(302, "text/plain", ""); });
+  http.begin();
+  // Its own task at the lowest priority: the server waits up to 5 s for a slow phone, and notes must not wait with it.
+  xTaskCreatePinnedToCore([](void*) { for (;;) { http.handleClient(); delay(2); } }, "web", 8192, nullptr, 0, nullptr, 0);
+  http.on("/stat", [] { http.send(200, "text/plain", String(showtask::ok ? "show ok, " : "show FAILED, ") + (showtask::quick ? "points in fast memory, " : "points in SLOW memory, ") + String(showtask::fps10 / 10.f, 1) + " fps, drawing " + String(showtask::drawUs / 1000.f, 1) + " ms, free memory " + String(ESP.getFreeHeap() / 1024) + " KB, smallest so far " + String(ESP.getMinFreeHeap() / 1024) + " KB, S2000 " + akaiLine() + " (" + String(akai::polls) + " looks, " + String(akai::sent) + " sent, " + String(akai::lost) + " lost), view " + String(view) + (showtask::still ? ", home page, still" : ", boot screen") + "; last picture: turn " + String(show::us[0]) + " background " + String(show::us[1]) + " her " + String(show::us[2]) + " ink " + String(show::us[3]) + " text " + String(show::us[4]) + " us"); });
+  http.on("/boot", [] { view = SHOW; redraw = true; showtask::boot = true; http.send(200, "text/plain", "playing the boot screen\n"); });
+  home::begin();
+  ws.begin(); ws.onEvent(onWs);
+  showtask::begin();
+#if LCD_TAP
+  lcdtap::begin();                                   // last: from here core 1 is taken
+#endif
+}
+
+void loop() {
+  bool rs; uint8_t d;
+  while (lcdtap::next(rs, d)) {
+    if (demo) { demo = false; lcd.reset(); view = LIVE; redraw = true; }
+    if (rs) lcd.data(d); else lcd.cmd(d);
+  }
+  if (akai::take(lcd) && demo) demo = false;
+  if (!demo && view == SHOW && showtask::still) { view = LIVE; redraw = true; }      // the boot screen is over and the S2000 is talking
+  static uint8_t wasAkai = 99;
+  if (akai::state != wasAkai) { wasAkai = akai::state; String s = akaiLine(); ws.broadcastTXT(s); }
+  ws.loop();
+  fwupdate::poll(apUp);
+  home::serial(); home::poll(WiFi.softAPgetStationNum() > 0);
+
+  static uint32_t drawn = 0, told = 0; static bool was = true;
+  bool now = digitalRead(PIN_BUTTON);
+  static uint32_t pressed = 0;
+  if (was && !now && millis() - pressed > 200) { pressed = millis(); nextView(); }
+  was = now;
+
+  static int kbShown = -1;
+  bool play = view == SHOW && fwupdate::kb < 0;
+  if (!play && showtask::want) showtask::stop();
+  if (fwupdate::kb != kbShown) {
+    int kb = fwupdate::kb;
+    if (kb >= 0) drawUpdate(kb, kbShown < 0); else redraw = true;
+    if (kbShown < 0) midi::allOff();
+    kbShown = kb;
+  }
+
+  if (kbShown < 0 && (millis() - drawn >= 20 || redraw)) {            // 50 times a second at most
+    drawn = millis();
+    bool news = lcd.dirty || lcd.blink; lcd.dirty = false;
+    if (view == LIVE && (news || redraw)) drawLive();
+    if (view == FIT) drawFit();
+    if (view == COLOURS) drawColours();
+    if (view == INFO) drawInfo();
+    redraw = false;
+    if (play) showtask::want = true;
+    static uint8_t sent[257];
+    if (news && ws.connectedClients()) {
+      uint8_t b[257]; b[0] = 'L';
+      for (int i = 0; i < 32; i++) cellBits(i, b + 1 + i * 8);
+      if (memcmp(b, sent, sizeof b)) { memcpy(sent, b, sizeof b); ws.broadcastBIN(b, sizeof b); }
+    }
+  }
+  if (millis() - told >= 2000) {
+    told = millis();
+    int r = phoneSignal();
+    Serial.println(String("version ") + fwupdate::VERSION + " in " + fwupdate::slot() + "  " + tapLine() + "  phone " + String(r) + "  home " + (home::up ? home::address() : String("-")) + "  up " + String(millis() / 1000) + " s  show " + String(showtask::fps10 / 10.f, 1) + " fps, drawing " + String(showtask::drawUs / 1000) + " ms, heap " + String(ESP.getFreeHeap() / 1024) + " KB");
+  }
+  delay(1);                                          // lets the Wi-Fi task and the watchdog breathe
+}
