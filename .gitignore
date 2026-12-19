@@ -37,7 +37,9 @@ hw/colour_screen/print/**/*.log
 hw/colour_screen/print/esp_box/out*/
 hw/colour_screen/firmware/s2000_panel/build/
 
-# her 3D model: private, stays on his machine
+# her pictures and 3D model: private, stay on his machine
+hw/colour_screen/firmware/s2000_panel/her_clip.h
+hw/colour_screen/firmware/show/
 hw/colour_screen/firmware/s2000_panel/her_mesh.h
 # our own source, not Akai data
 !/hw/colour_screen/firmware/s2000_panel/*.inc
