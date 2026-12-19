@@ -1,4 +1,6 @@
-# Colour screen + phone panel: wiring (draft 12-18, nothing soldered yet)
+# Colour screen + phone panel: wiring
+
+**Status 2026-12-19: one prototype, soldered and running** (screen, SCSI, power). Partially tested: see the README.
 
 **The whole parts list: an ESP32-S3, the screen, an antenna, DuPont wires** (his rule 12-18: anyone must be able to
 install it). No level shifters, no transistors. So: only connections that are 3.3 V safe by themselves.
@@ -31,13 +33,13 @@ Go by the names printed on the module. Wires under ~15 cm, or lower `TFT_HZ`.
 
 The S2000 has the 220 ohm resistor and the opto inside (R6, PH1): about 8 mA, what MIDI expects.
 
-## 3. S2000 -> ESP: the internal SCSI holes (PROPOSED, firmware not written)
+## 3. S2000 <-> ESP: the internal SCSI holes (works on the prototype)
 
 P9 (the LCD) is 5 V: not for an ESP pin. The LCD keeps its own cable there, untouched.
 
 **The Akai does not start without the old LCD** (seen on hw 12-19: Gotek stays at T:00.0, no MIDI; plugged back in = boots). The OS
-waits for "not busy" (port 62h bit 7) before every character, with no time limit, and the bus floats without an LCD. Two ways:
-leave the old LCD plugged in and hide it inside, or the stand-in in `lcd_dummy.py` (NOT TESTED YET): 2N7000 gate = P9 pin 6 (E), source =
+waits for "not busy" (port 62h bit 7) before every character, with no time limit, and the bus floats without an LCD. Three ways:
+leave the old LCD plugged in and hide it inside; Rosetta 0.35+ with a patched boot chip (`tools/bootrom.py`, works on hw); or a small stand-in (NOT TESTED): 2N7000 gate = P9 pin 6 (E), source =
 pin 1 (GND), drain -> 1k -> pin 14 (D7), so D7 reads 0 only while the LCD is addressed. No plain pull-down: D7 is the CPU's own bus.
 
 The SCSI bus rests at **2.85 V** (IC19, through the 110 ohm packs IB3 / IB4) and is only ever pulled to 0.
@@ -46,12 +48,12 @@ The SCSI bus rests at **2.85 V** (IC19, through the 110 ohm packs IB3 / IB4) and
   Even pins are signals, odd pins are GND (except 25: empty): 2-16 = DB0-DB7, 18 = DBP, 32 = ATN, 36 = BSY, 38 = ACK, 40 = RST, 42 = MSG,
   44 = SEL, 46 = C/D, 48 = REQ, 50 = I/O. **Pin 26 is TPWR, about 4-5 V: never to an ESP pin.**
 - **P21**, next to it: +5V (1) and GND (2), also empty. Power for the ESP's 5V pin.
-- Pins (table in `config.h`, pictures from `wiring_scsi.py`), two 10-strand ribbons, nothing crosses:
+- Pins (table in `config.h`), two 10-strand ribbons, nothing crosses:
   DB0-DB7 = 4 5 6 7 15 16 17 18, DBP = 8, GND (hole 1) = top right GND. ATN 2, BSY 42, ACK 41, RST 40, MSG 39, SEL 38, C/D 48, REQ 47, I/O 21,
   GND (hole 49) = the second right GND from the bottom. Check the joints on the panel's `/wires` page.
 - With P11 wired the ESP must have power whenever the Akai is on, or it drags the SCSI lines down.
-- The ESP acts as a small SCSI device with its own ID, Rosetta sends it what to draw.
-- To prove first: (1) multimeter on P11 pin 2, S2000 on: about 2.85 V. (2) the scope on it during a SCSI scan: never
+- The ESP calls the S2000 (ID 6) as ID 7 and asks for the text; it can also answer as a disk, ID 5 (not tested on hw).
+- Measure before you connect the ESP: (1) multimeter on P11 pin 2, S2000 on: about 2.85 V. (2) the scope on it during a SCSI scan: never
   above ~3.3 V. (3) the ESP has to sink ~26 mA per line, its limit is ~28: with a SCSI drive that has its own
   terminator on the back it would be double, so ESP + terminated drive together is NOT OK until tested.
 

@@ -321,6 +321,26 @@ It boots, and the FX, menus, sampling and synth layer work on a real S2000. Expe
 - 0.34: **KEY FX**: every key gets its own effect amount. On the EFFECTS page, scroll past WILD to **KEY**: play a key, turn the wheel: **WET** (follows the page, every key starts here), **DRY** (no effect on that key) or its own level **1-99**. Kick dry, snare drenched, hats at 20: one program, one effect. Works on held notes too. One table for all programs. The next field, **SAVE KEYS** (turn the wheel), writes it to the floppy with the knobs, so it comes back at boot. Measured on hardware: DRY = no echo at all, the dry note untouched.
 - 0.34 fix: **WET above 50 made the effect quieter** (the chip's send level is a signed byte: WET 99 was almost silent). WET now rises all the way: 99 = the stock S2000 send, 50 = 6 dB less. The FX page starts at WET 99 (sounds as before at boot). Same fix for the REV feedback (FB past 50 faded and flipped).
 
+### The colour screen + phone panel (`colour` branch): 🧪 partially tested
+
+An ESP32-S3 and a 2.79" colour screen in place of the old LCD, wired to the empty internal SCSI holes. It shows the
+S2000's text live and in colour, and serves a web page with pads, keys, the wheel and the menus for your phone.
+One prototype exists. Firmware: `hw/colour_screen/firmware/s2000_panel`, wiring: [WIRING.md](hw/colour_screen/WIRING.md).
+
+| Part | State |
+|---|---|
+| Rosetta **0.36** boots and runs on a real S2000 | ✅ on hardware, but only **2 clean cold boots** counted so far since the fix for a boot crash; it still carries the debug code for that |
+| **0.36C** (what this branch builds) | emulator only |
+| Panel: live text, pads, buttons, wheel, menus, 8 colour themes, updates over Wi-Fi | ✅ on hardware (1 unit) |
+| Starting with the old LCD unplugged | ✅ on hardware; needs a patched boot chip (`tools/bootrom.py`, from a dump of **your own** chip). Otherwise leave the LCD plugged in |
+| Panel as a SCSI disk (a 4 MB RAM disk, off by default, forgets everything at power-off) | PC test only: **no real load or save has been done yet** |
+| Samples from the phone to the S2000 | not written yet |
+
+- **The panel's Wi-Fi has no password** and its page takes firmware updates from anyone who joins. Set `WIFI_PASS` in
+  `config.h` (8+ characters) before you build.
+- It means soldering inside the sampler. P11 hole 26 carries about 5 V and must never touch an ESP pin.
+- Want proven? Use 0.28.
+
 **Known issue:** the moving FX (CHORUS, FLANGER, JUNO, TAPE) crackle on held chords ([Walls](#walls-we-hit)).
 The static ones (ROOM, HALL, PLATE, ECHO, PINGPONG, DUB, RESO) are clean.
 
