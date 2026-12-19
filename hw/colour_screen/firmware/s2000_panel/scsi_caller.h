@@ -8,7 +8,8 @@ namespace scsi {
 
 enum Result { OK = 0, NO_ANSWER, BUS_BUSY, LOST, WRONG_PHASE, WRONG_PARITY };
 
-// HW needs, on top of scsi_target.h: now() (the Phase on the wires), reqOn(), bsyOn(), selOn(), ack(bool), sel(bool), drop()
+// HW needs, on top of scsi_target.h: now() (the Phase on the wires), reqOn(), bsyOn(), selOn(), ack(bool), sel(bool), drop(),
+// hold() / resume() (nothing may interrupt us in between)
 template <class HW> struct Caller {
   static constexpr uint32_t WAIT = 1500000;                          // the Akai's main loop can be away for a while
   uint8_t me = 7; uint32_t calls = 0, failed = 0, longest = 0;
@@ -24,12 +25,16 @@ template <class HW> struct Caller {
   // out: bytes for the Akai, in: room for `room` bytes. got = how many came.
   Result call(uint8_t id, const uint8_t* cdb, uint8_t len, const uint8_t* out, uint32_t outLen, uint8_t* in, uint32_t room, uint32_t& got, uint8_t& status) {
     got = 0; status = 0xFF; calls++; uint32_t t0 = HW::us();
-    // take the bus: free for a moment, then BSY + our own ID; the highest ID wins
-    if (!wait([] { return HW::bsyOn() || HW::selOn(); }, false, 20000)) return end(BUS_BUSY);
-    HW::settle(); if (HW::bsyOn() || HW::selOn()) return end(BUS_BUSY);
+    // Take the bus: free for a moment, then BSY + our own ID; the highest ID wins. Until it is ours we don't touch a single wire:
+    // our own drive (scsi_target.h) may be using them. And nothing may come between "it is free" and BSY, or we would barge in late.
+    auto busy = [&] { failed++; return BUS_BUSY; };
+    if (!wait([] { return HW::bsyOn() || HW::selOn(); }, false, 20000)) return busy();
+    HW::hold();
+    bool taken = HW::bsyOn() || HW::selOn(); HW::settle(); taken |= HW::bsyOn() || HW::selOn();
+    if (taken) { HW::resume(); return busy(); }
     HW::bsy(true); HW::putRaw(1 << me); HW::settle(); HW::settle(); HW::settle();
-    if (HW::selOn() || HW::raw() >> (me + 1)) return end(BUS_BUSY);
-    HW::sel(true); HW::settle(); HW::settle();
+    if (HW::selOn() || HW::raw() >> (me + 1)) { HW::drop(); HW::resume(); return busy(); }
+    HW::sel(true); HW::resume(); HW::settle(); HW::settle();
     HW::put(1 << me | 1 << id); HW::settle();
     HW::bsy(false); HW::settle();
     if (!wait([] { return HW::bsyOn(); }, true, 250000)) return end(NO_ANSWER);

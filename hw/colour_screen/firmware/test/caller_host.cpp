@@ -26,6 +26,7 @@ template <int S> struct PC {
   static Phase now() { uint32_t b = bus(); return (Phase)((b & IO ? 1 : 0) | (b & CD ? 2 : 0) | (b & MSG ? 4 : 0)); }
   static bool reqOn() { return bus() & REQ; } static bool bsyOn() { return bus() & BSY; } static bool selOn() { return bus() & SEL; }
   static void ack(bool on) { set(ACK, on); } static void sel(bool on) { set(SEL, on); } static void drop() { side[S] = 0; }
+  static void hold() {} static void resume() {}
   static uint8_t raw() { return bus() / DB; } static void putRaw(uint8_t b) { side[S] |= b * (uint32_t)DB; }
 };
 Disk<PC<1>> akai; Caller<PC<0>> esp; int bad = 0;

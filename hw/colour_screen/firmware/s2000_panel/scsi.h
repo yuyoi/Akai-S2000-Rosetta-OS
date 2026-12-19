@@ -47,24 +47,31 @@ struct Pins {                                                        // open dra
   static bool bsyOn() { return ~REG_READ(GPIO_IN1_REG) & hi(P_BSY); }
   static bool selOn() { return ~REG_READ(GPIO_IN1_REG) & hi(P_SEL); }
   static void ack(bool b) { hiPin(P_ACK, b); }
-  static void sel(bool b) { hiPin(P_SEL, b); }
-  static void drop() { hiPin(P_ACK, false); hiPin(P_SEL, false); freeAll(); }
+  static inline volatile bool ours = false;                          // it is us who pulls SEL: not news for the log
+  static void sel(bool b) { ours = b; hiPin(P_SEL, b); }
+  static void drop() { hiPin(P_ACK, false); hiPin(P_SEL, false); freeAll(); ours = false; }
+  static inline portMUX_TYPE lock = portMUX_INITIALIZER_UNLOCKED;
+  static void hold() { portENTER_CRITICAL(&lock); }                  // about 6 us
+  static void resume() { portEXIT_CRITICAL(&lock); }
   static uint8_t raw() { bool ok; return data(ok); }
   static void putRaw(uint8_t b) { REG_WRITE(GPIO_OUT_W1TC_REG, pull[b] & ~(1u << P_DBP)); }
   static void settle0() { for (int i = 0; i < 24; i++) __asm__ __volatile__("nop"); }
 };
 static Disk<Pins> disk;
 static Caller<Pins> caller;
-static SemaphoreHandle_t mine = nullptr; static volatile bool calling_ = false;   // our own call is not news for the log
+static SemaphoreHandle_t mine = nullptr;
+static volatile bool serving = false; static volatile uint32_t servedAt = 0;        // our drive is answering; when it last did
 
-// One command to the Akai, from any task. False with the drive on: the Akai may be calling us.
+// One command to the Akai, from any task. With the drive on the two take turns: BUS_BUSY = the Akai is talking to our drive.
 static Result ask(uint8_t id, const uint8_t* cdb, uint8_t len, const uint8_t* out, uint32_t outLen, uint8_t* in, uint32_t room, uint32_t& got, uint8_t& status) {
   got = 0; status = 0xFF;
-  if (on) return BUS_BUSY;
-  xSemaphoreTake(mine, portMAX_DELAY); calling_ = true;
+  if (serving) return BUS_BUSY;
+  xSemaphoreTake(mine, portMAX_DELAY);
   Result r = caller.call(id, cdb, len, out, outLen, in, room, got, status);
-  calling_ = false; xSemaphoreGive(mine); return r;
+  xSemaphoreGive(mine); return r;
 }
+
+static bool driveActive(uint32_t within) { return on && (serving || (servedAt && millis() - servedAt < within)); }
 
 // ---- the log
 struct Call { uint32_t ms, us, times; uint8_t ids; bool parity, atn, busy; };     // busy = somebody answered
@@ -77,7 +84,7 @@ static void IRAM_ATTR edge(void*) {
   static DRAM_ATTR uint32_t was = 0; uint32_t up = l & ~was, down = was & ~l; was = l;
   if (up & L_RST) { resets = resets + 1; resetAt = now; }
   if (down & L_RST) resetUs = now - resetAt;
-  if (calling_) return;
+  if (Pins::ours) return;
   bool calling = (l & (L_SEL | L_BSY | L_RST)) == L_SEL && !Pins::io();
   if (calling && !calledAt) {
     bool ok; uint8_t d = Pins::data(ok);
@@ -96,7 +103,7 @@ static void work(void*) {
     ulTaskNotifyTake(pdTRUE, pdMS_TO_TICKS(100));
     if (!on || !disk.called()) continue;
     delayMicroseconds(2);
-    if (disk.called()) disk.answer();
+    if (disk.called()) { serving = true; disk.answer(); servedAt = millis(); serving = false; }
   }
 }
 
