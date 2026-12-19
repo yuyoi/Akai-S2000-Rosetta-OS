@@ -5,9 +5,9 @@ static const char PAGE[] PROGMEM = R"HTML(<!doctype html><html lang=en><meta cha
 <meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name=theme-color content="#cbc6b8">
 <meta name=mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-capable content=yes><title>S2000</title>
 <style>
-*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+.off #pads,.off #xy{opacity:.4}*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
 :root{--case:#cbc6b8;--edge:#a9a493;--ink:#33322e;--soft:#6d695d;--key:#e6e2d6;--pad:#45474b;--hot:#e4572e;--go:#2f8f5b}
-html,body{height:100%}
+html,body{height:100%;touch-action:pan-y}
 body{margin:0;background:var(--case);color:var(--ink);font:600 12px/1.2 "Helvetica Neue",Arial,sans-serif;overscroll-behavior:none;display:flex;justify-content:center}
 #box{width:100%;max-width:1060px;padding:max(10px,env(safe-area-inset-top)) 12px 12px;display:grid;gap:12px;align-content:start}
 header{display:flex;align-items:baseline;gap:8px}
@@ -70,8 +70,8 @@ draw(new Uint8Array(257));
 const say=(t,bad)=>{$('st').textContent=t;$('st').className=bad?'bad':''};
 function go(){ws=new WebSocket('ws://'+location.hostname+':81/');ws.binaryType='arraybuffer';
  ws.onmessage=e=>{if(typeof e.data!='string')return draw(new Uint8Array(e.data));
-  const[k,v]=e.data.split(' ');k=='2'?say('v'+v):k=='1'?say('This page needs Rosetta 0.36C in the S2000',1):say('Waiting for the S2000',1)};
- ws.onclose=()=>{say('Panel is gone, trying again',1);setTimeout(go,1000)}}
+  const[k,v]=e.data.split(' ');document.body.classList.toggle('off',k!='2');k=='2'?say('v'+v):k=='1'?say('Pads are off: start the S2000 with the 0.36 stick in',1):say('Waiting for the S2000',1)};
+ ws.onclose=()=>{document.body.classList.add('off');say('Panel is gone, trying again',1);setTimeout(go,1000)}}
 go();
 // ---- keys: held as long as you hold them
 const kd={};const kup=id=>{const b=kd[id];if(b){delete kd[id];b.classList.remove('d');raw(1,+b.dataset.k,0)}};
@@ -94,6 +94,9 @@ function off(id){const h=on[id];if(h){delete on[id];raw(0x80|h.s,h.n,0);if(!Obje
 $('pads').addEventListener('pointerdown',e=>{const d=e.target;if(d.i===undefined)return;e.preventDefault();d.releasePointerCapture&&d.hasPointerCapture(e.pointerId)&&d.releasePointerCapture(e.pointerId);
  const r=d.getBoundingClientRect();hit(e.pointerId,d.i,Math.round(127-80*Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))))});
 for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{off(e.pointerId);kup(e.pointerId)});
+// two fingers are for two pads, never for zooming (iPhones ignore the viewport line)
+for(const t of['gesturestart','gesturechange'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});$('pads').addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 addEventListener('blur',()=>{Object.keys(on).forEach(off);Object.keys(kd).forEach(kup)});addEventListener('contextmenu',e=>e.preventDefault());
 all('[data-b]').forEach(b=>b.onclick=()=>{bank=+b.dataset.b;keep('bank',bank);label()});$('full').onclick=()=>{full^=1;label()};$('lev').onclick=()=>{lev^=1;label()};
 // ---- a PC keyboard: four rows are the pads, arrows and Esc walk the menus
