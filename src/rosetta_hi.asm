@@ -58,6 +58,10 @@ RETF_2345 equ 0x27CB          ; a retf in segment 2345 (near-call trick)
         jmp near fx_page      ; +36 the effect's settings for the phone (src/rosetta_fxpage.asm), from the panel code
         jmp near nw_look      ; +39 from 2345:7CD2 and
         jmp near nw_wait      ; +3C 2345:7D12: no pointless wait at every program change (src/rosetta_nowait.asm)
+        jmp near k_cut        ; +3F the 303 knobs (src/rosetta_303.asm): 2345:59BF cutoff + env mod,
+        jmp near k_res1       ; +42 2345:4FB9 resonance at the note-on,
+        jmp near k_res2       ; +45 2345:572E ... and in the voice update,
+        jmp near k_dec        ; +48 2345:5E78 the decay
 
 hi_init:
         pusha
@@ -183,6 +187,29 @@ patches:
         db 0x9A
         dw 0x003C, HI_SEG
         db 0x90
+        dw 0x2345, 0x59BF     ; the 303 knobs (src/rosetta_303.asm)
+        db 12
+        db 0xBF, 0x98, 0x01, 0xE8, 0xC3, 0xF9, 0xC1, 0xF8, 0x02, 0x03, 0xC2, 0xC3
+        db 0x9A
+        dw 0x003F, HI_SEG
+        db 0xC3, 0x90, 0x90, 0x90, 0x90, 0x90, 0x90
+        dw 0x2345, 0x4FB9     ; the 303 knobs (src/rosetta_303.asm)
+        db 6
+        db 0x25, 0xF0, 0xFF, 0x0A, 0x44, 0x21
+        db 0x9A
+        dw 0x0042, HI_SEG
+        db 0x90
+        dw 0x2345, 0x572E     ; the 303 knobs (src/rosetta_303.asm)
+        db 5
+        db 0x83, 0xE1, 0x0F, 0x8B, 0xC7
+        db 0x9A
+        dw 0x0045, HI_SEG
+        dw 0x2345, 0x5E78     ; the 303 knobs (src/rosetta_303.asm)
+        db 8
+        db 0x26, 0xA1, 0xB0, 0x84, 0xF7, 0xAC, 0x52, 0x01
+        db 0x9A
+        dw 0x0048, HI_SEG
+        db 0x90, 0x90, 0x90
         dw 0
 
 ; ---------------------------------------------------------------------------------------------
@@ -237,7 +264,11 @@ cc_in:  push bp
         or [cs:fxpend], bl
         pop bx
         jmp .stock
-.syn:   cmp dl, CC_FIRST
+.syn:   push bx
+        call k_cc                 ; the 303 knobs
+        pop bx
+        jc .stock
+        cmp dl, CC_FIRST
         jb .stock
         cmp dl, CC_FIRST + NCC
         jae .stock
@@ -247,7 +278,10 @@ cc_in:  push bp
         xor bh, bh
         mov [cs:par + bx], dh
         pop bx
-.stock: mov word [bp + 2], 0x01E0
+.stock: mov word [bp + 2], 0x02D6  ; CC 65, portamento on / off: the OS has the code for it (it sets bit 7 of the channel's flags, and the
+        cmp dl, 0x41              ; note-on glides when that or the program's own switch is on), but nothing in the OS ever jumps there
+        je .r
+        mov word [bp + 2], 0x01E0
         cmp dl, 0x7A
         jb .r
         mov word [bp + 2], 0x01B3
@@ -793,6 +827,7 @@ msg_pf:   db "ROSETTA+ READY  PATCH MISMATCH! "
 %include "rosetta_tap.asm"
 %include "rosetta_fxpage.asm"
 %include "rosetta_nowait.asm"
+%include "rosetta_303.asm"
 %include "hi_fx.inc"
 %include "lo_syms.inc"
 %include "hi_tables.inc"      ; hsin (256 x Q14), dtab (32 x signed detune spread), from mkbaby.py

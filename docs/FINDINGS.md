@@ -322,6 +322,18 @@ Noise loop on voice 25, its dry L/R (reg7 word0) = 0, one tap fn1 gain 0.4 -> L 
 - Program header +56 = FILTER MOD 3 source (0 none, 9 Env1, 10 Env2, ...). An S1000 program loads with no source
   and ENV2 L1 = L2 = 0 (flat): Rosetta routes the ROSETTA ROM programs' filter env itself (sy_fixrs).
 
+## The filter of a sounding note, and the slide (0.39, read from the OS + emulator, not heard yet)
+- Voice struct: +0A = MIDI channel (0-15). Cutoff (log 0-FFF) is worked out again every ~15 ms by `2345:59A5` = [F8] + MOD 1 [18C] + MOD 2 [192] + MOD 3
+  [198] (each `2345:5388` / 4: amount x a far pointer to the source), and the chip glides there. Resonance = [21], or'ed in at 4FBC (note-on) and 5746.
+- ENV2 = `2345:5E72`: stage [10D] 1-3 on the way to [9B] [9C] [9A], 4 = there, 5 released to [9D]; level [138], rate [152] x [84B0] (12Ch) x 44 x ticks; out
+  [12A] (velocity in it). `2345:5FA3` is ENV3 with the same layout ([10E], [AC].., out [12C]): not the filter.
+- Program header +48 = Mono Legato, +6E portamento rate, +6F type, +70 on. Overlapping notes with Mono Legato on keep the voice and ENV2 runs on. Portamento
+  also glides between separate notes.
+- **CC 65 (portamento on / off) is dead code in the stock OS**: 2B9D:02D6 sets bit 7 of the channel's flags [7BD7 + ch], and the note-on (2345:42A4 / 42F8)
+  glides when it is set, but nothing jumps to 02D6. Rosetta 0.39 does.
+- Emulator: without tools/lab/livechip.py every note ends after ~0.15 s (the OS reads the voice's position and level back from the chip).
+- tools/hotswap.py on hardware (2026-12-20): 0.37C -> 0.38C in a running S2000, 22 KB in 14 s, no restart, effect back on.
+
 ## Opportunities (for Rosetta)
 - Menu flow: skip LOAD/SAVE "DISK or FLASHROM" when there's no flash (it already detects "No Flash ROM fitted"), and skip "FLOPPY or HDSK" when there's no SCSI disk. That makes LOAD one press instead of three. Faster key auto-repeat. EFFECTS is a dead key without an EB16, so make it the Rosetta FX page.
 - Faux FX: hook the note-on at 2B9D:016C (doubling, detune, harmony, echo repeats scheduled from the tick). Per-voice pitch, level, pan and filter LFOs. Unlock the chip's delay engine.
