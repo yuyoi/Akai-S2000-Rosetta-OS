@@ -80,6 +80,46 @@ Discord (#general-offtopic, searched 2026-12-15):
 - doktorhack (12-13): ROSETTA+ not loaded from BlueSCSI **and** from his real floppy: the real-floppy recipe
   (OmniFlop, Akai HD format) is in the README now.
 
+Discord (#general-offtopic + the IB-208P thread, read 2026-12-13 to 12-20):
+
+**Bugs (Looney Tuney, on 0.30, not reproduced by us yet)**
+- **A time-stretched / edited + renamed sample is missing from sample memory** after leaving the edit page. ReCycle still
+  sees it over SCSI, and after a SCSI transfer it shows up on the S2000 too, so the data is probably there and the list is stale.
+  First check: does the stock OS do the same?
+- **MIDI channel can't be changed on a ROSETTA ROM (synth) program**, only the wave.
+- **Sound stutters when browsing programs.**
+- Button changes confuse people, mostly MULTI = SYNTH. Picking effects needs a clearer page.
+
+**Small features**
+- Keep the other programs playing while one is edited (Looney Tuney; the stock OS mutes them).
+- Next recorded sample lands on the next free key by itself (Looney Tuney, the Yamaha way). Close to auto-chop.
+- One-step undo for sample edits (Looney Tuney, like the E-mu clipboard slot).
+- Stock waveforms gathered in one program on a high channel, so a boot disk opens on your own sounds (Looney Tuney does this on a disk).
+
+**Colour screen**
+- REC light, RAM bar that turns red when nearly full, MIDI page: 16 channel meters with the note name under each (Looney Tuney, OG SYSTEMs).
+- Orange-red night theme, dimmer at night (OG SYSTEMs). The dancer follows the BPM; she blushes when the effect is wet.
+- "Old screen" view stays (agreed).
+
+**Phone page**
+- Velocity by where you hit the pad (OG SYSTEMs): already in, top of the pad = hard, bottom = soft. Filter and FX sliders (Looney Tuney: a filter sweep from the phone).
+- Put freshly loaded samples on keys from the phone (Looney Tuney). Record the phone's mic into a sample (OG SYSTEMs).
+- Print an effect into the sample on the phone, then send it back: stack as many as you like (OG SYSTEMs). Costs the S2000 nothing.
+- Recall the last state / presets. Vector pad. Skins that look like another machine (MPC, S-50, Cheetah MS6).
+- S2000 Bridge without a Raspberry Pi: the panel as its SCSI link (Looney Tuney wants the Bridge on a phone).
+- Sequencer: OG SYSTEMs wants one for trying sounds, Looney Tuney doesn't. Low.
+
+**Hardware / install**
+- SCSI boot without another chip (doktorhack, BlueSCSI): built in 0.31, never run on hardware. He has the gear to test it.
+- The panel next to a real SCSI drive on the same bus (Looney Tuney: ZuluSCSI inside; OG SYSTEMs: PiSCSI): untested.
+- Plug instead of solder, ESP holder with screw holes, printed frame, small carrier PCB, printable A4 manual with trouble-shooting.
+- Rosetta with an EB16 fitted (Looney Tuney has one): untested.
+- barbare: IB-208P clone in KiCad (analog part nearly locked, everything socketed), files promised; RAM adapter boards up to 16 Mword.
+- S3000XL: later, after the S2000.
+
+**Dropped:** a custom-size screen (minimum order in the hundreds or more, gains a thin stripe: a printed frame covers it). The "can't pick
+a sample" report (user error, his own words).
+
 ## Personality disks (the user's idea, 2026-12-14)
 "When you put everything into one firmware, it's kind of shite." The point is **focus, not code space**: one
 firmware with everything gets cluttered, too many menus to dig through when you want one thing. Want to do that
