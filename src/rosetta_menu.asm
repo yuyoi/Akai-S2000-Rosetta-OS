@@ -39,6 +39,7 @@ fxsendv: dw FX_SEND           ; +13 reg7 word1 OR value while on (send level/e/d
         jmp near meter_gate   ; +24 from 0FE4:3827 (the REC meter's `lcall 2345:0B0B`): off under the MFX page
         jmp near syn_out      ; +27 from the hi code (SYNTH page): fxbuf -> page RAM + LCD, retf
         jmp near fx_ext       ; +2A from the hi code's tick: MIDI CC 102-107 -> FX page params, retf
+        jmp near fx_tick      ; +2D from 0FE4:019C (the wait loop's `lcall 2345:7FE7`): the moving taps
 
 ; Mode entry sets page 0. For LOAD/SAVE without a flash ROM, page 0 only asks
 ; "DISK or FLASHROM" and FLASHROM just says "No Flash ROM fitted!" -> start on page 1

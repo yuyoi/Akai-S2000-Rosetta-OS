@@ -650,16 +650,8 @@ lcd16:  mov cx, 16            ; cs:si -> LCD data, si advanced
 ;   select 0x80 = 0x0A00 | fn; 0x82 = Q15 gain, low 2 bits route (1 L, 0 R, 3 feedback); 0x84 = 2 - delay
 ; (2345:81B4/81E4 do the same from the int8 table at DS:6D00). Main-loop context only: nothing in the
 ; ISRs touches 0x80-0x8C (s2k_ui.py isrcheck), so a select + data pair can't be split.
-M_FNE     equ 0               ; LFO slot record (scaled copy of the preset's, phase runs in place)
-M_FNO     equ 1
-M_ROUTE   equ 2
-M_GAIN    equ 3
-M_CENTER  equ 5
-M_DEPTH   equ 7
-M_INC     equ 9
-M_PHASE   equ 11
-MDEF      equ 13
-MSLOT     equ 16
+%include "rosetta_tapdefs.inc"
+MDEF      equ 13              ; a slot in the preset
 P_NAME    equ 0               ; preset record: name[8], fbmax, nstatic, nmod, taps (5 B), slots (MDEF B)
 P_FBMAX   equ 8
 P_NST     equ 9
@@ -680,16 +672,6 @@ wtap:   push ax
         sub ax, cx
         out 0x84, ax
         pop dx
-        pop ax
-        ret
-
-; al = fn, cx = delay (samples, >= 2): the tap's length only; keeps all registers
-wlen:   push ax
-        mov ah, 0x0A
-        out 0x80, ax
-        mov ax, 2
-        sub ax, cx
-        out 0x84, ax
         pop ax
         ret
 
@@ -807,13 +789,14 @@ fx_apply:
         mov al, [TICK]
         mov [cs:lasttick], al
         mov [cs:nmods], dh
+        or dh, dh             ; moving taps: only the hi code's presets have them
+        jz .nomod
         xor cl, cl
-        call lfo_run
-        popa
+        call HI_SEG:0x002A    ; src/rosetta_tap.asm
+.nomod: popa
         ret
 
-; main-loop wait (0FE4:000A..001B spins on the tick until 10 have passed): FX page wheel, then the LFO
-; slots once per tick. Returns AL = tick like the 2345:0A47 it replaces.
+; main-loop wait (0FE4:000A..001B spins on the tick until 10 have passed): FX page wheel and the other small jobs. Returns AL = tick like the 2345:0A47 it replaces.
 lfo_hook:
         call 0x2345:0x0A47
         push ax
@@ -823,131 +806,26 @@ lfo_hook:
         call PANEL_SEG:0x000F ; MIDI from the panel
         call LOAD_SEG:0x0000  ; hi code: loads it on the first tick, then runs its tick (src/rosetta_load.asm)
         pop ax
-        push ax
-        cmp byte [cs:nmods], 0
-        je .out
-        mov ah, al
-        sub ah, [cs:lasttick]
-        jz .out
-        mov [cs:lasttick], al
-        pusha
-        mov cl, ah
-        call lfo_run
-        popa
-.out:   pop ax
         retf
 
-; cl = elapsed ticks. Per slot: phase += inc * cl; delay = center + depth * sin(phase) (8.8 fixed);
-; integer n and fraction f -> the even-delay tap and the odd-delay tap get g*(1-f) / g*f, so a tap
-; only moves (by 2) while its gain is ~0: fractional delay without clicks.
-lfo_run:
-        mov si, mslots
-        mov ch, [cs:nmods]
-.sl:    or ch, ch
-        jz .done
-        push cx
-        mov al, cl
-        xor ah, ah
-        mul word [cs:si + M_INC]
-        add [cs:si + M_PHASE], ax
-        mov bl, [cs:si + M_PHASE + 1]
-        xor bh, bh
-        shl bx, 1
-        push si
-        mov si, [cs:fxhdr]
-        mov si, [cs:si + 4]
-        mov ax, [cs:si + bx]        ; sintab (in the FX bank)
-        pop si
-        imul word [cs:si + M_DEPTH] ; dx:ax = sin (Q14) * depth (samples)
-        mov bx, ax
-        shr bx, 6
-        and bx, 0xFF                ; f = 1/256 sample
-        shl dx, 2
-        shr ax, 14
-        or dx, ax
-        add dx, [cs:si + M_CENTER]  ; n
-        push dx
-        mov ax, 256
-        sub ax, bx
-        imul word [cs:si + M_GAIN]
-        mov al, ah
-        mov ah, dl
-        and al, 0xFC
-        or al, [cs:si + M_ROUTE]
-        mov di, ax                  ; gain word at delay n
-        mov ax, bx
-        imul word [cs:si + M_GAIN]
-        mov al, ah
-        mov ah, dl
-        and al, 0xFC
-        or al, [cs:si + M_ROUTE]
-        mov bp, ax                  ; gain word at delay n + 1
-        pop cx                      ; n
-        mov al, [cs:si + M_FNE]
-        mov ah, [cs:si + M_FNO]
-        test cl, 1
-        jz .even
-        xchg al, ah                 ; n odd: the odd tap takes delay n
-.even:  mov dx, ax                  ; dl = the tap at delay n, dh = the tap at n + 1
-        ; lengths first (a tap only moves while its gain is ~0), then the two gains back to back with
-        ; interrupts off: between the two gain writes the pair's sum is off by this pass's step, and a sample
-        ; the chip takes there is a blip (hw 0.27: ~40 clicks/s on held chords with every LFO type when the
-        ; pair was written gain, length, gain, length)
-        mov al, dl
-        call wlen
-        mov al, dh
-        inc cx
-        call wlen
-        pushf
-        cli
-        mov cl, [cs:fxsync]         ; (cx and bx are free here)
-        or cl, cl
-        jz .wr
-        call fx_phase
-.wr:    mov al, dl
-        mov ah, 0x0A
-        out 0x80, ax
-        mov ax, di
-        out 0x82, ax
-        mov al, dh
-        mov ah, 0x0A
-        out 0x80, ax
-        mov ax, bp
-        out 0x82, ax
-        popf
-        pop cx
-        add si, MSLOT
-        dec ch
-        jmp .sl
-.done:  ret
-
-; Wait for the chip's next sample (the delay line's write position, reg A fn 0, moves once per sample: 22.7 us), then
-; cl - 1 short steps more, so both gains of a pair land at the same spot inside one sample. Otherwise a sample falls
-; between the two writes in ~15 % of the passes, with one new and one old gain = a click (docs/crackle_hunt.md). Interrupts are
-; off; at most 40 looks (the emulator's position stands still).
-fx_phase:
-        mov ch, 40
-        call .pos
-        mov bh, ah
-.e:     call .pos
-        xor ah, bh
-        and ah, 0xF0                ; the position's low 4 bits
-        jnz .g
-        dec ch
-        jnz .e
-.g:     dec cl
-        jnz .g2
-        ret
-.g2:    dec cl
-        jnz .g2
-        ret
-.pos:   mov ax, 0x0A00
-        out 0x80, ax
-        in ax, 0x82
-        ret
+; 0FE4:019C, in the wait loop, 31 times a pass (was `lcall 2345:7FE7`): the moving taps get their turn on every OS tick
+fx_tick:
+        cmp byte [cs:nmods], 0
+        je .o
+        push ax
+        mov al, [TICK]
+        mov ah, al
+        sub al, [cs:lasttick]
+        jz .n
+        mov [cs:lasttick], ah
+        pusha
+        mov cl, al
+        call HI_SEG:0x002A    ; src/rosetta_tap.asm
+        popa
+.n:     pop ax
+.o:     jmp 0x2345:0x7FE7     ; its retf goes back to the loop
 
 ; ---------------------------------------------------------------------------------------------
-fxsync:   db 0                ; 0 = write the moving taps at once (0.36); 1-127 = in step with the chip (fx_phase)
 fcur:     db 0                ; selected field
 kdirty:   db 0                ; a note-on since the KEY field was drawn (send84)
 onfx:     db 0                ; FX page is showing (cleared by page0_hook on any mode entry)

@@ -181,6 +181,8 @@ PATCHES = [
     # FX LFO: the main-loop wait's tick read (0FE4:000D lcall 2345:0A47) -> MENU_SEG:0015 (calls it, then
     # runs chorus/flanger slots once per tick)
     (lin(SEG_MAIN, 0x000D), bytes.fromhex("9A470A4523"), bytes.fromhex("9A1500") + MENU_SEG.to_bytes(2, "little")),
+    # the same wait loop's 31 rounds of small jobs (0FE4:018D): one call -> MENU_SEG:002D (moving taps, then 2345:7FE7)
+    (lin(SEG_MAIN, 0x019C), bytes.fromhex("9AE77F4523"), bytes.fromhex("9A2D00") + MENU_SEG.to_bytes(2, "little")),
     # HOME (menu M1): main page 0 line 2 "    prog active" -> soft-key jobs + FX name (rewritten in RAM
     # by home_text on each HOME entry), and the page def drops its 4th field (active count at col 0 row 1)
     (0x2DDD3, b"    prog active", b"LOAD  OFF  EDIT"),

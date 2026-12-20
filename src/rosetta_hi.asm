@@ -51,6 +51,7 @@ RETF_2345 equ 0x27CB          ; a retf in segment 2345 (near-call trick)
         jmp near kfx_send     ; +21 KEY FX (0.34, src/rosetta_kfx.asm): a voice's send, from the menu's send84
         jmp near kfx_ui       ; +24 KEY FX: the FX page's KEY field (draw / step)
         jmp near ns_done      ; +27 from 0FE4:4C71 / 511F: a stretch / resample is done (src/rosetta_newsmp.asm)
+        jmp near tap_run      ; +2A the moving taps (src/rosetta_tap.asm), from the menu code's fx_tick / fx_apply
 
 hi_init:
         pusha
@@ -274,10 +275,6 @@ hi_tick:
 .go:    call rv_fbsync
         call sy_fixrs         ; ROSETTA ROM programs: the filter env as the S2000 wants it
         call fx_ccrun         ; MIDI CC 102-107 -> the FX page
-        mov ax, MENU_SEG
-        mov es, ax
-        mov al, [cs:par + 11]     ; lab: CC 31 = where in the sample the moving taps are written (fx_phase)
-        mov [es:LO_fxsync], al
         call ns_run           ; after a stretch / resample: the new sample is the selected one
         inc word [cs:npass]       ; lab: passes + the longest gap in OS ticks (how often the FX LFO runs)
         call 0x2345:0x0A47
@@ -775,6 +772,7 @@ msg_pf:   db "ROSETTA+ READY  PATCH MISMATCH! "
 %include "rosetta_synui.asm"
 %include "rosetta_newsmp.asm"
 %include "rosetta_kfx.asm"
+%include "rosetta_tap.asm"
 %include "hi_fx.inc"
 %include "lo_syms.inc"
 %include "hi_tables.inc"      ; hsin (256 x Q14), dtab (32 x signed detune spread), from mkbaby.py
