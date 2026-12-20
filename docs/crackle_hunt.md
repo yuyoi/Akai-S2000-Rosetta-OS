@@ -138,3 +138,6 @@ CPU cost on hardware: not measured. A/B on a running 0.36C over Wi-Fi: tools/lab
 - **0.46C, swapping effects**: the taps faded in steps of 1/32 a tick, a reverb's (small, 27 of them) were gone in about 3 steps each, six at a time. Now 1/128, a reverb 1/256 and all at
   once; the new effect is there after 60-130 ms (23-55 before). Model (tools/lab/swapmodel.py; it gave -28 for ROOM where the S2000 measured -30), loudest: ROOM > OFF -28 -> -41, ROOM > PLATE
   -28 -> -41, PLATE > ECHO -33 -> -46, ECHO > JUNO -36 -> -47, TAPE > HALL -31 -> -41, RESO > CHORUS -38 -> -48. Busiest tick in the hi code 2119 -> 2091 instructions. Not on hardware yet.
+- **0.46C on hardware** (wettest.py, loudest, against 0.44C): all swaps together -30.3 -> -35.5. One by one: ROOM > OFF 13.6 dB quieter (the model said 13), JUNO > OFF 3, OFF > JUNO 2;
+  ECHO > OFF, OFF > ROOM and OFF > ECHO the same as before. So what is left there is not the taps: next suspect is the send level's fade (wet_slew), which runs at the same time.
+  TIME turning: CHORUS -41.8 (still -43.1), TAPE -42.4 (still -47), TAPE+RES dragged -42.5. RESO+JUNO with WET moving -44.8 (still -45.1). No spike over -40 in those. Not heard yet.

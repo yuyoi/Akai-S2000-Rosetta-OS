@@ -381,9 +381,9 @@ It boots, and the FX, menus, sampling and synth layer work on a real S2000. Expe
 - 0.42C: **REVERSE** loops without a seam. ✅ By ear on hardware: no clicks.
 - 0.43C: **the reverbs** cross over to new places when TIME moves, two taps at a time. ✅ ROOM by ear on hardware: no clicks.
 - 0.44C: **WET** moves in steps 16 times finer, and the effects fade on and off. ✅ On hardware: switching went from -11 to -30 dB (loudest click against the tone). By ear most effects are clean; TAPE has a slight click left, CHORUS a slight one when TIME turns above 100.
-- 0.45C: CHORUS and TAPE wobble no deeper above TIME 100, which is where those clicks came from. Emulator and model only so far.
-- 0.46C: **swapping effects** fades 4 to 8 times gentler, 10-13 dB quieter in the model. Emulator and model only so far.
-- Tool: **`tools/hotswap.py`** puts a new build into a running S2000 over the panel's Wi-Fi in about a minute, no floppy. A power-off brings back the one on the disk. ✅ on hardware (1 unit), used for 0.38C to 0.44C. It only swaps Rosetta builds whose files you have.
+- 0.45C: CHORUS and TAPE wobble no deeper above TIME 100, which is where CHORUS's clicks came from. Runs on a real S2000 as part of 0.46C; not judged by ear yet.
+- 0.46C: **swapping effects** fades 4 to 8 times gentler. ✅ On hardware: the loudest swap went from -30 to -35 dB, ROOM to OFF is 13 dB quieter. Not judged by ear yet.
+- Tool: **`tools/hotswap.py`** puts a new build into a running S2000 over the panel's Wi-Fi in about a minute, no floppy. A power-off brings back the one on the disk. ✅ on hardware (1 unit), used for 0.38C to 0.46C. It only swaps Rosetta builds whose files you have.
 
 ### The colour screen + phone panel: 🧪 partially tested
 
@@ -394,8 +394,8 @@ One prototype exists. Firmware: `hw/colour_screen/firmware/s2000_panel`, wiring:
 | Part | State |
 |---|---|
 | Rosetta **0.36** boots and runs on a real S2000 | ✅ on hardware, but only **2 clean cold boots** counted so far since the fix for a boot crash; it still carries the debug code for that |
-| **0.46C** (what this repo builds now) | 🧪 every emulator test passes; **not on a real S2000 yet** |
-| **0.44C** (commit `3755563`) | ✅ the newest one that runs on a real S2000 (1 unit, put in over Wi-Fi; a cold boot from the floppy is only tested in the emulator) |
+| **0.46C** (what this repo builds now) | ✅ the newest one that runs on a real S2000 (1 unit, put in over Wi-Fi; a cold boot from the floppy is only tested in the emulator) |
+| **0.44C** (commit `3755563`) | ✅ the same way, and judged by ear |
 | **0.37C** | ✅ the newest one that booted from the floppy on a real S2000 (1 unit, first boot 2026-12-20) |
 | **Headless**: no colour screen, the S2000 keeps its own one and a single light shows how it goes ([HEADLESS.md](hw/colour_screen/HEADLESS.md)) | 🧪 compiles, the light's logic passes on a PC. Not run on an ESP32 yet |
 | **Knobs on the phone** (`/knobs`): program sliders over Akai's own SysEx, effect sliders, saved sounds | 🧪 every slider tested against the emulated S2000. On a real S2000 so far: reading the sounds and effect settings over Wi-Fi |
