@@ -337,6 +337,9 @@ One prototype exists. Firmware: `hw/colour_screen/firmware/s2000_panel`, wiring:
 | Starting with the old LCD unplugged | ✅ on hardware; needs a patched boot chip (`tools/bootrom.py`, from a dump of **your own** chip). Otherwise leave the LCD plugged in |
 | Panel as a SCSI hard disk: 4 MB, kept without power | ✅ on hardware (1 unit): loads, and saves from the S2000 that read back bit for bit |
 | **Sounds from the phone** (`/sounds`): pick WAV / MP3 / M4A files, they become a kit or a keyboard sound, and the S2000 loads them by itself. 621 KB took 12 s | ✅ on hardware (1 unit) |
+| **Faster SCSI**: about 530 KB/s while data moves, about 370 KB/s with the S2000's own pauses (was 277 / 205) | ✅ on hardware (1 unit) |
+| **HOLD** on the pads: a pad rings on until the next hit | 🧪 on the panel (1 unit); its notes checked on a PC |
+| **A whole Akai sample CD over Wi-Fi**: `python tools/cdserve.py <panel address> "My CD.iso"` on a computer, and the panel is that CD (read only) until you stop it. Then your own 4 MB drive is back | 🧪 tested from the PC only: 4 MB of a 517 MB CD read through the panel at 850-890 KB/s, every byte right. No S2000 has loaded from it yet |
 
 - **The panel's Wi-Fi has no password** and its page takes firmware updates from anyone who joins. Set `WIFI_PASS` in
   `config.h` (8+ characters) before you build.
