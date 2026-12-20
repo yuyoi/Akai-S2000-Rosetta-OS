@@ -72,3 +72,8 @@ CPU cost on hardware: not measured. A/B on a running 0.36C over Wi-Fi: tools/lab
 - Changing the effect TYPE: the old effect fades out (~15 ms) before the new one is set up (fxpend, tap_fade). 0.36C cut it off at up to 0.9 of full
   volume; now 0 in 52 switches, slow and fast (typecheck.py). Type + TIME in one MIDI burst end as one by one (burstcheck.py).
 - tools/lab/tap036/ = a frozen copy for the live test on a running 0.36C (taplive.py); it has no TIME glide.
+
+## Hardware result (0.37C, 2026-12-20, by ear on one S2000)
+- JSW: proven, "very mild crackling at loud stuff". JSW's guess: plain delays would do the same.
+- Open: is the rest overload of the delay line or the old crackle? The same loud chord through ECHO (no moving taps), and with WET 50 (6 dB less into the
+  line). Gone at WET 50 or also there on ECHO = overload. Clean on ECHO but there on JUNO at WET 50 = something is left in the moving taps.
