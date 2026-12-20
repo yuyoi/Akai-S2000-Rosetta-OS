@@ -54,3 +54,11 @@ Dry / ECHO kurtosis 17-18 (hw 6-20), moving taps at 0.36 timing 150-890 (hw 200-
    887 -> 425; 2x finer steps 289; 8x finer (every 0.511 ms OS tick) 33. Needs the taps moved from the timer tick (save and restore the select
    port 80h, it reads back) or several small steps. Watch the CPU: rough guess a third of it for a 4-pair effect at 8x.
 Port 8Ch ("atomic update" in MAME) only writes zeros in Akai's own code and in MAME: no use for gains.
+
+## 2026-12-20, later: both fixes built (src/rosetta_tap.asm), emulator only, not heard yet
+The wait loop makes 31 rounds of small jobs per pass; the taps now get a turn in each (0FE4:019C), so every 0.511 ms tick, with both gains
+in one chip sample and the values between the 256 sine steps filled in. tools/lab/tapcheck.py: CHORUS's biggest step 2.70 -> 0.85 samples, JUNO
+1.94 -> 0.51, all moving effects within 0.2 samples of a sine. Simulated kurtosis for JUNO 605 -> 96 (17 = clean), 39 at 0.5 Hz.
+Measured on the hardware (idle, read only): one pass = 2.2 ms (460/s); OS tick = 1953/s. So TICK_HZ in tools/fxbank.py (489) is 4x too low and
+every LFO has run 4x faster than designed (JUNO 2 Hz, not 0.5). Not changed: whether to slow them is a choice of sound.
+CPU cost on hardware: not measured. A/B on a running 0.36C over Wi-Fi: tools/lab/taplive.py IP new | old (needs build/lo_syms_036C.inc).
