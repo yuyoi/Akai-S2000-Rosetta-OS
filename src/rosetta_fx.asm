@@ -860,7 +860,10 @@ lfo_hook:
 ; 0FE4:019C, in the wait loop, 31 times a pass (was `lcall 2345:7FE7`): the moving taps get their turn on every OS tick
 fx_tick:
         cmp word [cs:nmods], 0    ; (+ fxbusy)
-        je .o
+        jne .go
+        cmp byte [cs:sndon], 2    ; an effect's send fading in or out (0.48)
+        jne .o
+.go:
         push ax
         mov al, [TICK]
         mov ah, al

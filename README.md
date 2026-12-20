@@ -16,7 +16,7 @@ Plus reverb, echo and reverse delay with no EB16 effects board. Free and open so
 |---|---|
 | 🎨 **Colour screen** | A 2.79" colour LCD in place of the old 16x2, with 8 themes, real menu lists, and a view with a wave that moves with the notes you play |
 | 🥁 **MPC pads on your phone** | 16 pads, 4 banks, HOLD, FULL LEVEL and 16 LEVELS, an XY pad for the effects, the wheel and every key. It's a web page: no app to install |
-| 🎚️ **Knobs on your phone** | Filter, envelopes, vibrato and output of any program, plus the settings of all 22 effects, as sliders. Save your sounds on the phone and put them on other programs (🧪 new in 0.37C) |
+| 🎚️ **Knobs on your phone** | Filter, envelopes, vibrato and output of any program, plus the settings of all the effects (28 built in, 14 more from the phone), as sliders. Save your sounds on the phone and put them on other programs (🧪 new in 0.37C) |
 | 📡 **Samples over Wi-Fi** | Pick WAV / MP3 / M4A files on the phone, and they become a kit or a keyboard sound that the S2000 loads by itself |
 | 💾 **A SCSI drive that isn't there** | The panel is a 4 MB SCSI disk that keeps your sounds without power. About 370 KB/s on a real S2000 |
 | 💿 **Whole Akai sample CDs over Wi-Fi** | The ISO stays on your computer, and the panel shows it to the S2000 as a disk (🧪 tested from the PC only so far) |
@@ -383,7 +383,10 @@ It boots, and the FX, menus, sampling and synth layer work on a real S2000. Expe
 - 0.44C: **WET** moves in steps 16 times finer, and the effects fade on and off. ✅ On hardware: switching went from -11 to -30 dB (loudest click against the tone). By ear most effects are clean; TAPE has a slight click left, CHORUS a slight one when TIME turns above 100.
 - 0.45C: CHORUS and TAPE wobble no deeper above TIME 100, which is where CHORUS's clicks came from. Runs on a real S2000 as part of 0.46C; not judged by ear yet.
 - 0.46C: **swapping effects** fades 4 to 8 times gentler. ✅ On hardware: the loudest swap went from -30 to -35 dB, ROOM to OFF is 13 dB quieter. Not judged by ear yet.
-- Tool: **`tools/hotswap.py`** puts a new build into a running S2000 over the panel's Wi-Fi in about a minute, no floppy. A power-off brings back the one on the disk. ✅ on hardware (1 unit), used for 0.38C to 0.46C. It only swaps Rosetta builds whose files you have.
+- 0.47C: **six new effects**: CHORD (rings a C major chord out of drums, noise and low notes; TIME tunes it), ENSEMBLE, GATED, SLAPBACK, RHYTHM, RADIO. ✅ On hardware; not judged by ear yet. With 30 effects instead of 22, CC 102 finds each one at another value.
+- 0.47C: **guest effects**: the phone sends more of them into two free slots at the end of the list (`/knobs`, Effect, More effects): 14 so far, about a quarter of a second each. They are gone after a power-off. ✅ All 14 on hardware. How to make your own: [FINDINGS](docs/FINDINGS.md#guest-effects-047c).
+- 0.48C: **switching effects** again: the send fades in finer steps. ✅ On hardware: the loudest click of six switches went from -30 dB (0.44C) to -40 dB.
+- Tool: **`tools/hotswap.py`** puts a new build into a running S2000 over the panel's Wi-Fi in about a minute, no floppy. A power-off brings back the one on the disk. ✅ on hardware (1 unit), used for 0.38C to 0.48C. It only swaps Rosetta builds whose files you have.
 
 ### The colour screen + phone panel: 🧪 partially tested
 
@@ -394,7 +397,7 @@ One prototype exists. Firmware: `hw/colour_screen/firmware/s2000_panel`, wiring:
 | Part | State |
 |---|---|
 | Rosetta **0.36** boots and runs on a real S2000 | ✅ on hardware, but only **2 clean cold boots** counted so far since the fix for a boot crash; it still carries the debug code for that |
-| **0.46C** (what this repo builds now) | ✅ the newest one that runs on a real S2000 (1 unit, put in over Wi-Fi; a cold boot from the floppy is only tested in the emulator) |
+| **0.48C** (what this repo builds now) | ✅ the newest one that runs on a real S2000 (1 unit, put in over Wi-Fi; a cold boot from the floppy is only tested in the emulator) |
 | **0.44C** (commit `3755563`) | ✅ the same way, and judged by ear |
 | **0.37C** | ✅ the newest one that booted from the floppy on a real S2000 (1 unit, first boot 2026-12-20) |
 | **Headless**: no colour screen, the S2000 keeps its own one and a single light shows how it goes ([HEADLESS.md](hw/colour_screen/HEADLESS.md)) | 🧪 compiles, the light's logic passes on a PC. Not run on an ESP32 yet |

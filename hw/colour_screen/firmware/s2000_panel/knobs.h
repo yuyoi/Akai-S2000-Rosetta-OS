@@ -13,7 +13,7 @@ input[type=range]{width:100%;height:44px;margin:0;background:#0000;accent-color:
 #k{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#0d0b15;touch-action:none;-webkit-user-select:none;user-select:none}#k button{flex:1;padding:0;min-height:62px;background:#eceaf6;color:#15131f;touch-action:none}#k button.d{background:#6b4be8;color:#fff}summary{cursor:pointer;background:#2c2841;border-radius:7px;padding:13px 12px;margin-top:10px}details[open] summary{background:#6b4be8}</style>
 <header><h1>Knobs</h1><a href="/">Pads</a></header>
 <div class=tabs><button id=ts aria-pressed=true>Sound</button><button id=tx aria-pressed=false>Effect</button></div>
-<div id=fx hidden><select id=xt aria-label=Effect disabled></select><p id=xs role=status>Asking the S2000...</p><details id=gd><summary>More effects</summary><p id=gs role=status>They come from this panel and stay in the S2000 until it is switched off.</p><div id=gl></div></details><div id=xf></div></div>
+<div id=fx hidden><select id=xt aria-label=Effect disabled></select><p id=xs role=status>Asking the S2000...</p><details id=gd><summary>More effects</summary><p id=gs role=status>They come from this panel and stay in the S2000 until it is switched off. The ones that ring need a rich sound: drums, noise or low notes. Time tunes them.</p><div id=gl></div></details><div id=xf></div></div>
 <div id=snd><div class=pick><select id=p aria-label=Program disabled></select><select id=g aria-label=Keygroup disabled></select><button id=u disabled>Undo all</button><select id=m aria-label="Saved sounds" disabled></select><button id=w disabled>Save sound</button></div><p id=s role=status>Asking the S2000...</p><div id=f></div></div><div id=k></div>
 <script>
 // ---- AKAI. No page in here: test/knobs_test.js runs this part on a PC.
@@ -61,7 +61,7 @@ const ring=(l,r,ms,v0=.5)=>{const f=(ns,s)=>{const g={};for(const n of ns)for(le
 // many echoes with some luck in them, always the same luck: how many, from, to (ms), gain at x = 0..1
 const spray=(n,a,b,g,seed)=>{const u=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648,o=[];for(let i=0;i<n;i++){const x=(i+.1+.8*u())/n;o.push([g(x)*(u()<.35?-1:1),i%2?'R':'L',a+(b-a)*x])}return o};
 const C3=1000/130.81;
-const LIB=[['MINOR','Rings C and E flat',ring([10],[12],10*C3,.85)],['SEVENTH','Rings a C7 chord',ring([4,6],[5,7],4*C3)],['SUS4','Rings C, F and G',ring([6,8],[9],6*C3,.85)],['POWER','Rings C and G, for riffs',ring([2,4],[3],2*C3)],
+const LIB=[['MINOR','Rings C, E flat and G',ring([10],[12],10*C3,.85)],['SEVENTH','Rings a C7 chord',ring([4,6],[5,7],4*C3)],['SUS4','Rings C, F and G',ring([6,8],[9],6*C3,.85)],['POWER','Rings C and G, for riffs',ring([2,4],[3],2*C3)],
 ['TUNNEL','A low C that hums on',[[.45,'L',4*C3],[.45,'R',4*C3+.4],[.94,'B',4*C3]]],['METAL','Clangs like a pipe',[[.45,'L',3.1],[.45,'R',4.3],[.31,'B',3.1],[-.31,'B',4.3],[.32,'B',5.9]]],
 ['DOTTED','Echo between the beats',[[.6,'L',375],[.6,'R',500],[.45,'B',375]]],['TRIPLET','Three to a beat',[[.6,'L',167],[.5,'R',333],[.42,'L',500],[.5,'B',500]]],
 ['SCATTER','Echoes thrown around the room',spray(26,60,1150,x=>.62*Math.exp(-2.2*x),7)],['INHALE','Swells up, then stops',spray(26,15,420,x=>.06+.42*x*x,3)],

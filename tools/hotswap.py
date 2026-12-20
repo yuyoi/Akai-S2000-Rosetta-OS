@@ -128,7 +128,7 @@ def main():
               f"differ (variables), {time.time() - t:.0f} s")
         if was["on"] or was["WET"] != 99 or was["IN"]:
             if was["on"]:
-                lab.send([0xB0, 102, -(-was["on"] * 128 // was["count"])])
+                lab.send([0xB0, 102, -(-was["on"] * 128 // fx(ip)["count"])])
                 time.sleep(0.5)
             for cc, nm, lo, hi_ in ((103, "WET", 0, 99), (104, "TIME", 25, 200), (105, "FB", 0, was["FBMAX"]), (106, "RATE", 10, 400), (107, "IN", 0, 99), (108, "WILD", 0, 1)):
                 if hi_ and (was[nm] if cc > 106 else was["on"] or cc == 103):

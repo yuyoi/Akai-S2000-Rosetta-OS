@@ -417,11 +417,12 @@ with an ESP32-S3 as initiator (ID 7, no ATN, no messages out); a call takes 1.5-
 - Listen for on hardware: a tick when a new note lands on voice 0, 10h, 15h or 17h right after a click (stock had let those fade first).
 - The hi code has 38 bytes left below kn_blk: strip the crash reporter (rosetta_trap.asm) or move kn_blk before adding more.
 
-## Guest effects (0.47C, emulator only so far)
+## Guest effects (0.47C)
 - An effect is only a list of taps (tools/fxbank.py). Two slots of 146 B at the end of the effect list are filled from outside: hi header +4B = where (word), +4D = how many slots, +4E = bytes each.
   There: the 5-letter names for HOME, then the effects (name 8, feedback limit, still taps, moving pairs, then the taps). Write over the SysEx lab (F0 7D 53 03), counts last, then pick it with CC 102.
-  The phone's /knobs page has 14 to send; a slot that plays is never written. They are gone after a power-off.
+  The phone's /knobs page has 14 to send; a slot that plays is never written. They are gone after a power-off. Hw 2026-12-20: all 14 arrive and play, 0.19-0.26 s each.
 - **A chord from one delay line:** three resonators on one line share one feedback sum and fight. Instead the loop is the period all the notes share (4:5:6 = major), and n taps per loop on the
   output let only every n-th overtone out: C, E, G at 6.2 x, everything between at 0.1 x (calculated, tools/lab/fxaudition.py).
+  Hw: a low C (saw) comes out as C 0, E -9, G -10 dB, the notes between -24 or less. It rings only what is in the sound: one high C has no E in it. So drums, noise, low notes.
 - Six new built-in ones: CHORD, ENSEMBLE, GATED, SLAPBACK, RHYTHM, RADIO. Room came from the old lab commands and REV HALL using the hall's taps. About 180 B free.
 - CC 102 spreads 0-127 over the number of effects, so with 30 instead of 22 each effect sits at another value.

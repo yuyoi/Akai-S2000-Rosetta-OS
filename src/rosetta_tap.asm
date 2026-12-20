@@ -36,7 +36,10 @@ tap_run:
         mov [cs:tap_n], ax
         shl ax, 8
         mov [cs:tap_step], ax
-        cmp byte [LO_fxbusy], 0
+        cmp byte [LO_sndon], 2      ; an effect goes on or off: its send too takes one small step every tick (0.48)
+        jne .nw
+        call wet_slew
+.nw:    cmp byte [LO_fxbusy], 0
         je .ns
         push cx
         call st_run
@@ -309,7 +312,10 @@ wet_slew:
         mov dx, cx
         cmp byte [LO_sndon], 2
         jne .sl
-        shl dx, 3
+        cmp dl, 2                   ; 0.48: up to 0.47 this ran once a main-loop pass: 1/32-1/50 at once, -35 dB, and ECHO played it again when you
+        jbe .s2                     ; had already switched it off
+        mov dl, 2
+.s2:    shl dx, 3
 .sl:    cmp byte [LO_wild], 0       ; WILD: no manners
         je .nw
         mov dx, 2048

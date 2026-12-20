@@ -141,3 +141,6 @@ CPU cost on hardware: not measured. A/B on a running 0.36C over Wi-Fi: tools/lab
 - **0.46C on hardware** (wettest.py, loudest, against 0.44C): all swaps together -30.3 -> -35.5. One by one: ROOM > OFF 13.6 dB quieter (the model said 13), JUNO > OFF 3, OFF > JUNO 2;
   ECHO > OFF, OFF > ROOM and OFF > ECHO the same as before. So what is left there is not the taps: next suspect is the send level's fade (wet_slew), which runs at the same time.
   TIME turning: CHORUS -41.8 (still -43.1), TAPE -42.4 (still -47), TAPE+RES dragged -42.5. RESO+JUNO with WET moving -44.8 (still -45.1). No spike over -40 in those. Not heard yet.
+- **0.48C on hardware**: the six switches of wettest.py, loudest -35.5 -> -40.1 (0.44C: -30.3). "ECHO > OFF" was not the switching off: from a steady ECHO it adds nothing (-45, as the tone alone). It was the
+  echo of the switching ON half a second before: wet_slew ran once a main-loop pass and took up to 8 ticks at once, 1/32 of the way. While an effect goes on or off it now runs every tick, 1/128 at most.
+  One by one 0.46C -> 0.48C: ECHO > OFF -7 dB, > JUNO -5, JUNO > OFF -2, ROOM and > ECHO the same (within 2 dB).
