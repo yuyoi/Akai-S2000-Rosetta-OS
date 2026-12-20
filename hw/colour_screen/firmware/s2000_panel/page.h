@@ -45,7 +45,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #2258c7;outline-offs
 .p{aspect-ratio:1;border-radius:7px;background:var(--pad-bg);box-shadow:0 3px 0 #0009,0 5px 7px #0005,inset 0 1px 0 #fff3;color:var(--padink);display:flex;flex-direction:column;justify-content:space-between;padding:7px;font-size:11px}
 .p span{pointer-events:none}.p span+span{align-self:end;font-weight:500;opacity:.8}
 .p.on{transform:translateY(2px);background:hsl(var(--h,30) 85% 55%);color:#1b1b1b;box-shadow:0 0 18px hsl(var(--h,30) 85% 55%)}.p.on span+span{color:#1b1b1b}
-.row{display:grid;gap:8px;margin-bottom:10px}.r6{grid-template-columns:repeat(4,1fr) 1.5fr 1.5fr}.r4{grid-template-columns:repeat(4,1fr)}.r2{grid-template-columns:1fr 1fr}.r3{grid-template-columns:1.2fr 1fr 1fr}
+.row{display:grid;gap:8px;margin-bottom:10px}.r6{gap:6px;grid-template-columns:repeat(4,1fr) 1.4fr 1.4fr 1.5fr}.r6 button{padding:11px 2px}.r4{grid-template-columns:repeat(4,1fr)}.r2{grid-template-columns:1fr 1fr}.r3{grid-template-columns:1.2fr 1fr 1fr}
 #deck{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center;margin-bottom:14px}
 #wheel{position:relative;width:100%;max-width:190px;aspect-ratio:1;border-radius:50%;margin:auto;touch-action:none;cursor:grab;background:var(--wheel-bg);box-shadow:0 5px 10px #0005}
 #dent{position:absolute;inset:0;pointer-events:none}#dent:after{content:"";position:absolute;left:50%;top:15%;width:21%;height:21%;margin-left:-10.5%;border-radius:50%;background:var(--dent-bg);box-shadow:inset 0 2px 4px #0006}
@@ -64,7 +64,7 @@ small{display:block;color:var(--soft);font-weight:500;margin:0 0 5px}
 <div id=glass><canvas id=lcd width=856 height=200 aria-label="The S2000's screen"></canvas>
 <div id=soft><button data-k=9 aria-label="Left soft key">&#9650;</button><button id=col aria-label="Next colour"><i></i>COLOUR</button><button data-k=21 aria-label="Right soft key">&#9650;</button></div></div>
 <div id=tabs><button data-t=pads>PADS</button><button data-t=keys>MENU</button><button data-t=xy>XY PAD</button></div>
-<section id=A><div class="row r6"><button data-b=0>A</button><button data-b=1>B</button><button data-b=2>C</button><button data-b=3>D</button><button id=full>FULL LEVEL</button><button id=lev>16 LEVELS</button></div><div id=pads></div></section>
+<section id=A><div class="row r6"><button data-b=0>A</button><button data-b=1>B</button><button data-b=2>C</button><button data-b=3>D</button><button id=full>FULL LEVEL</button><button id=lev>16 LEVELS</button><button id=hold aria-pressed=false>HOLD</button></div><div id=pads></div></section>
 <section id=B><div id=deck><div id=wheel role=slider aria-label="Data wheel" tabindex=0><div id=dent></div></div>
 <div id=nav><div class="row r2"><button data-k=4 aria-label="Page back">&#9664; PAGE</button><button data-k=0 aria-label="Next page">PAGE &#9654;</button></div>
 <div class="row r2"><button data-k=20 aria-label="Group back">&#9664; GROUP</button><button data-k=16 aria-label="Next group">GROUP &#9654;</button></div>
@@ -79,7 +79,7 @@ small{display:block;color:var(--soft);font-weight:500;margin:0 0 5px}
 const $=i=>document.getElementById(i),all=s=>[...document.querySelectorAll(s)],N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const CC=[[103,'FX wet'],[104,'FX time'],[105,'FX feedback'],[106,'FX rate'],[107,'FX input'],[20,'Synth CC 20'],[21,'Synth CC 21'],[22,'Synth CC 22'],[23,'Synth CC 23'],[24,'Synth CC 24'],[25,'Synth CC 25'],[1,'Mod wheel'],[7,'Volume']];
 const keep=(k,v)=>{try{if(v===undefined)return localStorage[k];localStorage[k]=v}catch(e){}};
-let ws,g=$('lcd').getContext('2d'),bank=+(keep('bank')||0),full=0,lev=0,src=36,q={},last={};
+let ws,g=$('lcd').getContext('2d'),bank=+(keep('bank')||0),full=0,lev=0,latch=0,src=36,q={},last={};
 const raw=(a,b,c)=>{if(ws&&ws.readyState==1)ws.send(new Uint8Array([a,b,c]))},tx=(s,a,b)=>raw(s|+$('ch').value,a,b);
 for(let i=1;i<17;i++)$('ch').add(new Option('MIDI '+i,i-1));$('ch').value=keep('ch')||__CH__;
 // ---- its screen
@@ -95,8 +95,8 @@ theme(+(keep('th')||0));
 const say=(t,bad)=>{$('st').textContent=t;$('st').className=bad?'bad':''};
 function go(){ws=new WebSocket('ws://'+location.hostname+':81/');ws.binaryType='arraybuffer';
  ws.onmessage=e=>{if(typeof e.data!='string')return draw(new Uint8Array(e.data));
-  const[k,v]=e.data.split(' ');if(k=='theme')return theme(+v);if(k=='show')return all('[data-s]').forEach(b=>b.classList.toggle('l',b.dataset.s==v));document.body.classList.toggle('off',k!='2');k=='2'?say('v'+v):k=='1'?say('Pads are off: start the S2000 with the 0.36 stick in',1):say('Waiting for the S2000',1)};
- ws.onclose=()=>{document.body.classList.add('off');say('Panel is gone, trying again',1);setTimeout(go,1000)}}
+  const[k,v]=e.data.split(' ');if(k=='theme')return theme(+v);if(k=='show')return all('[data-s]').forEach(b=>b.classList.toggle('l',b.dataset.s==v));document.body.classList.toggle('off',k!='2');if(k!='2')free();k=='2'?say('v'+v):k=='1'?say('Pads are off: start the S2000 with the 0.36 stick in',1):say('Waiting for the S2000',1)};
+ ws.onclose=()=>{Object.keys(on).forEach(k=>off(k,1));document.body.classList.add('off');say('Panel is gone, trying again',1);setTimeout(go,1000)}}
 go();
 // ---- keys: held as long as you hold them
 const kd={};const kup=id=>{const b=kd[id];if(b){delete kd[id];b.classList.remove('d');raw(1,+b.dataset.k,0)}};
@@ -113,17 +113,19 @@ for(const w of[W,$('lcd')])w.addEventListener('wheel',e=>{e.preventDefault();spi
 // ---- pads
 const pads=[],on={};for(let r=3;r>=0;r--)for(let c=0;c<4;c++){const d=document.createElement('div');d.className='p';d.i=r*4+c;d.append(document.createElement('span'),document.createElement('span'));$('pads').append(d);pads[d.i]=d}
 const note=i=>lev?src:36+bank*16+i,name=n=>N[n%12]+(Math.floor(n/12)-2);
-const label=()=>{pads.forEach((d,i)=>{d.children[0].textContent='ABCD'[bank]+String(i+1).padStart(2,0);d.children[1].textContent=lev?(i+1)*8-1:name(note(i))});all('[data-b]').forEach(b=>b.classList.toggle('l',+b.dataset.b==bank));$('full').classList.toggle('l',!!full);$('lev').classList.toggle('l',!!lev)};label();
-function hit(id,i,v){off(id);const n=note(i);if(lev)v=(i+1)*8-1;else{src=n;if(full)v=127}on[id]={d:pads[i],n,s:+$('ch').value};pads[i].style.setProperty('--h',130-v);pads[i].classList.add('on');tx(0x90,n,v)}
-function off(id){const h=on[id];if(h){delete on[id];raw(0x80|h.s,h.n,0);if(!Object.values(on).some(o=>o.d==h.d))h.d.classList.remove('on')}}
+const label=()=>{pads.forEach((d,i)=>{d.children[0].textContent='ABCD'[bank]+String(i+1).padStart(2,0);d.children[1].textContent=lev?(i+1)*8-1:name(note(i))});all('[data-b]').forEach(b=>b.classList.toggle('l',+b.dataset.b==bank));$('full').classList.toggle('l',!!full);$('lev').classList.toggle('l',!!lev);$('hold').classList.toggle('l',!!latch);$('hold').setAttribute('aria-pressed',!!latch)};label();
+// HOLD: a pad rings on after you let go (up), until the next hit with no finger down takes its place, or HOLD goes off
+const free=f=>Object.keys(on).forEach(k=>{if(on[k].up&&(!f||f(on[k])))off(k,1)});
+function hit(id,i,v){off(id,1);const n=note(i),c=+$('ch').value;free(Object.values(on).some(o=>!o.up)?o=>o.n==n&&o.s==c:0);if(lev)v=(i+1)*8-1;else{src=n;if(full)v=127}on[id]={d:pads[i],n,s:+$('ch').value};pads[i].style.setProperty('--h',130-v);pads[i].classList.add('on');tx(0x90,n,v)}
+function off(id,stop){const h=on[id];if(h&&latch&&!stop)h.up=1;else if(h){delete on[id];raw(0x80|h.s,h.n,0);if(!Object.values(on).some(o=>o.d==h.d))h.d.classList.remove('on')}}
 $('pads').addEventListener('pointerdown',e=>{const d=e.target;if(d.i===undefined)return;e.preventDefault();d.releasePointerCapture&&d.hasPointerCapture(e.pointerId)&&d.releasePointerCapture(e.pointerId);
  const r=d.getBoundingClientRect();hit(e.pointerId,d.i,Math.round(127-80*Math.min(1,Math.max(0,(e.clientY-r.top)/r.height))))});
 for(const t of['pointerup','pointercancel'])addEventListener(t,e=>{off(e.pointerId);kup(e.pointerId)});
 // two fingers are for two pads, never for zooming (iPhones ignore the viewport line)
 for(const t of['gesturestart','gesturechange'])document.addEventListener(t,e=>e.preventDefault(),{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});$('pads').addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
-addEventListener('blur',()=>{Object.keys(on).forEach(off);Object.keys(kd).forEach(kup)});addEventListener('contextmenu',e=>e.preventDefault());
-all('[data-b]').forEach(b=>b.onclick=()=>{bank=+b.dataset.b;keep('bank',bank);label()});$('full').onclick=()=>{full^=1;label()};$('lev').onclick=()=>{lev^=1;label()};
+addEventListener('blur',()=>{Object.keys(on).forEach(k=>off(k));Object.keys(kd).forEach(kup)});addEventListener('contextmenu',e=>e.preventDefault());
+all('[data-b]').forEach(b=>b.onclick=()=>{bank=+b.dataset.b;keep('bank',bank);label()});$('full').onclick=()=>{full^=1;label()};$('lev').onclick=()=>{lev^=1;label()};$('hold').onclick=()=>{latch^=1;if(!latch)free();label()};
 // ---- a PC keyboard: four rows are the pads, arrows and Esc walk the menus
 const PK='zxcvasdfqwer1234',GO={ArrowLeft:4,ArrowRight:0,Escape:5,Enter:21,Backspace:9};
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName=='SELECT')return;const i=PK.indexOf(e.key.toLowerCase());
