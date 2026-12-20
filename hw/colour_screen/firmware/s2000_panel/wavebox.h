@@ -52,13 +52,14 @@ static void follow(const char* text) {
   for (int v = 0; v < 100; v++) {
     uint32_t a = 0xCA + 16 * v; if (!u16(a + 12)) continue;
     uint16_t dir = u16(a + 14); uint32_t e = file(dir, n, true); if (!e) continue;
-    uint32_t size = mem[e + 17] | mem[e + 18] << 8 | mem[e + 19] << 16, head = mem[e + 16] == 0xF0 ? 192 : 150, got = 0; uint16_t c = u16(e + 20);
-    uint16_t pc[2]; while (got < 2 * CL && got < size && c > 2 && c < NC) { pc[got / CL] = c; got += CL; c = next(c); }      // 99 keygroups fit in two pieces
+    uint32_t size = mem[e + 17] | mem[e + 18] << 8 | mem[e + 19] << 16, head = mem[e + 16] == 0xF0 ? 192 : 150, got = 0;      // the header, and every keygroup: 192 bytes in the S2000's own files, 150 in S1000 ones
+    uint16_t c = u16(e + 20);
+    uint16_t pc[3]; while (got < 3 * CL && got < size && c > 2 && c < NC) { pc[got / CL] = c; got += CL; c = next(c); }      // 99 keygroups fit in three pieces
     auto f = [&](uint32_t k) { return mem[pc[k / CL] * CL + k % CL]; };
     if (got < size) size = got; if (size < head + 150) continue;
     for (auto& x : voice) x.s = nullptr;
     nSmp = nKg = 0; chained = 0;
-    for (uint32_t k = head; k + 150 <= size && nKg < GROUPS && f(k) == 2; k += 150) {
+    for (uint32_t k = head; k + 150 <= size && nKg < GROUPS && f(k) == 2; k += head) {
       Kg& g = kg[nKg]; g.lo = f(k + 3); g.hi = f(k + 4); g.tune = (int8_t)f(k + 6) + (int8_t)f(k + 5) / 100.f; g.att = f(k + 12); g.rel = f(k + 15); g.smp[0] = g.smp[1] = -1;
       for (int z = 0; z < 2; z++) if (f(k + 34 + 24 * z) != 10) { uint8_t nm[12]; for (int i = 0; i < 12; i++) nm[i] = f(k + 34 + 24 * z + i); g.smp[z] = addSample(dir, nm); g.loud[z] = (int8_t)f(k + 50 + 24 * z) + 50; }
       nKg++;
