@@ -25,4 +25,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));let bad=0;const check=(ok,t)=>{
  await js("$('u').onclick()");await sleep(300);await until(idle);
  const ks=await js('now.k.length');if(ks>1){await js("$('g').value=1;$('g').onchange()");await move(1,7);const s=JSON.parse(await js(fresh)),o=JSON.parse(first);check(s.k[1][149]==7&&s.k.every((k,i)=>i==1||k[149]==o.k[i][149]),'one keygroup only: the others stay')}
  await js("$('p').value=$('p').options.length-1;$('p').onchange()");await sleep(300);check(await until(idle),'another program: '+await js("$('p').selectedOptions[0].text"));
+ // saved sounds
+ await js("localStorage.removeItem('sounds');picked('');window.prompt=()=>'test one';window.confirm=()=>true");await move(0,33);await move(4,21);await js("$('w').onclick()");check(await js("Object.keys(saved())=='test one'&&$('m').value=='test one'"),'a sound is saved on the phone');
+ const kept=await js("JSON.stringify(saved()['test one'])");await js("$('p').value=0;$('p').onchange()");await sleep(300);await until(idle);const b4=await js(fresh);await js("$('m').value='test one';$('m').onchange()");await sleep(300);await until(idle+"&&!$('m').disabled");
+ const s=JSON.parse(await js(fresh)),p=JSON.parse(kept),o=JSON.parse(b4);check(s.k.every((k,i)=>JSON.stringify(k)==JSON.stringify(p.k[Math.min(i,p.k.length-1)]))&&Object.keys(p.h).every(a=>s.h[a]==p.h[a]),'... and goes onto another program: '+p.k.length+' keygroups onto '+s.k.length);
+ check(s.h[42]==o.h[42]&&s.h[66]==o.h[66]&&s.k.length==o.k.length,'its tuning and keygroups stay');await js("$('u').onclick()");await sleep(300);await until(idle);check(await js(fresh)==b4,'Undo all takes it back');
+ await js("localStorage.sounds='{\"bad\":{\"h\":{},\"k\":[{}]}}';picked('');$('m').value='bad';$('m').onchange()");await sleep(200);check(/damaged/.test(await js("$('s').textContent"))&&await js(fresh)==b4,'a damaged one is refused');await js("$('w').onclick()");check(await js("Object.keys(saved()).length")==0,'and deleted');
+ if(PIC)fs.writeFileSync(PIC,Buffer.from((await cdp('Page.captureScreenshot',{captureBeyondViewport:false})).result.data,'base64'));
  check(!errs.length,'no script errors '+errs.join(' | '));console.log(bad?bad+' WRONG':'ALL OK');ws.close();br.kill();await sleep(500);try{fs.rmSync(dir,{recursive:true,force:true})}catch(e){}process.exit(bad?1:0)})();

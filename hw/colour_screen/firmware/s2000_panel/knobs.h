@@ -6,12 +6,12 @@ static const char KNOBS[] PROGMEM = R"HTML(<!doctype html><html lang=en><meta ch
 <style>*{box-sizing:border-box}body{margin:0 auto;padding:14px 14px 110px;background:#15131f;color:#eceaf6;font:600 15px/1.35 "Helvetica Neue",Arial,sans-serif;max-width:560px}
 h1{font-size:20px;margin:0;letter-spacing:-.4px}header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}a{color:#b9a5ff;padding:10px 0}
 button,select{font:inherit;color:inherit;border:0;border-radius:7px;background:#2c2841;padding:12px;min-height:48px}button:disabled,select:disabled{opacity:.4}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pick #p{grid-column:1/3}h2{font-size:15px;margin:24px 0 4px;color:#b9a5ff}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pick #p{grid-column:1/3}#w.x{color:#ff9b8a}h2{font-size:15px;margin:24px 0 4px;color:#b9a5ff}
 .f{display:grid;grid-template-columns:92px 1fr 44px;gap:10px;align-items:center;min-height:46px}.f output{text-align:right;font-variant-numeric:tabular-nums}.f.new output{color:#ffb86b}
 input[type=range]{width:100%;height:44px;margin:0;background:#0000;accent-color:#6b4be8;touch-action:pan-y}#s{min-height:22px;margin:10px 0 0;font-weight:500;color:#9d97b8}#s.bad{color:#ff9b8a}
 #k{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#0d0b15;touch-action:none;-webkit-user-select:none;user-select:none}#k button{flex:1;padding:0;min-height:62px;background:#eceaf6;color:#15131f;touch-action:none}#k button.d{background:#6b4be8;color:#fff}</style>
 <header><h1>Knobs</h1><a href="/">Pads</a></header>
-<div class=pick><select id=p aria-label=Program disabled></select><select id=g aria-label=Keygroup disabled></select><button id=u disabled>Undo all</button></div><p id=s role=status>Asking the S2000...</p><div id=f></div><div id=k></div>
+<div class=pick><select id=p aria-label=Program disabled></select><select id=g aria-label=Keygroup disabled></select><button id=u disabled>Undo all</button><select id=m aria-label="Saved sounds" disabled></select><button id=w disabled>Save sound</button></div><p id=s role=status>Asking the S2000...</p><div id=f></div><div id=k></div>
 <script>
 // ---- AKAI. No page in here: test/knobs_test.js runs this part on a PC.
 const AK='0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ#+-.',two=v=>[v&127,v>>7],nibs=b=>b.flatMap(v=>[v&15,v>>4]);
@@ -39,6 +39,12 @@ function change(ch,item,was,now,f,v,kg){const out=[],set=(op,k,o,old,at,x)=>{if(
  return out}
 function undo(ch,item,was,now){const out=[];for(const a in was.h)if(now.h[a]!==was.h[a])out.push(put(ch,0x28,item,0,+a,[was.h[a]]));
  was.k.forEach((o,i)=>{for(const a in o)if(now.k[i][a]!==o[a])out.push(put(ch,0x2A,item,i,+a,[o[a]]))});return out}
+// a sound to keep: everything that was read except the tuning and the number of keygroups, those belong to the samples
+const KEEP=HR.filter(([o])=>o!=42&&o!=66),grab=s=>({h:Object.fromEntries(KEEP.flatMap(([o,n])=>Array.from({length:n},(_,i)=>[o+i,s.h[o+i]]))),k:s.k.map(k=>({...k}))});
+// ... onto another program: keygroup by keygroup; if that one has more, the last one goes on
+function recall(ch,item,now,p){const out=[],go=(op,k,o,from,[at,n])=>{const b=Array.from({length:n},(_,i)=>from[at+i]);if(b.every((x,i)=>x===o[at+i]))return;b.forEach((x,i)=>o[at+i]=x);out.push(put(ch,op,item,k,at,b))};
+ for(const r of KEEP)go(0x28,0,now.h,p.h,r);now.k.forEach((o,i)=>{for(const r of KR)go(0x2A,i,o,p.k[Math.min(i,p.k.length-1)],r)});return out}
+const fits=p=>!!p&&!!p.h&&Array.isArray(p.k)&&p.k.length>0&&KEEP.every(([o,n])=>Array.from({length:n},(_,i)=>p.h[o+i]).every(Number.isInteger))&&p.k.every(k=>KR.every(([o,n])=>Array.from({length:n},(_,i)=>k[o+i]).every(Number.isInteger)));
 // ---- END OF AKAI
 const $=i=>document.getElementById(i),say=(t,bad)=>{$('s').textContent=t;$('s').className=bad?'bad':''};let ch=0,was,now,item=0,busy=0,want={},gen=0;
 const copy=o=>JSON.parse(JSON.stringify(o));
@@ -52,19 +58,28 @@ async function read(i){const a=await ask([...HR.map(([o,n])=>part(ch,0x27,i,0,o,
  for(let k=0;k<n;k++){s.k[k]={};KR.forEach(([o,c],j)=>piece(b[k*KR.length+j],c).forEach((v,x)=>s.k[k][o+x]=v))}return s}
 const kg=()=>+$('g').value,val=(s,f)=>sgn(f[2]=='h'?s.h[f[3]]:s.k[Math.max(0,kg())][f[3]],f),sign=(v,f)=>f[4]<0&&v>0?'+'+v:''+v;
 function show(){F.forEach((f,i)=>{const r=$('r'+i),v=val(now,f);if(want[i]===undefined)r.value=v;r.nextSibling.value=sign(+r.value,f);r.parentNode.classList.toggle('new',+r.value!=val(was,f));r.disabled=0});
- $('u').disabled=!undo(0,0,was,now).length}
+ $('u').disabled=!undo(0,0,was,now).length;$('w').disabled=$('m').disabled=0}
 let h='';F.forEach((f,i)=>{if(!i||F[i-1][0]!=f[0])h+=`<h2>${f[0]}</h2>`;h+=`<div class=f><label for=r${i}>${f[1]}</label><input type=range id=r${i} min=${f[4]} max=${f[5]} disabled><output></output></div>`});$('f').innerHTML=h;
 async function pump(){if(busy)return;busy=1;const mine=gen;try{for(let i;mine==gen&&(i=Object.keys(want)[0])!==undefined;){const v=want[i],before=copy(now),m=change(ch,item,was,now,F[i],v,kg());
   if(m.length)try{await ask(m)}catch(e){now=before;throw e}if(want[i]===v)delete want[i];if(mine==gen)show()}if(mine==gen&&was)say('You hear a change on the next note. Nothing is saved to disk.')}
  catch(e){if(mine==gen){want={};say(e.message,1);open(1)}}finally{busy=0;if(Object.keys(want).length)pump()}}
 F.forEach((f,i)=>$('r'+i).oninput=()=>{want[i]=+$('r'+i).value;$('r'+i).nextSibling.value=sign(want[i],f);pump()});
-async function open(quiet){const mine=++gen;want={};item=+$('p').value;keep('prog',$('p').selectedOptions[0].text);F.forEach((_,i)=>$('r'+i).disabled=1);$('u').disabled=$('g').disabled=1;if(!quiet)say('Reading the sound...');
+async function open(quiet){const mine=++gen;want={};item=+$('p').value;keep('prog',$('p').selectedOptions[0].text);F.forEach((_,i)=>$('r'+i).disabled=1);$('u').disabled=$('g').disabled=$('w').disabled=$('m').disabled=1;picked('');if(!quiet)say('Reading the sound...');
  try{const s=await read(item);if(mine!=gen)return;if(!s.k.length)throw Error('This program has no keygroups.');was=s;now=copy(s);
   $('g').replaceChildren(new Option(s.k.length>1?`All ${s.k.length} keygroups`:'1 keygroup',-1),...(s.k.length>1?s.k.map((_,i)=>new Option('Only keygroup '+(i+1),i)):[]));$('g').disabled=s.k.length<2;show();if(!quiet)say('Select the same program on the S2000 to hear it.')}
  catch(e){if(mine==gen)say(e.message,1)}}
 const keep=(k,v)=>{try{return v===undefined?localStorage[k]:localStorage[k]=v}catch(e){}};
 $('p').onchange=()=>open();$('g').onchange=()=>show();
 $('u').onclick=async()=>{want={};const m=undo(ch,item,was,now);$('u').disabled=1;try{await ask(m);now=copy(was);show();say('Back to how it was.')}catch(e){say(e.message,1);open(1)}};
+// ---- sounds kept on this phone. Picking one puts it on the open program; while it is picked, the button deletes it.
+const saved=()=>{try{const o=JSON.parse(keep('sounds')||'{}');return o&&typeof o=='object'?o:{}}catch(e){return{}}};
+function picked(n){const l=Object.keys(saved()).sort((a,b)=>a.localeCompare(b));$('m').replaceChildren(new Option(l.length?'Saved sounds':'No saved sounds',''),...l.map(x=>new Option(x,x)));$('m').value=l.includes(n)?n:'';
+ const x=!!$('m').value;$('w').textContent=x?'Delete saved':'Save sound';$('w').classList.toggle('x',x)}
+$('m').onchange=async()=>{const n=$('m').value;picked(n);if(!n)return;const p=saved()[n];if(!fits(p))return say('That saved sound is damaged.',1);want={};const mine=gen,before=copy(now),m=recall(ch,item,now,p);$('m').disabled=$('w').disabled=1;
+ try{await ask(m);if(mine!=gen)return;show();say(n+' is on this program now. Undo all takes it back.')}catch(e){if(mine==gen){now=before;say(e.message,1);open(1)}}};
+$('w').onclick=()=>{const o=saved(),n=$('m').value;if(n){delete o[n];keep('sounds',JSON.stringify(o));picked('');return say(n+' is deleted from this phone.')}
+ let x=prompt('Name for this sound',$('p').selectedOptions[0].text.replace(/^\d+\s+/,''));x=x&&x.trim().slice(0,24);if(!x)return;if(x in o&&!confirm('Replace '+x+'?'))return;
+ Object.defineProperty(o,x,{value:grab(now),enumerable:true,configurable:true,writable:true});const t=JSON.stringify(o);keep('sounds',t);if(keep('sounds')!==t)return say('This phone has no room to save it.',1);picked(x);say(x+' is saved on this phone.')};
 async function start(){try{let a;try{a=await ask([msg(ch,2)])}catch(e){throw/No answer/.test(e.message)?Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.'):e}
   const l=names(a[0]);if(!l.length)throw Error('No programs in memory yet. Load a sound first.');const no=(await ask(l.map((_,i)=>part(ch,0x27,i,0,15,1)))).map(m=>piece(m,1)[0]+1);
   $('p').replaceChildren(...l.map((n,i)=>new Option(no[i]+'  '+n,i)));const k=[...$('p').options].findIndex(o=>o.text==keep('prog'));$('p').value=Math.max(0,k);$('p').disabled=0;open()}
