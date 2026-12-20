@@ -103,7 +103,7 @@ COMBOS = [("ECHO+CHO", "ECHO", "CHORUS"), ("PING+CHO", "PINGPONG", "CHORUS"), ("
 
 def combo(name, a, b, wet=0.8):
     """(name, static, mods) of presets a + b, their taps renumbered onto free functions"""
-    fns = iter(FNS)
+    fns = iter(FNS)                                       # (bank() gives the taps their real numbers)
     static = [(next(fns), g * (wet if r != FB else 1), r, d) for pr in (a, b) for fn, g, r, d in pr[1]]
     mods = []
     for pr in (a, b):
@@ -138,10 +138,11 @@ def nasm(presets):
     out += [f"        dw fxp{i} + LOREL" for i in range(len(presets))]
     for i, (name, static, mods, rev) in enumerate(presets):
         assert len(name) <= 8, name
+        if len(static) <= 6:       # src/rosetta_tap.asm: moving pairs on 1-8 (never 10: noise in the left output), still ones on 12, 14 .. and their partners on 13, 15 ..
+            static = [(12 + 2 * k, *s[1:]) for k, s in enumerate(static)]; mods = [dict(m, fne=1 + 2 * k, fno=2 + 2 * k) for k, m in enumerate(mods)]
         used = [fn for fn, *_ in static] + [f for m in mods for f in (m["fne"], m["fno"])]
         assert len(used) == len(set(used)) and all(f in FNS for f in used), name
         assert len(mods) <= 4
-        assert len(static) > 6 or max(used, default=0) <= 25, name     # 26-31 = the crossfade's spare taps (src/rosetta_tap.asm)
         fbm = rev[1] if rev and rev[1] else fbmax(static, mods)   # REV ECHO: FEEDBACK = reverse repeats
         out.append(f"fxp{i}:   db '{name:<8}', {fbm}, {len(static)}, {len(mods)}")
         if len(static) > 6:        # a reverb: TIME moves its taps a few at a time from the top, so left, right and feedback take turns

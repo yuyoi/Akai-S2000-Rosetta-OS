@@ -229,6 +229,10 @@ rev_copy:
         loop .f
         pop ds
         pop bx
+        mov al, [cs:rv_k]     ; 4 buffers (0.41; 2 before: the next recording wrote over the end that was still fading out = a
+        and al, 2             ; click per chunk)
+        shl al, 6             ; k & 2: the upper half of the 64K words, a chunk + FADE is less than that
+        or bh, al
         mov [0x78E4], bx
         mov al, [cs:rv_k]
         and al, 1
@@ -262,7 +266,19 @@ rev_play:
         and al, 1
         add al, 0xFE
         mov [cs:vs_hi], al
-        mov ax, [cs:rv_c]
+        mov ah, [cs:rv_k]
+        and ah, 2
+        shl ah, 2             ; word 8000h, / 16
+        xor al, al
+        mov [cs:vs_off], ax
+        xor si, 2             ; TIME went down: the last chunk would play on next to this one
+        cmp byte [cs:rv_st + si], 1
+        jne .of
+        mov byte [cs:rv_st + si], 2
+        xor bl, REV_V0 ^ REV_V1
+        call vfade
+        xor bl, REV_V0 ^ REV_V1
+.of:    mov ax, [cs:rv_c]
         add ax, FADE
         mov [cs:vs_len], ax
         mov ax, 0x1000
@@ -378,6 +394,7 @@ vstart:
         mov ax, dx
         mov cl, 12
         shl ax, cl
+        or ax, [cs:vs_off]
         out 0x84, ax
         xor ax, ax
         out 0x82, ax
@@ -402,6 +419,7 @@ vstart:
         mov cl, 4
         shr dx, cl
         or ax, dx
+        or ax, [cs:vs_off]
         out 0x84, ax
         in ax, 0x88           ; key on the selected voice, as the OS does it
         and ax, 0x7F
@@ -435,6 +453,7 @@ rv_st:    dw 0, 0             ; per slot: 0 idle, 1 playing, 2 fading
 rv_ws:    dw 0, 0             ; write position at its start
 rv_cl:    dw 0, 0             ; its chunk length
 vs_hi:    db 0
+vs_off:   dw 0                ; its start in that bank / 16
 vs_len:   dw 0
 vs_rate:  dw 0
 vs_lvl:   dw 0

@@ -66,6 +66,10 @@ RETF_2345 equ 0x27CB          ; a retf in segment 2345 (near-call trick)
 hi_init:
         pusha
         push es
+        mov bx, 8 * NVOICE
+.z:     mov byte [cs:poff + bx - 1], 0
+        dec bx
+        jnz .z
         call tr_install       ; debug 12-18: the crash reporter (src/rosetta_trap.asm)
         call apply
         call hi_setup
@@ -537,6 +541,7 @@ lab_cmd:
         mov [cs:vs_len], ax
         mov al, [cs:mb_addr + 2]
         mov [cs:vs_hi], al
+        mov word [cs:vs_off], 0
         mov word [cs:vs_rate], 0x1000
         mov word [cs:vs_lvl], 0x3F80
         mov word [cs:vs_lr], 0x6060
@@ -810,10 +815,11 @@ par:     times NCC db 0      ; CC 20-31: drift, speed, detune, flt LFO depth, ra
 seed:     dw 0xACE1
 dnext:    dw 0
 lphase:   dw 0
-poff:     times NVOICE dw 0   ; per-voice pitch offset (1/256 semitone)
-coff:     times NVOICE dw 0   ; per-voice cutoff offset (log units, 0 = off)
-dpos:     times NVOICE dw 0   ; drift position (Q15)
-dtgt:     times NVOICE dw 0   ; drift target (Q15)
+; four words per voice, in a free part of the saved knobs' block (0.41), cleared by hi_init
+poff      equ kn_blk + 0x280  ; per-voice pitch offset (1/256 semitone)
+coff      equ poff + 2 * NVOICE ; per-voice cutoff offset (log units, 0 = off)
+dpos      equ coff + 2 * NVOICE ; drift position (Q15)
+dtgt      equ dpos + 2 * NVOICE ; drift target (Q15)
 msg_ok:   db "ROSETTA+ READY  SYNTH CC 20-25  "
 msg_pf:   db "ROSETTA+ READY  PATCH MISMATCH! "
 

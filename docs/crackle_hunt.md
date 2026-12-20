@@ -90,3 +90,12 @@ CPU cost on hardware: not measured. A/B on a running 0.36C over Wi-Fi: tools/lab
   on average. Effects with at most 6 still taps now crossfade onto spare taps in 65 ms. Emulator (tools/lab/timeturn.py), the lowest the gains of an output
   get while TIME turns: ECHO, PINGPONG, DUB, RESO and their combos 0-1 % -> 100 %. The reverbs have no spares: their taps now move with the outputs
   taking turns, 13-16 % -> 43-59 %. TAPE still dips when TIME is pulled more than 2048 samples (46 ms) ahead of it. Not heard yet.
+- Heard on hardware (0.40C): "you're hearing the T steps", the dual effects click way more, REVERSE clicks too.
+- **Measured on the real S2000 (line in, held sine, what the tone does not predict; tools/lab/tsteps.py, syncscan.py, slotmute.py, slotswap.py):**
+  - **The chip takes the 32 taps in order of number inside each sample.** A moving pair written while it is at them: up to 27 dB more noise. Good moments
+    for tap n: from n - 11 to n + 8 wait steps after the sample clock (33 steps = a sample). 0.37-0.40 wrote at step 0, right for taps 1-8 only.
+  - **Tap 10 must not move**: noise in the LEFT output although it is routed right. ECHO+CHO and PING+CHO had a chorus pair on 10/12: -37 dB; on 12/13: -55 dB.
+  - REVERSE: a click per chunk (-25 dB, up to -2 dB after TIME moved). Two buffers, and the next recording wrote over the end that was still fading out.
+- **0.41C**: moving pairs on taps 1-8, each pair written at its own moment; TIME glides like a tape echo (1/8 - 7/8 sample a tick) on ECHO, PINGPONG, DUB, RESO
+  and their combos, only further than 2048 samples is a crossfade; REVERSE has four buffers (emulator, TIME thrown about: 54 writes into a playing one -> 0).
+  Not on hardware yet. Left: reverbs dip to ~50 % while TIME turns, TAPE on far pulls.

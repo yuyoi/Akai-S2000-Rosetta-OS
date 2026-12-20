@@ -18,6 +18,6 @@ still = [1, 2, 3, 4, 5, 10, 11, 21]                                         # th
 for n in still:
     ends = {}
     for before in (q for q in (0, 2, 4, 8, 13, 11, 5) if q != n):       # (picking the one that is on changes nothing)
-        go([pick(before)], 700); go([(104, 90)], 500); a = go([pick(n)], 900); b = go([(104, 100)], 1100); ends.setdefault((a, b), []).append(before)
+        go([pick(before)], 700); go([(104, 90)], 3000); a = go([pick(n)], 900); b = go([(104, 100)], 5000); ends.setdefault((a, b), []).append(before)
     nm = ui.screen()[2:10]; bad += len(ends) > 1; print(f"effect {n:2}: {len(next(iter(ends))[0])} taps,", "the same whatever was on before" if len(ends) == 1 else f"DIFFERENT after {sorted(ends.values(), key=len)[:-1]}")
 print("ALL OK" if not bad else f"WRONG: {bad}", ui.screen())
