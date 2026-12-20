@@ -75,7 +75,7 @@ page0_hook:
 ; reg7 word1 writes (send level / effect / destination): add the delay-engine send while FX is on.
 send84: mov ax, [si+0x84]
         call fxsend
-        cmp byte [cs:fxon], 0
+        cmp byte [cs:sndon], 0
         je .o
         call hiup
         jne .o
@@ -112,10 +112,9 @@ send22: mov ax, [si+0x22]
         out 0x84, ax
         retf
 
-fxsend: cmp byte [cs:fxon], 0
+fxsend: cmp byte [cs:sndon], 0
         je .r
-        and ax, 0x00F0        ; keep the unknown "e" bits, replace send level + destination
-        or ax, [cs:fxsendv]
+        mov ax, [cs:fxsendv]  ; level (12 bits, signed) and destination
 .r:     ret
 
 ; ---------------------------------------------------------------------------------------------

@@ -77,11 +77,11 @@ tap_run:
         mov bl, ah
         xor bh, bh
         add bx, bx
-        mov ax, [cs:sintab + bx]    ; Q14
+        mov ax, [cs:hsin + bx]    ; Q14
         mov bp, ax
         add bx, 2
         and bx, 0x1FF
-        mov ax, [cs:sintab + bx]
+        mov ax, [cs:hsin + bx]
         sub ax, bp
         xor ch, ch
         imul cx                     ; at most +-402 * 255
@@ -278,47 +278,78 @@ slot_slew:
         mov [si + M_DEPTH], ax
         ret
 
-; every main-loop pass: the voices' send level goes to WET's new place 1/128 at a time, 122 a second (all the way in a second), by the OS
-; tick, so a busy OS does not slow it down. The OS takes it to each voice in its ~15 ms round. Up to 0.37 it jumped there. Clobbers ax
+; Every main-loop pass: the voices' send level goes to WET's new place, all the way in a second, 1/2048 an OS tick (0.44; 1/128 before: the send word's
+; "unknown" bits 4-7 are the level's lower half, hw 12-20: -2 and 15/16 is 5.5 dB quieter than -2). The OS takes the level to each voice only every ~15 ms,
+; one step each; so the voices that play with the old level (the chip tells) get the new one here. An effect switched on starts with the send at 0 and one
+; switched off ends there, 1/8 s: up to 0.43 the send was there or gone at once = a click of -11 dB. LO_sndon: 0 = the voices have their stock sends, 1 = WET's, 2 = on the way.
 wet_slew:
+        pusha
         push ds
-        push cx
-        xor ax, ax
-        mov ds, ax
+        xor bx, bx
+        mov ds, bx
         mov cl, [0x73DA]
-        shr cl, 4
         mov ch, cl
         sub cl, [cs:ws_last]
         mov [cs:ws_last], ch
-        and cl, 15                  ; steps due
-        mov ax, MENU_SEG
+        xor ch, ch                  ; ticks since the last turn
+        cmp cl, 8                   ; after a long wait it carries on, it does not catch up
+        jbe .n
+        mov cl, 8
+.n:     mov ax, MENU_SEG
         mov ds, ax
-        mov al, [LO_fxsendv + 1]    ; a negative byte: -level
-        neg al
-        mov ah, [LO_fxsendt]
-        cmp al, ah
-        je .r
-        cmp byte [LO_wild], 0
-        jne .set
-        or cl, cl
+        mov al, [LO_sndon]
+        cmp [LO_fxon], bl
+        je .off
+        mov bh, [LO_fxsendt]
+        shr bx, 4                   ; 0-2048
+        or al, al
+        jnz .go
+        mov word [LO_fxsendv], 0x000F
+        mov byte [LO_sndon], 2
+        jmp .r
+.off:   or al, al
         jz .r
-        cmp cl, 3                   ; after a long wait it carries on, it does not catch up
-        jbe .s
-        mov cl, 3
-.s:     cmp al, ah
-        je .w
-        jb .up
-        dec al
-        jmp .n
-.up:    inc al
-.n:     dec cl
-        jnz .s
-        jmp .w
-.set:   mov al, ah
-.w:     neg al
-        mov [LO_fxsendv + 1], al
-.r:     pop cx
-        pop ds
+        mov byte [LO_sndon], 2
+.go:    mov ax, [LO_fxsendv]        ; -level << 4 | 0Fh
+        mov si, ax
+        sar ax, 4
+        neg ax
+        cmp ax, bx
+        je .there
+        mov dx, cx
+        cmp byte [LO_sndon], 2
+        jne .sl
+        shl dx, 3
+.sl:    cmp byte [LO_wild], 0       ; WILD: no manners
+        je .nw
+        mov dx, 2048
+.nw:    call slew
+        neg ax
+        shl ax, 4
+        or al, 0x0F
+        mov [LO_fxsendv], ax
+        mov dx, ax
+        mov cx, 32
+.v:     mov ax, cx
+        dec ax
+        mov ah, 7
+        cli
+        out 0x80, ax
+        in ax, 0x84
+        cmp ax, si
+        jne .nv
+        mov ax, dx
+        out 0x84, ax
+.nv:    sti
+        loop .v
+        jmp .r
+.there: mov al, [LO_fxon]
+        or al, al
+        jz .s
+        mov al, 1
+.s:     mov [LO_sndon], al
+.r:     pop ds
+        popa
         ret
 
 ; The still taps: a list of where each one is and where it should be.

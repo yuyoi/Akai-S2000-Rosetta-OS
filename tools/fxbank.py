@@ -134,7 +134,7 @@ def fbmax(static, mods):
 
 def nasm(presets):
     out = [f"NPRESETS equ {len(presets)}",
-           "hifx:   dw preset_ptrs + LOREL, fx_short + LOREL, sintab + LOREL",
+           "hifx:   dw preset_ptrs + LOREL, fx_short + LOREL, hsin + LOREL",   # (hsin: hi_tables.inc, the same table as ours was)
            "        db NPRESETS",
            "rev_tab:"]
     for name, static, mods, rev in presets:
@@ -171,9 +171,6 @@ def nasm(presets):
     for name, *_ in presets:
         sn = short.get(name, name)[:5]
         out.append(f"        db '{sn.center(5)}'")
-    out.append("sintab:")
-    tab = [int(round(16384 * math.sin(2 * math.pi * k / 256))) & 0xFFFF for k in range(256)]
-    out += ["        dw " + ", ".join(f"{v:#06x}" for v in tab[k:k + 16]) for k in range(0, 256, 16)]
     return "\n".join(out) + "\n"
 
 

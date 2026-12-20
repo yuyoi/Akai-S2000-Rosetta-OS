@@ -24,7 +24,6 @@ kfx_send:
         mov ax, dx                ; 1 = DRY
         retf
 .own:   push cx                   ; 2-100 = own level 1-99 -> send 0 .. -128 (signed byte, as setsend)
-        and dx, 0x00F0            ; keep the stock word's "e" bits, as fxsend does
         mov al, bl
         mov cl, 128
         mul cl
@@ -33,7 +32,6 @@ kfx_send:
         neg al
         mov ah, al
         mov al, 0x0F
-        or ax, dx
         pop cx
 .r:     retf
 

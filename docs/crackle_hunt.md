@@ -119,3 +119,12 @@ CPU cost on hardware: not measured. A/B on a running 0.36C over Wi-Fi: tools/lab
 - By ear (0.42C, all effects tried): ROOM clicks, REV HALL and WET click, and OFF (to be recorded: with OFF no tap sounds, so that cannot be the reverb).
 - WET in the model (T still): its 1/128 steps, one every ~15 ms per voice, give -47 dB in ROOM, ECHO and DUB, -56 to -59 in HALL and PLATE; ROOM's TIME steps in 0.42C were -33.
   Finer steps alone win 1-4 dB, finer and every 4 ms about 12. Open: are the 4 unknown bits of the send word (reg 7 word 1, bits 4-7) the level's lower bits?
+- **0.43C on hardware** (held sine, TIME in single steps, what the tone does not predict): ROOM -53, HALL -55, PLATE -54 at the worst step, REV HALL -47; TIME alone -59, -55, -60,
+  -44: a step is about as quiet as no step (no such recording of 0.42C's reverbs to compare with). TAPE+RES dragged: worst -41 dB (5-19 kHz).
+- **OFF is clean** (tools/lab/wettest.py): with OFF, any MIDI coming in changes the noise by 0.2 dB, WET or not. What clicks is **switching**: ECHO on -11 dB (at the first echo), JUNO on -16,
+  JUNO off -15. The voices' sends jumped 0 <-> full.
+- **The send level has 12 bits** (hw): reg 7 word 1 = level << 4 | destination, signed; the "unknown" bits 4-7 are its lower half (level -2 with 15/16 added: 5.5 dB quieter,
+  with 8/16: 2.5 dB, as calculated). The word can be read back.
+- **0.44C**: WET in 1/2048 steps, given to the playing voices every pass, not only in the OS's ~15 ms round; the send starts at 0 when an effect goes on and ends there when it
+  goes off, 1/8 s. Emulator (tools/lab/sendglide.py), biggest step of 128: on / off 128 -> 1.5-2, WET 1 -> 0.13-0.19. Not on hardware yet.
+- Open, older: coming from REVERSE, REV HALL shows FB 100 and drops to 0 at the first TIME move (the REV menu's own FB takes over). A key's own send (KEY FX) still jumps at on / off.
