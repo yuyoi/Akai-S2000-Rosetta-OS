@@ -3,7 +3,6 @@
 // (writing flash stops the whole ESP for about 50 ms). Over Wi-Fi: GET /disk?at=&n= reads it, POST /disk?at= writes it.
 #pragma once
 #include <esp_partition.h>
-#include <Preferences.h>
 #include "scsi.h"
 #include "akai.h"
 #include "sounds.h"
@@ -12,7 +11,7 @@ namespace store {
 constexpr uint32_t SECTOR = 4096, DATA = 0x10000;                    // the flash copy starts after one 64 KB block for the header
 struct Head { char magic[8]; uint32_t blocks, sure; };
 static const esp_partition_t* part = nullptr;
-static uint8_t dirty[scsi::DRIVE / SECTOR]; static bool headOk = false, automatic = false, loaded = false;
+static uint8_t dirty[scsi::DRIVE / SECTOR]; static bool headOk = false, loaded = false;
 static volatile uint32_t waiting = 0, saved = 0, failed = 0; static volatile bool uploading = false; static volatile uint32_t touched = 0;
 static String error; static uint32_t upAt = 0, upFrom = 0; static bool wasOn = false;
 
@@ -22,13 +21,11 @@ static void begin() {                                                // early in
   part = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_FAT, nullptr);
   if (part && part->size < DATA + scsi::DRIVE) part = nullptr;
   scsi::disk.wrote = mark;
-  Preferences p; p.begin("drive", true); automatic = p.getBool("auto", false); p.end();
   Head h;
   if (!part || esp_partition_read(part, 0, &h, sizeof h) != ESP_OK || memcmp(h.magic, "S2KDISK1", 8) || h.blocks != scsi::DRIVE / 512 || h.sure != ~h.blocks) return;
   headOk = true;
   if (!scsi::room()) return;
   loaded = esp_partition_read(part, DATA, scsi::disk.mem, scsi::DRIVE) == ESP_OK;
-  if (loaded && automatic) scsi::turn(true);
 }
 
 static bool same(const uint8_t* a, uint32_t at) {
@@ -39,6 +36,8 @@ static void task(void*) {
   static uint8_t now[SECTOR]; uint32_t sent = 0, quiet = 0;
   for (;;) {
     delay(30);
+    static bool up = false;                                          // the drive comes on once the Akai has started: it can't get in the way of that
+    if (!up && akai::state == akai::READY) { up = true; if (!uploading) scsi::turn(true); }
     if (sent != akai::sent) { sent = akai::sent; quiet = millis(); }
     uint32_t n = 0; int first = -1; for (uint32_t i = 0; i < sizeof dirty; i++) if (dirty[i]) { n++; if (first < 0) first = i; }
     waiting = n;
@@ -62,7 +61,7 @@ static void task(void*) {
 
 static String line() {
   return String("disk: ") + (!part ? "no flash area, it forgets without power" : waiting ? String(waiting * 4) + " KB still to be kept" : headOk ? "kept without power" : "nothing to keep yet") +
-         ", " + saved + " pieces written, " + failed + " failed, " + (loaded ? "read back at the start, " : "") + (automatic ? "drive comes on by itself\n" : "drive starts off\n");
+         ", " + saved + " pieces written, " + failed + " failed, " + (loaded ? "read back at the start" : "empty at the start") + (scsi::on ? ", drive on\n" : ", drive off\n");
 }
 
 static void chunk(WebServer& http) {                                 // runs in the web task
@@ -82,7 +81,6 @@ static void chunk(WebServer& http) {                                 // runs in 
 static void page(WebServer& http) {
   http.on("/sounds", [&http] { http.send_P(200, "text/html", SOUNDS); });
   http.on("/disk", HTTP_GET, [&http] {
-    if (http.hasArg("auto")) { automatic = http.arg("auto") == "1"; Preferences p; p.begin("drive", false); p.putBool("auto", automatic); p.end(); }
     if (!http.hasArg("n")) { http.send(200, "text/plain", line()); return; }
     uint32_t at = strtoul(http.arg("at").c_str(), nullptr, 0), n = strtoul(http.arg("n").c_str(), nullptr, 0);
     if (!scsi::disk.mem || at > scsi::DRIVE || n > scsi::DRIVE - at) { http.send(400, "text/plain", "nothing there\n"); return; }

@@ -3,9 +3,9 @@
 // it from there. Build with build.ps1: the Arduino loop MUST run on core 0 (core 1 belongs to the LCD tap).
 #include <WiFi.h>
 #include <WebServer.h>
-#include <WebSocketsServer.h>
 #include <esp_wifi.h>
 #include "config.h"
+#include "phones.h"
 #include "nv3007.h"
 #include "hd44780.h"
 #include "lcdtap.h"
@@ -26,7 +26,7 @@
 Screen tft;
 HD44780 lcd;
 WebServer http(80);
-WebSocketsServer ws(81);
+Phones ws(81);
 
 enum View { LIVE, SHOW, FIT, COLOURS, INFO, NVIEWS };
 int view = SHOW;                                     // the boot screen, then the home page
@@ -160,10 +160,14 @@ void drawUpdate(int kb, bool first) {
 void sendLcd(int client = -1) {                      // 'L' + 32 cells x 8 rows: the phone needs no font of its own
   uint8_t b[257]; b[0] = 'L';
   for (int i = 0; i < 32; i++) cellBits(i, b + 1 + i * 8);
-  if (client < 0) ws.broadcastBIN(b, sizeof b); else ws.sendBIN(client, b, sizeof b);
+  if (client < 0) ws.screen(b, sizeof b); else ws.sendBIN(client, b, sizeof b);
 }
 
 void nextView() { view = (view + 1) % NVIEWS; redraw = true; }
+
+const char* WHY_START() {                            // why the panel started: a crash must not look like a power-on
+  switch (esp_reset_reason()) { case ESP_RST_POWERON: return "power"; case ESP_RST_SW: return "an update"; case ESP_RST_BROWNOUT: return "LOW VOLTAGE"; case ESP_RST_PANIC: return "A CRASH"; case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: case ESP_RST_WDT: return "A HANG"; default: return "something else"; }
+}
 
 String akaiLine() {                                  // for the page: 0 = no S2000, 1 = too old, 2 + version
   char v[14], l[2] = {akai::letter, 0}; snprintf(v, sizeof v, "%d %x.%02x%s", akai::state, akai::version >> 8, akai::version & 255, l); return v;
@@ -176,7 +180,7 @@ void onWs(uint8_t id, WStype_t type, uint8_t* p, size_t n) {
     if (p[0] == akai::KEY) akai::key(p[1], p[2]); else if (p[0] == akai::WHEEL) akai::wheel((int8_t)p[1]); else midi::send(p[0], p[1], p[2]);
   }
   else if (type == WStype_TEXT && n == 4 && !memcmp(p, "view", 4)) nextView();
-  else if (type == WStype_TEXT && n > 6 && n < 10 && !memcmp(p, "theme ", 6)) { theme::use(atoi((const char*)p + 6)); theme::save(); redraw = true; String s = "theme " + String(theme::now); ws.broadcastTXT(s); }
+  else if (type == WStype_TEXT && n > 6 && n < 10 && !memcmp(p, "theme ", 6)) { theme::use(atoi((const char*)p + 6)); theme::save(); redraw = true; String s = "theme " + String(theme::now); ws.tell(s); }
 }
 
 void say(int row, const char* s) { lcd.cmd(0x80 | (row ? 0x40 : 0)); while (*s) lcd.data(*s++); }
@@ -224,7 +228,7 @@ void setup() {
   http.begin();
   // Its own task at the lowest priority: the server waits up to 5 s for a slow phone, and notes must not wait with it.
   xTaskCreatePinnedToCore([](void*) { for (;;) { http.handleClient(); delay(2); } }, "web", 8192, nullptr, 0, nullptr, 0);
-  http.on("/stat", [] { http.send(200, "text/plain", String(showtask::ok ? "show ok, " : "show FAILED, ") + (showtask::quick ? "" : "unzipper in SLOW memory, ") + String(showtask::fps10 / 10.f, 1) + " fps, drawing " + String(showtask::drawUs / 1000.f, 1) + " ms, free memory " + String(ESP.getFreeHeap() / 1024) + " KB, smallest so far " + String(ESP.getMinFreeHeap() / 1024) + " KB, S2000 " + akaiLine() + " (" + String(akai::polls) + " looks, " + String(akai::sent) + " sent, " + String(akai::lost) + " lost), view " + String(view) + (view == LIVE ? (liveList >= 0 ? ", menu list" : ", the S2000's text") : view != SHOW ? "" : showtask::still ? ", home page, still" : ", boot screen") + ", letters " + String(liveUs) + " us; last picture: unpack " + String(show::us[0]) + " background " + String(show::us[1]) + " her " + String(show::us[2]) + " text " + String(show::us[4]) + " us"); });
+  http.on("/stat", [] { http.send(200, "text/plain", String(showtask::ok ? "show ok, " : "show FAILED, ") + (showtask::quick ? "" : "unzipper in SLOW memory, ") + String(showtask::fps10 / 10.f, 1) + " fps, drawing " + String(showtask::drawUs / 1000.f, 1) + " ms, free memory " + String(ESP.getFreeHeap() / 1024) + " KB, smallest so far " + String(ESP.getMinFreeHeap() / 1024) + " KB, S2000 " + akaiLine() + " (" + String(akai::polls) + " looks, " + String(akai::sent) + " sent, " + String(akai::lost) + " lost), " + ws.dropped + " phones dropped, started by " + WHY_START() + ", view " + String(view) + (view == LIVE ? (liveList >= 0 ? ", menu list" : ", the S2000's text") : view != SHOW ? "" : showtask::still ? ", home page, still" : ", boot screen") + ", letters " + String(liveUs) + " us; last picture: unpack " + String(show::us[0]) + " background " + String(show::us[1]) + " her " + String(show::us[2]) + " text " + String(show::us[4]) + " us"); });
   http.on("/list", [] {                              // for checking a list on a PC: /list?l=0&sel=3 -> 428 x 142 dots, as they go to the screen
     int l = constrain(http.arg("l").toInt(), 0, NLISTS - 1), sel = constrain(http.arg("sel").toInt(), 0, LISTS[l].n - 1);
     if (!menu::ready()) { http.send(500, "text/plain", "no memory"); return; }
@@ -233,7 +237,7 @@ void setup() {
   });
   http.on("/boot", [] { view = SHOW; redraw = true; showtask::boot = true; http.send(200, "text/plain", "playing the boot screen\n"); });
   home::begin();
-  ws.begin(); ws.onEvent(onWs);
+  ws.start(); ws.onEvent(onWs);
   showtask::begin();
 #if LCD_TAP
   lcdtap::begin();                                   // last: from here core 1 is taken
@@ -249,8 +253,8 @@ void loop() {
   if (akai::take(lcd) && demo) demo = false;
   if (!demo && view == SHOW && showtask::still) { view = LIVE; redraw = true; }      // the boot screen is over and the S2000 is talking
   static uint8_t wasAkai = 99;
-  if (akai::state != wasAkai) { wasAkai = akai::state; String s = akaiLine(); ws.broadcastTXT(s); }
-  ws.loop();
+  if (akai::state != wasAkai) { wasAkai = akai::state; String s = akaiLine(); ws.tell(s); }
+  ws.loop(); { int c = ws.late(); if (c >= 0) sendLcd(c); }
   fwupdate::poll(apUp);
   home::serial(); home::poll(WiFi.softAPgetStationNum() > 0);
 
@@ -284,7 +288,7 @@ void loop() {
     if (news && ws.connectedClients()) {
       uint8_t b[257]; b[0] = 'L';
       for (int i = 0; i < 32; i++) cellBits(i, b + 1 + i * 8);
-      if (memcmp(b, sent, sizeof b)) { memcpy(sent, b, sizeof b); ws.broadcastBIN(b, sizeof b); }
+      if (memcmp(b, sent, sizeof b)) { memcpy(sent, b, sizeof b); ws.screen(b, sizeof b); }
     }
   }
   if (millis() - told >= 2000) {

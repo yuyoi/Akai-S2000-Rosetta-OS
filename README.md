@@ -333,8 +333,8 @@ One prototype exists. Firmware: `hw/colour_screen/firmware/s2000_panel`, wiring:
 | **0.36C** (what this branch builds) | emulator only |
 | Panel: live text, pads, buttons, wheel, menus, 8 colour themes, updates over Wi-Fi | ✅ on hardware (1 unit) |
 | Starting with the old LCD unplugged | ✅ on hardware; needs a patched boot chip (`tools/bootrom.py`, from a dump of **your own** chip). Otherwise leave the LCD plugged in |
-| Panel as a SCSI disk (a 4 MB RAM disk, off by default, forgets everything at power-off) | PC test only: **no real load or save has been done yet** |
-| Samples from the phone to the S2000 | not written yet |
+| Panel as a SCSI hard disk: 4 MB, kept without power | ✅ on hardware (1 unit): loads, and saves from the S2000 that read back bit for bit |
+| **Sounds from the phone** (`/sounds`): pick WAV / MP3 / M4A files, they become a kit or a keyboard sound, and the S2000 loads them by itself. 621 KB took 12 s | ✅ on hardware (1 unit) |
 
 - **The panel's Wi-Fi has no password** and its page takes firmware updates from anyone who joins. Set `WIFI_PASS` in
   `config.h` (8+ characters) before you build.

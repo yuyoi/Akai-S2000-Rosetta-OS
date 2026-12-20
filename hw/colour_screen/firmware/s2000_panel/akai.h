@@ -34,7 +34,7 @@ static bool tell(uint8_t c1, const uint8_t c[3], const uint8_t out[5], uint32_t 
     else if (ask(0x20, c1, c, out, 5, nullptr, 0)) { sent = sent + 1; return true; }
     else tries++;
     uint32_t now = millis();
-    if (disk ? now - born > (late ? 30000 : 300) : tries >= 6 && now - born > (late ? 400 : 0)) break;
+    if (disk ? now - born > (late ? 30000 : 300) : tries >= 6 && now - born > (late ? 2500 : 0)) break;
     if (now - seen > 60) { seen = now; readGlass(); }                 // the screen goes on
     vTaskDelay(disk ? 3 : 1);
   }
