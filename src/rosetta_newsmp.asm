@@ -1,5 +1,5 @@
-; A finished TIMESTRETCH / RESAMPLE: the new sample is the selected one once you leave those pages (Looney Tuney: "it
-; wasn't there"). Stock files it at the end of the sample list and goes back to the source, so it looks lost.
+; A finished TIMESTRETCH / RESAMPLE: the new sample is the selected one once you leave those pages (reported by Looney
+; Tuney). Stock files it at the end of the sample list and goes back to the source, so it looks lost.
 ; It stays stock ON the pages: the source is kept, so EXECUTE can be repeated with other settings.
 ; Included by rosetta_hi.asm. DS = 0.
 SMP_N     equ 0x74F6              ; samples in memory (their segments follow the programs' in FTAB)
