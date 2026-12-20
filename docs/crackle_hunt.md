@@ -116,3 +116,6 @@ CPU cost on hardware: not measured. A/B on a running 0.36C over Wi-Fi: tools/lab
   - **TAPE, TAPE+RES**: the tape glide's steps ring in RESO. The glide speeds up later, far pulls fade 4 x slower: TAPE+RES -40 -> -44, dragged -36 -> -47.
     TAPE still goes silent on a far pull. Only delays of 2048 samples and up: RESO+JUNO gets the same lengths, gains and steps as before (tools/lab/samefx.py).
   Not on hardware yet.
+- By ear (0.42C, all effects tried): ROOM clicks, REV HALL and WET click, and OFF (to be recorded: with OFF no tap sounds, so that cannot be the reverb).
+- WET in the model (T still): its 1/128 steps, one every ~15 ms per voice, give -47 dB in ROOM, ECHO and DUB, -56 to -59 in HALL and PLATE; ROOM's TIME steps in 0.42C were -33.
+  Finer steps alone win 1-4 dB, finer and every 4 ms about 12. Open: are the 4 unknown bits of the send word (reg 7 word 1, bits 4-7) the level's lower bits?
