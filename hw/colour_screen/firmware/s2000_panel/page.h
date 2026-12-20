@@ -80,6 +80,7 @@ const $=i=>document.getElementById(i),all=s=>[...document.querySelectorAll(s)],N
 const CC=[[103,'FX wet'],[104,'FX time'],[105,'FX feedback'],[106,'FX rate'],[107,'FX input'],[20,'Synth CC 20'],[21,'Synth CC 21'],[22,'Synth CC 22'],[23,'Synth CC 23'],[24,'Synth CC 24'],[25,'Synth CC 25'],[1,'Mod wheel'],[7,'Volume']];
 const keep=(k,v)=>{try{if(v===undefined)return localStorage[k];localStorage[k]=v}catch(e){}};
 let ws,g=$('lcd').getContext('2d'),bank=+(keep('bank')||0),full=0,lev=0,latch=0,src=36,q={},last={};
+const VER='__VER__';
 const raw=(a,b,c)=>{if(ws&&ws.readyState==1)ws.send(new Uint8Array([a,b,c]))},tx=(s,a,b)=>raw(s|+$('ch').value,a,b);
 for(let i=1;i<17;i++)$('ch').add(new Option('MIDI '+i,i-1));$('ch').value=keep('ch')||__CH__;
 // ---- its screen
@@ -95,7 +96,8 @@ theme(+(keep('th')||0));
 const say=(t,bad)=>{$('st').textContent=t;$('st').className=bad?'bad':''};
 function go(){ws=new WebSocket('ws://'+location.hostname+':81/');ws.binaryType='arraybuffer';
  ws.onmessage=e=>{if(typeof e.data!='string')return draw(new Uint8Array(e.data));
-  const[k,v]=e.data.split(' ');if(k=='theme')return theme(+v);if(k=='show')return all('[data-s]').forEach(b=>b.classList.toggle('l',b.dataset.s==v));document.body.classList.toggle('off',k!='2');if(k!='2')free();k=='2'?say('v'+v):k=='1'?say('Pads are off: start the S2000 with the 0.36 stick in',1):say('Waiting for the S2000',1)};
+  const[k,v]=e.data.split(' ');if(k=='build'){const b=e.data.slice(6);if(b!=VER&&keep('got')!=b){keep('got',b);location.reload()}return}      // the panel was updated while this page was open
+  if(k=='theme')return theme(+v);if(k=='show')return all('[data-s]').forEach(b=>b.classList.toggle('l',b.dataset.s==v));document.body.classList.toggle('off',k!='2');if(k!='2')free();k=='2'?say('v'+v):k=='1'?say('Pads are off: start the S2000 with the 0.36 stick in',1):say('Waiting for the S2000',1)};
  ws.onclose=()=>{Object.keys(on).forEach(k=>off(k,1));document.body.classList.add('off');say('Panel is gone, trying again',1);setTimeout(go,1000)}}
 go();
 // ---- keys: held as long as you hold them

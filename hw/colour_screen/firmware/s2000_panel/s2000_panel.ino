@@ -176,7 +176,7 @@ String akaiLine() {                                  // for the page: 0 = no S20
 }
 
 void onWs(uint8_t id, WStype_t type, uint8_t* p, size_t n) {
-  if (type == WStype_CONNECTED) { sendLcd(id); String s = akaiLine(); ws.sendTXT(id, s); s = "theme " + String(theme::now); ws.sendTXT(id, s); s = "show " + String(shows()); ws.sendTXT(id, s); }
+  if (type == WStype_CONNECTED) { sendLcd(id); String s = String("build ") + fwupdate::VERSION; ws.sendTXT(id, s); s = akaiLine(); ws.sendTXT(id, s); s = "theme " + String(theme::now); ws.sendTXT(id, s); s = "show " + String(shows()); ws.sendTXT(id, s); }
   else if (type == WStype_DISCONNECTED) midi::allOff();
   else if (type == WStype_BIN && n == 3) {           // see page.h
     if (p[0] == akai::KEY) akai::key(p[1], p[2]); else if (p[0] == akai::WHEEL) akai::wheel((int8_t)p[1]); else midi::send(p[0], p[1], p[2]);
@@ -224,7 +224,7 @@ void setup() {
   apUp = WiFi.softAP(WIFI_NAME, strlen(WIFI_PASS) ? WIFI_PASS : nullptr);
   WiFi.setSleep(false);
   Serial.printf("wifi \"%s\": %s, http://%s\n", WIFI_NAME, apUp ? "up" : "FAILED", WiFi.softAPIP().toString().c_str());
-  http.on("/", [] { String p = FPSTR(PAGE); p.replace("__CH__", String(MIDI_CHANNEL - 1)); http.send(200, "text/html", p); });
+  http.on("/", [] { String p = FPSTR(PAGE); p.replace("__CH__", String(MIDI_CHANNEL - 1)); p.replace("__VER__", fwupdate::VERSION); http.sendHeader("Cache-Control", "no-store"); http.send(200, "text/html", p); });
   fwupdate::begin(http);
   wires::begin(http);
   scsi::page(http); store::page(http);
