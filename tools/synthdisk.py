@@ -116,6 +116,7 @@ def wide(note):
 
 
 def programs():
+    # programs with the same number play together on the S2000: 31-34 are free next to the ROSETTA floppy's 1-9
     at = lambda key, note, zones, env: Keygroup(lo=key, hi=key, tune=(note - key) * 100, zones=zones, env=dict(env))
     ch = []
     for i, c in enumerate(CHORDS):
@@ -123,8 +124,8 @@ def programs():
     ch += [at(44 + i, n, [Zone("WILD")], WILD_ENV) for i, n in enumerate(GROWLS)]
     ch += [at(48 + i, n, [Zone("GLASS", loud=12)], BELL_ENV) for i, n in enumerate(BELLS)] + [at(52 + i, n, [Zone("GLASS", loud=12)], BELL_ENV) for i, n in enumerate(BANK_B)]
     key = lambda lo, hi, z, e: Keygroup(lo=lo, hi=hi, zones=z, env=dict(e))
-    return [Program("SKY CHORDS", ch, 0, loudness=70), Program("SKY PAD", [key(24, 57, wide(50), PAD_ENV), key(58, 127, wide(64), PAD_ENV)], 1, loudness=75),
-            Program("WILD GROWL", [key(24, 127, [Zone("WILD")], WILD_ENV)], 2), Program("GLASS BELL", [key(24, 127, [Zone("GLASS")], BELL_ENV)], 3)]
+    return [Program("SKY CHORDS", ch, 30, loudness=70), Program("SKY PAD", [key(24, 57, wide(50), PAD_ENV), key(58, 127, wide(64), PAD_ENV)], 31, loudness=75),
+            Program("WILD GROWL", [key(24, 127, [Zone("WILD")], WILD_ENV)], 32), Program("GLASS BELL", [key(24, 127, [Zone("GLASS")], BELL_ENV)], 33)]
 
 
 def files():

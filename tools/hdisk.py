@@ -53,7 +53,7 @@ def drums():
             ("ZAP", out(sweep(.35, 4200, 60, .05, .14)))]
 
 
-def kit(name, sounds, first=36):
+def kit(name, sounds, first=36, number=20):            # number: programs with the same one play together; the ROSETTA floppy has 1-9
     """files of one program: sound i on pad i (key first+i), always at its own pitch"""
     kgs = []
     files = []
@@ -61,7 +61,7 @@ def kit(name, sounds, first=36):
         key = first + i
         files.append((nm, T_SAMP3, sample_bytes(Sample(nm, pcm, root=key, loop_mode=LM_TO_END), T_SAMP3)))
         kgs.append(Keygroup(lo=key, hi=key, zones=[Zone(sample=nm)]))
-    return [(name, T_PROG1, program_bytes(Program(name, kgs), T_PROG1))] + files
+    return [(name, T_PROG1, program_bytes(Program(name, kgs, number), T_PROG1))] + files
 
 
 def floppy_files(img):

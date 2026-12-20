@@ -80,7 +80,7 @@ $('f').onchange=async()=>{const fs=[...$('f').files];$('f').value='';let bad=[];
  if(!$('name').value&&S[0])$('name').value=S.length>1?'WIFI KIT':S[0].name;say(bad.length?'Could not read: '+bad.join(', '):'',bad.length?'bad':'');show()};
 async function run(f){if(busy)return;busy=true;show();try{await f()}catch(e){say(e.message||'That did not work.','bad')}busy=false;show()}
 $('go').onclick=()=>run(async()=>{await drive();const nm=clean($('name').value||'WIFI KIT'),old=volumes(H);let n=nm,k=2;while(old.some(v=>v.name==n))n=nm.slice(0,10).trim()+' '+k++;
- let slot=0;while(old.some(v=>v.slot==slot))slot++;const h=H.slice(),files=makeFiles(n,S,kit,slot),r=addVolume(h,n,files),tot=r.pieces.reduce((s,p)=>s+p.data.length,0);let done=0;
+ let slot=0;while(old.some(v=>v.slot==slot))slot++;const h=H.slice(),files=makeFiles(n,S,kit,40+slot*8%80),r=addVolume(h,n,files),tot=r.pieces.reduce((s,p)=>s+p.data.length,0);let done=0;
  for(const p of r.pieces){await put(p.at,p.data,q=>say(`Sending ${Math.round(100*(done+q*p.data.length)/tot)} %`));done+=p.data.length}
  await put(0,h);H=h;await drive();await load(volumes(H).find(v=>v.slot==r.slot))});
 // ---- the S2000 loads it: we press its buttons and read its screen, like a hand would
