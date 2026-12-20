@@ -103,7 +103,7 @@ LOAD  HALL EDIT </div><figcaption>HOME screen</figcaption></figure>
 <div class="card"><b>MPC-style workflow</b><span>A HOME hub (LOAD / effect / EDIT), a back-one-level key, an EDIT PROGRAM menu, a sampling screen where REC starts and stops the take (mono for now), LOAD and SAVE in one press when no flash ROM is fitted, and PLAY auditions the current sample when no program is loaded.</span></div>
 <div class="card"><b>Room to grow</b><span>64 KB of extra code space loaded from the boot floppy, hot reload over MIDI and a SysEx lab that pokes the sound chip live.</span></div>
 </div>
-<p>Every feature in this list is confirmed on a real S2000. The build in the repo now is 0.37C, and it runs on a real S2000; 0.36 is what runs in the video. The moving effects (CHORUS, FLANGER, JUNO, TAPE) are still listed under In progress. It's custom firmware that loads from the boot floppy, like the stock OS 2.0: nothing touches ROM or flash, so booting your stock disk gives you a stock S2000 again.</p>
+<p>Every feature in this list is confirmed on a real S2000. The build in the repo now is 0.46C, which has only run in the emulator so far; 0.44C is the newest one that runs on a real S2000, and 0.36 is what runs in the video. The last bit of crackle is listed under In progress. It's custom firmware that loads from the boot floppy, like the stock OS 2.0: nothing touches ROM or flash, so booting your stock disk gives you a stock S2000 again.</p>
 
 <h2>Listen</h2>
 <p class="warn"><b>Audio warning: turn your volume down first.</b> The test sounds are harsh: noise bursts and a 1 kHz beep.</p>
@@ -120,7 +120,7 @@ LOAD  HALL EDIT </div><figcaption>HOME screen</figcaption></figure>
 
 <h2>In progress</h2>
 <div class="grid">
-<div class="card"><b>The last bit of crackle</b><span>CHORUS, FLANGER, JUNO and TAPE used to crackle on held chords. 0.37C fixes it: the delay taps now move in small steps, in time with the sound chip's own clock. By ear on a real S2000 only a very mild crackle is left, on loud sounds. The static effects (ROOM, HALL, PLATE, ECHO, PINGPONG, DUB, RESO) are clean.</span></div>
+<div class="card"><b>The last bit of crackle</b><span>CHORUS, FLANGER, JUNO and TAPE used to crackle on held chords. That is fixed, and by ear on a real S2000 (0.44C) most effects are clean even while you turn the knobs. A slight click is left in TAPE, and in CHORUS at long times. The next build, 0.46C, goes after those and makes switching effects softer; it runs in the emulator and is not on a real S2000 yet.</span></div>
 <div class="card"><b>SYNTH page</b><span>Synth editing on the MULTI key: a mode menu, then 4 pages of knobs (wave, filter, envelopes, drift, detune, LFO) on any program. Runs in the emulator; hardware test, FAKE FM and WAVETABLE modes next.</span></div>
 <div class="card"><b>8 individual outs</b><span>An open clone of the IB-208P output board: PCM69 DACs, through-hole parts, the 34-pin header the S2000 already has.</span></div>
 <div class="card"><b>MIDI CC for the effects</b><span>In 0.29: CC 102-107 for effect type, wet, time, feedback, rate and input send (a fan request). Emulator-tested, hardware test next. 0.29 also stops TIME / FB / RATE edits from crackling.</span></div>
