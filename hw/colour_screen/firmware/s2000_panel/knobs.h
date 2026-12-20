@@ -37,13 +37,13 @@ function change(ch,item,was,now,f,v,kg){const out=[],set=(op,k,o,old,at,x)=>{if(
  if(f[6]=='fe'&&d)set(0x28,0,now.h,was.h,0x56,10);                                                // the filter listens to envelope 2
  for(const i of on){const o=now.k[i];set(0x2A,i,o,was.k[i],f[3],byte(lim(sgn(was.k[i][f[3]],f)+d,f)));if(f[6]=='fe'&&d&&!o[0x9C]&&!o[0x9E]){set(0x2A,i,o,0,0x9C,99);set(0x2A,i,o,0,0x9E,99)}}
  return out}
-function undo(ch,item,was,now){const out=[];for(const a in was.h)if(now.h[a]!==was.h[a])out.push(put(ch,0x28,item,0,+a,[was.h[a]]));
- was.k.forEach((o,i)=>{for(const a in o)if(now.k[i][a]!==o[a])out.push(put(ch,0x2A,item,i,+a,[o[a]]))});return out}
+// o becomes like from, for the bytes of one piece: a message if anything differs
+const same=(ch,op,item,k,o,from,[at,n])=>{const b=Array.from({length:n},(_,i)=>from[at+i]);if(b.every((x,i)=>x===o[at+i]))return[];b.forEach((x,i)=>o[at+i]=x);return[put(ch,op,item,k,at,b)]};
+const undo=(ch,item,was,now)=>{now=JSON.parse(JSON.stringify(now));return[...HR.flatMap(r=>same(ch,0x28,item,0,now.h,was.h,r)),...was.k.flatMap((k,i)=>KR.flatMap(r=>same(ch,0x2A,item,i,now.k[i],k,r)))]};
 // a sound to keep: everything that was read except the tuning and the number of keygroups, those belong to the samples
 const KEEP=HR.filter(([o])=>o!=42&&o!=66),grab=s=>({h:Object.fromEntries(KEEP.flatMap(([o,n])=>Array.from({length:n},(_,i)=>[o+i,s.h[o+i]]))),k:s.k.map(k=>({...k}))});
 // ... onto another program: keygroup by keygroup; if that one has more, the last one goes on
-function recall(ch,item,now,p){const out=[],go=(op,k,o,from,[at,n])=>{const b=Array.from({length:n},(_,i)=>from[at+i]);if(b.every((x,i)=>x===o[at+i]))return;b.forEach((x,i)=>o[at+i]=x);out.push(put(ch,op,item,k,at,b))};
- for(const r of KEEP)go(0x28,0,now.h,p.h,r);now.k.forEach((o,i)=>{for(const r of KR)go(0x2A,i,o,p.k[Math.min(i,p.k.length-1)],r)});return out}
+const recall=(ch,item,now,p)=>[...KEEP.flatMap(r=>same(ch,0x28,item,0,now.h,p.h,r)),...now.k.flatMap((o,i)=>KR.flatMap(r=>same(ch,0x2A,item,i,o,p.k[Math.min(i,p.k.length-1)],r)))];
 const fits=p=>!!p&&!!p.h&&Array.isArray(p.k)&&p.k.length>0&&KEEP.every(([o,n])=>Array.from({length:n},(_,i)=>p.h[o+i]).every(Number.isInteger))&&p.k.every(k=>KR.every(([o,n])=>Array.from({length:n},(_,i)=>k[o+i]).every(Number.isInteger)));
 // ---- END OF AKAI
 const $=i=>document.getElementById(i),say=(t,bad)=>{$('s').textContent=t;$('s').className=bad?'bad':''};let ch=0,was,now,item=0,busy=0,want={},gen=0;
