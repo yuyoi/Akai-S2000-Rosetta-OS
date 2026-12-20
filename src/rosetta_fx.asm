@@ -922,8 +922,8 @@ lfo_run:
 .done:  ret
 
 ; Wait for the chip's next sample (the delay line's write position, reg A fn 0, moves once per sample: 22.7 us), then
-; cl - 1 short steps more, so both gains of a pair land at the same spot inside one sample. Idea under test: the chip
-; sometimes reads a gain while it changes and uses half old, half new bits for one sample = the click. Interrupts are
+; cl - 1 short steps more, so both gains of a pair land at the same spot inside one sample. Otherwise a sample falls
+; between the two writes in ~15 % of the passes, with one new and one old gain = a click (docs/crackle_hunt.md). Interrupts are
 ; off; at most 40 looks (the emulator's position stands still).
 fx_phase:
         mov ch, 40

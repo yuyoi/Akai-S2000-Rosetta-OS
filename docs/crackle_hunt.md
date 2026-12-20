@@ -44,3 +44,13 @@ disagrees. Nothing tested alone reproduces it at SysEx rate.
 - **Never poke lo/hi addresses from an old build**: the lab scripts read them from build/lo_syms.inc and
   rosetta_hi.map at run time (tools/lab/labsym.py). A stale `nmods` poke hung the S2000 once (2026-10-15).
 - Test notes go out over the OCTA MIDI at normal level; warn the user first.
+
+## 2026-12-20: two causes, in a simulation that gives the measured numbers (tools/lab/clicksim.py)
+Dry / ECHO kurtosis 17-18 (hw 6-20), moving taps at 0.36 timing 150-890 (hw 200-1700).
+1. **A sample falls between the two gain writes of a pair.** They are ~3.4 us apart, a sample is 22.7 us: ~15 % of the passes, ~38 a second at
+   256 passes/s (hw: ~30/s). That sample has the new gain of one tap and the old gain of the other. One tap alone can't show it, which is why every
+   single-tap test was clean. Fix: wait for the chip's sample clock, then write both (0.37, fx_phase / synclive.py): 150 -> 18 at +-4 samples.
+2. **The steps are too coarse at real depths.** CHORUS / JUNO move ~1 sample per 3.9 ms pass, so the pair jumps while its gain isn't 0. With fix 1:
+   887 -> 425; 2x finer steps 289; 8x finer (every 0.511 ms OS tick) 33. Needs the taps moved from the timer tick (save and restore the select
+   port 80h, it reads back) or several small steps. Watch the CPU: rough guess a third of it for a 4-pair effect at 8x.
+Port 8Ch ("atomic update" in MAME) only writes zeros in Akai's own code and in MAME: no use for gains.
