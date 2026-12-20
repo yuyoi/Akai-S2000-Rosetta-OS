@@ -1,7 +1,7 @@
 """The SysEx lab over Wi-Fi: PC -> panel (/akai) -> the stock OS's MIDI over SCSI (09h on / off, 0Ch in, 0Dh count, 0Eh out).
 No MIDI cable. While it is on, the MIDI IN plug is dead, so use it as `with Wifi(ip) as lab:`; it always switches it off.
 
-  py -3 -I tools/wifilab.py 192.168.1.195 ping | peek SEG:OFF N
+  py -3 -I tools/wifilab.py PANEL_ADDRESS ping | peek SEG:OFF N
 """
 import sys
 import time

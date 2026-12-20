@@ -16,6 +16,7 @@ Plus reverb, echo and reverse delay with no EB16 effects board. Free and open so
 |---|---|
 | 🎨 **Colour screen** | A 2.79" colour LCD in place of the old 16x2, with 8 themes, real menu lists, and a view with a wave that moves with the notes you play |
 | 🥁 **MPC pads on your phone** | 16 pads, 4 banks, HOLD, FULL LEVEL and 16 LEVELS, an XY pad for the effects, the wheel and every key. It's a web page: no app to install |
+| 🎚️ **Knobs on your phone** | Filter, envelopes, vibrato and output of any program, plus all 22 effect settings, as sliders. Save your sounds on the phone and put them on other programs (🧪 new in 0.37C) |
 | 📡 **Samples over Wi-Fi** | Pick WAV / MP3 / M4A files on the phone, and they become a kit or a keyboard sound that the S2000 loads by itself |
 | 💾 **A SCSI drive that isn't there** | The panel is a 4 MB SCSI disk that keeps your sounds without power. About 370 KB/s on a real S2000 |
 | 💿 **Whole Akai sample CDs over Wi-Fi** | The ISO stays on your computer, and the panel shows it to the S2000 as a disk (🧪 tested from the PC only so far) |
@@ -38,6 +39,8 @@ The hardware is **an ESP32-S3, the screen, an antenna and wires**. You solder it
 ### The phone
 
 <p align="center"><img src="docs/img/akai-s2000-phone-mpc-pads.png" width="820" alt="Akai S2000 phone remote: MPC-style pads, the menu keys with the wheel, and the XY effects pad"></p>
+
+<p align="center"><img src="docs/img/akai-s2000-phone-effect-knobs.png" width="300" alt="Akai S2000 effect knobs on the phone: chorus, wet, time, feedback, speed and reverse delay as sliders"></p>
 
 <sub>The screen and phone pictures are made from the panel's own code. The video is the real thing.</sub>
 
@@ -80,7 +83,7 @@ there's space to build much more. Nothing touches ROM or flash: boot your stock 
 
 | Feature | Status |
 |---|---|
-| **Rosetta FX**: ROOM, HALL, PLATE, ECHO, PINGPONG, CHORUS, FLANGER on the voice chip's own delay engine | ✅ on hardware (0.10); CHORUS / FLANGER crackle on held chords: see [Walls](#walls-we-hit) |
+| **Rosetta FX**: ROOM, HALL, PLATE, ECHO, PINGPONG, CHORUS, FLANGER on the voice chip's own delay engine | ✅ on hardware (0.10); CHORUS / FLANGER crackled on held chords, fix in 0.37C: see [Walls](#walls-we-hit) |
 | **SP-404 style FX** (0.27): **JUNO** (the Juno-60 chorus: one swept line, R = inverted wet), **TAPE** (echo with wow, each repeat darker), **DUB** (long dark echo, -5 dB at 10 kHz per repeat), **RESO** (comb resonator, C3 at T100, TIME = pitch, FB = ring) | DUB / RESO ✅ on hardware; JUNO / TAPE (and CHORUS / FLANGER) **crackle on held chords**: see [Walls](#walls-we-hit) (0.27) |
 | **Reverse delay** on played notes: REVERSE and REV HALL (the hall's tail flipped) | ✅ on hardware (0.22) |
 | **EFFECTS page**: `>HALL >WET 50` / `>T100 >F100 >R100` (type, wet, time/size, feedback, LFO rate) | ✅ on hardware |
@@ -339,7 +342,7 @@ Notes for anyone hacking an S2000 / S3000-family sampler (L7A1045 voice chip, V5
 - **Loops need the wave on both sides.** The interpolator reads 6-9 samples past a loop end and a few before the
   loop start after the jump. A single-cycle loop with other data around it in sample RAM clicks every loop
   (our rompler "crackled"). Store some of the wave before and after the loop.
-- **Moving delay taps crackle (OPEN).** Chorus-type FX crossfade two taps between neighbouring delays. Same-value
+- **Moving delay taps crackle (fix in 0.37C, hardware test under way).** Chorus-type FX crossfade two taps between neighbouring delays. Same-value
   writes, small gain steps and 1-2 sample moves are clean one by one, yet the running LFO clicks on held chords.
   Writing a pair's lengths first and both gains back to back halved it. Hunt plan: [docs/crackle_hunt.md](docs/crackle_hunt.md).
 - **The CPU is slow for audio.** A per-sample loop over 44.1 kHz eats ~80 % of the V53. Live reverse moves
@@ -368,6 +371,10 @@ It boots, and the FX, menus, sampling and synth layer work on a real S2000. Expe
 - 0.34 fix: **WET above 50 made the effect quieter** (the chip's send level is a signed byte: WET 99 was almost silent). WET now rises all the way: 99 = the stock S2000 send, 50 = 6 dB less. The FX page starts at WET 99 (sounds as before at boot). Same fix for the REV feedback (FB past 50 faded and flipped).
 
 - 0.36C : after a **TIMESTRETCH / RESAMPLE** the new sample is the selected one when you leave those pages (stock goes back to the old one, so the result looked lost). The **SYNTH** page got a 5th page: **CHN**, the program's MIDI channel (OMN, 1-16). Both reported by Looney Tuney. Emulator only so far.
+- 0.37C: **the crackle of the moving effects** (CHORUS, FLANGER, JUNO, TAPE and the combos): the taps now move every tick, in step with the chip's sample clock. JUNO and one more effect worked in the first try on a real S2000; the rest is being tested ([how we found it](docs/crackle_hunt.md)). Also: **TIME / FEEDBACK** changes glide instead of jumping, and the old effect **fades out** when you pick another.
+- 0.37C: **notes no longer stutter when you scroll through programs**. The stock OS counts to 65536 and does nothing else at every program change, while your notes wait. Now only when there is something to wait for. Emulator-tested.
+- 0.37C: **a keyboard on MIDI IN keeps working while SysEx goes over SCSI** (the stock OS goes deaf), so you can play while you move the phone's knobs. Emulator-tested.
+- 0.37C: after a quick power off / on, the S2000 could keep running the last build's extra code from RAM. It now always reads its own from the floppy.
 
 ### The colour screen + phone panel: 🧪 partially tested
 
@@ -378,7 +385,8 @@ One prototype exists. Firmware: `hw/colour_screen/firmware/s2000_panel`, wiring:
 | Part | State |
 |---|---|
 | Rosetta **0.36** boots and runs on a real S2000 | ✅ on hardware, but only **2 clean cold boots** counted so far since the fix for a boot crash; it still carries the debug code for that |
-| **0.36C** (what this repo builds now) | emulator only |
+| **0.37C** (what this repo builds now) | ✅ boots and runs on a real S2000 (1 unit, first boot 2026-12-20). What is new in it: see the 0.37C lines above |
+| **Knobs on the phone** (`/knobs`): program sliders over Akai's own SysEx, effect sliders, saved sounds | 🧪 every slider tested against the emulated S2000. On a real S2000 so far: reading the sounds and effect settings over Wi-Fi |
 | Panel: live text, pads, buttons, wheel, menus, 8 colour themes, updates over Wi-Fi | ✅ on hardware (1 unit) |
 | Starting with the old LCD unplugged | ✅ on hardware; needs a patched boot chip (`tools/bootrom.py`, from a dump of **your own** chip). Otherwise leave the LCD plugged in |
 | Panel as a SCSI hard disk: 4 MB, kept without power | ✅ on hardware (1 unit): loads, and saves from the S2000 that read back bit for bit |
@@ -392,8 +400,8 @@ One prototype exists. Firmware: `hw/colour_screen/firmware/s2000_panel`, wiring:
 - It means soldering inside the sampler. P11 hole 26 carries about 5 V and must never touch an ESP pin.
 - Want proven, with no soldering? Use 0.28, from the [Legacy repo](https://github.com/yuyoi/Akai-S2000-Rosetta-OS-Legacy).
 
-**Known issue:** the moving FX (CHORUS, FLANGER, JUNO, TAPE) crackle on held chords ([Walls](#walls-we-hit)).
-The static ones (ROOM, HALL, PLATE, ECHO, PINGPONG, DUB, RESO) are clean.
+**The moving FX** (CHORUS, FLANGER, JUNO, TAPE) crackled on held chords up to 0.36C ([Walls](#walls-we-hit)). 0.37C has the fix;
+JUNO and one more work on hardware so far, not every effect is checked yet. The static ones (ROOM, HALL, PLATE, ECHO, PINGPONG, DUB, RESO) are clean.
 
 **Planned:**
 - SYNTH page modes: FAKE FM and WAVETABLE (move a voice's loop through a table); unison.

@@ -78,6 +78,7 @@ a{color:var(--accent)}
 <div class="grid">
 <div class="card"><b>Colour screen</b><span>A 2.79" colour LCD in place of the old 16x2: 8 themes, the menus as real lists, and a view with a wave that moves with the notes you play. Miss the old look? One button brings back 16 x 2.</span></div>
 <div class="card"><b>MPC pads on your phone</b><span>16 pads in 4 banks, HOLD, FULL LEVEL and 16 LEVELS, an XY pad for the effects, the wheel and every key of the sampler. It's a web page from the panel itself: no app and no internet.</span></div>
+<div class="card"><b>Knobs on your phone</b><span>Filter, envelopes, vibrato and output of any program as sliders, plus every effect setting. Save a sound on the phone and put it on another program. New in 0.37C: every slider is tested against an emulated S2000, the test on the real one has just started.</span></div>
 <div class="card"><b>Samples over Wi-Fi</b><span>Pick WAV, MP3 or M4A files on the phone. They become a drum kit or a keyboard sound, and the S2000 loads them by itself. 621 KB took 12 seconds, before we made the SCSI faster.</span></div>
 <div class="card"><b>A SCSI drive that isn't there</b><span>The panel is a 4 MB SCSI disk for the S2000 and keeps your sounds without power. About 370 KB a second on a real S2000.</span></div>
 <div class="card"><b>Whole Akai sample CDs over Wi-Fi</b><span>The ISO stays on your computer, and the panel shows it to the S2000 as a read-only disk. Tested from the PC only: no S2000 has loaded from it yet.</span></div>
@@ -102,7 +103,7 @@ LOAD  HALL EDIT </div><figcaption>HOME screen</figcaption></figure>
 <div class="card"><b>MPC-style workflow</b><span>A HOME hub (LOAD / effect / EDIT), a back-one-level key, an EDIT PROGRAM menu, a sampling screen where REC starts and stops the take (mono for now), LOAD and SAVE in one press when no flash ROM is fitted, and PLAY auditions the current sample when no program is loaded.</span></div>
 <div class="card"><b>Room to grow</b><span>64 KB of extra code space loaded from the boot floppy, hot reload over MIDI and a SysEx lab that pokes the sound chip live.</span></div>
 </div>
-<p>Every feature in this list is confirmed on a real S2000. The build in the repo now (0.36C) has only run in the emulator; 0.36 is what runs in the video. <b>Known issue:</b> the moving effects (CHORUS, FLANGER, JUNO, TAPE) crackle on held chords, so they're listed under In progress. It's custom firmware that loads from the boot floppy, like the stock OS 2.0: nothing touches ROM or flash, so booting your stock disk gives you a stock S2000 again.</p>
+<p>Every feature in this list is confirmed on a real S2000. The build in the repo now is 0.37C, and it runs on a real S2000; 0.36 is what runs in the video. The moving effects (CHORUS, FLANGER, JUNO, TAPE) are still listed under In progress. It's custom firmware that loads from the boot floppy, like the stock OS 2.0: nothing touches ROM or flash, so booting your stock disk gives you a stock S2000 again.</p>
 
 <h2>Listen</h2>
 <p class="warn"><b>Audio warning: turn your volume down first.</b> The test sounds are harsh: noise bursts and a 1 kHz beep.</p>
@@ -119,7 +120,7 @@ LOAD  HALL EDIT </div><figcaption>HOME screen</figcaption></figure>
 
 <h2>In progress</h2>
 <div class="grid">
-<div class="card"><b>Crackle-free moving effects</b><span>CHORUS, FLANGER, JUNO and TAPE run on hardware but crackle on held chords (moving delay taps). The cause is still being hunted; the static effects (ROOM, HALL, PLATE, ECHO, PINGPONG, DUB, RESO) are clean.</span></div>
+<div class="card"><b>Crackle-free moving effects</b><span>CHORUS, FLANGER, JUNO and TAPE used to crackle on held chords. 0.37C has the fix: the delay taps now move in small steps, in time with the sound chip's own clock. JUNO and one more effect work on a real S2000 so far, and the rest are being checked. The static effects (ROOM, HALL, PLATE, ECHO, PINGPONG, DUB, RESO) are clean.</span></div>
 <div class="card"><b>SYNTH page</b><span>Synth editing on the MULTI key: a mode menu, then 4 pages of knobs (wave, filter, envelopes, drift, detune, LFO) on any program. Runs in the emulator; hardware test, FAKE FM and WAVETABLE modes next.</span></div>
 <div class="card"><b>8 individual outs</b><span>An open clone of the IB-208P output board: PCM69 DACs, through-hole parts, the 34-pin header the S2000 already has.</span></div>
 <div class="card"><b>MIDI CC for the effects</b><span>In 0.29: CC 102-107 for effect type, wet, time, feedback, rate and input send (a fan request). Emulator-tested, hardware test next. 0.29 also stops TIME / FB / RATE edits from crackling.</span></div>
