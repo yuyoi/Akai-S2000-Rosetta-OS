@@ -135,3 +135,6 @@ CPU cost on hardware: not measured. A/B on a running 0.36C over Wi-Fi: tools/lab
 - **0.45C**: TIME also scaled the wobble's depth, so above 100 each tick's step got bigger. CHORUS and TAPE (and their combos) keep the depth of TIME 100 from there up; JUNO, FLANGER and
   RESO+JUNO unchanged. Model, loudest while TIME turns: CHORUS at 149 -39 -> -43, at 183 -38 -> -43; TAPE 0.4-3.4 dB. Not on hardware yet.
 - Next if it is still heard: moving the taps twice as often, 6 dB more in the model, sound unchanged, but the taps then take about twice the time from the main loop.
+- **0.46C, swapping effects**: the taps faded in steps of 1/32 a tick, a reverb's (small, 27 of them) were gone in about 3 steps each, six at a time. Now 1/128, a reverb 1/256 and all at
+  once; the new effect is there after 60-130 ms (23-55 before). Model (tools/lab/swapmodel.py; it gave -28 for ROOM where the S2000 measured -30), loudest: ROOM > OFF -28 -> -41, ROOM > PLATE
+  -28 -> -41, PLATE > ECHO -33 -> -46, ECHO > JUNO -36 -> -47, TAPE > HALL -31 -> -41, RESO > CHORUS -38 -> -48. Busiest tick in the hi code 2119 -> 2091 instructions. Not on hardware yet.

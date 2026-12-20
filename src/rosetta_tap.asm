@@ -31,13 +31,10 @@ tap_run:
         push ds
         mov ax, MENU_SEG
         mov ds, ax
-        mov al, cl                  ; how far things may go this time: gains 1/32 a tick, delays 1 sample
+        mov al, cl                  ; how far things may go this time: gains 1/128 a tick (0.46; 1/32 before, and a swap of effects clicked), delays 1 sample
         xor ah, ah
         mov [cs:tap_n], ax
-        cmp al, 31
-        jbe .s
-        mov al, 31
-.s:     shl ax, 10
+        shl ax, 8
         mov [cs:tap_step], ax
         cmp byte [LO_fxbusy], 0
         je .ns
@@ -201,14 +198,7 @@ slew:   sub bx, ax
 
 ; one moving pair (ds:si): a near target = its center and depth glide there, 1/8 - 7/8 sample a tick (tape does that too); a far one =
 ; it fades out, jumps and fades in. Keeps cx.
-; TAPE is the only one this long (2048 samples and up), and with RESO behind it its steps get 10 x louder: it speeds up later and fades 4 x slower (0.43)
-gstep:  mov dx, [cs:tap_step]
-        cmp byte [si + M_TCENTER + 1], 8
-        jb .r
-        cmp word [si + M_TGAIN], 0  ; another effect was picked: out, quickly
-        je .r
-        shr dx, 2
-.r:     ret
+; TAPE is the only one this long (2048 samples and up), and with RESO behind it its steps get 10 x louder: it speeds up later (0.43)
 slot_slew:
         mov ax, [si + M_GAIN]
         mov bx, [si + M_TCENTER]
@@ -225,7 +215,7 @@ slot_slew:
         mov bx, [si + M_TDEPTH]
         cmp bx, [si + M_DEPTH]
         je .r
-.go:    call gstep
+.go:    mov dx, [cs:tap_step]
         mov bx, [si + M_TGAIN]
         call slew
         mov [si + M_GAIN], ax
@@ -265,7 +255,7 @@ slot_slew:
 .r:     ret
 .far:   or ax, ax                   ; silent since the last turn (the chip knows): now it may jump
         jz .jump
-        call gstep
+        mov dx, [cs:tap_step]
         xor bx, bx
         call slew
         mov [si + M_GAIN], ax
@@ -363,7 +353,6 @@ S_TGAIN   equ 4
 S_DLY     equ 6
 S_TDLY    equ 8
 STAP      equ 10
-ST_MOVERS equ 6                   ; a reverb's fade in / out: this many at once
 ; An effect with at most ST_XF still taps (all but the reverbs) has a partner for each. 0.41: a new TIME is a glide, the pair works like a moving one
 ; meanwhile. More than 2048 samples away = a crossfade, 65 ms (that was every step in 0.40, and each one was heard: "you're hearing the T steps").
 ST_XF     equ 6
@@ -517,7 +506,6 @@ st_sel: mov al, [cs:si + S_FN]
 
 ; every tick while LO_fxbusy (ds = MENU_SEG): clobbers all but ds
 st_run: mov si, ST_LIST
-        mov cx, ST_MOVERS
         xor di, di                  ; somebody isn't there yet
 .l:     cmp si, [cs:st_end]
         jae .end
@@ -562,9 +550,8 @@ st_run: mov si, ST_LIST
         cmp ax, bx
         je .nx
         inc di
-        jcxz .nx
-        dec cx
-        mov dx, [cs:tap_step]
+        mov dx, [cs:tap_step]       ; a reverb's taps are small and many: 1/256, all of them at once (0.46; six at a time before)
+        shr dx, 1
         call slew
         mov [cs:si + S_GAIN], ax
         call st_vol
@@ -656,7 +643,7 @@ st_cross:
         or dx, dx
         jz .s
         cmp word [cs:si + S_TGAIN], 0
-        je .s                       ; another effect was picked: out, quickly
+        je .s                       ; another effect was picked
         mov dx, [cs:bp + X_STEP]
 .s:     mov ax, [cs:si + S_GAIN]
         mov bx, [cs:si + S_TGAIN]
