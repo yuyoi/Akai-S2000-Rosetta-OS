@@ -900,7 +900,11 @@ lfo_run:
         call wlen
         pushf
         cli
-        mov al, dl
+        mov cl, [cs:fxsync]         ; (cx and bx are free here)
+        or cl, cl
+        jz .wr
+        call fx_phase
+.wr:    mov al, dl
         mov ah, 0x0A
         out 0x80, ax
         mov ax, di
@@ -917,7 +921,33 @@ lfo_run:
         jmp .sl
 .done:  ret
 
+; Wait for the chip's next sample (the delay line's write position, reg A fn 0, moves once per sample: 22.7 us), then
+; cl - 1 short steps more, so both gains of a pair land at the same spot inside one sample. Idea under test: the chip
+; sometimes reads a gain while it changes and uses half old, half new bits for one sample = the click. Interrupts are
+; off; at most 40 looks (the emulator's position stands still).
+fx_phase:
+        mov ch, 40
+        call .pos
+        mov bh, ah
+.e:     call .pos
+        xor ah, bh
+        and ah, 0xF0                ; the position's low 4 bits
+        jnz .g
+        dec ch
+        jnz .e
+.g:     dec cl
+        jnz .g2
+        ret
+.g2:    dec cl
+        jnz .g2
+        ret
+.pos:   mov ax, 0x0A00
+        out 0x80, ax
+        in ax, 0x82
+        ret
+
 ; ---------------------------------------------------------------------------------------------
+fxsync:   db 0                ; 0 = write the moving taps at once (0.36); 1-127 = in step with the chip (fx_phase)
 fcur:     db 0                ; selected field
 kdirty:   db 0                ; a note-on since the KEY field was drawn (send84)
 onfx:     db 0                ; FX page is showing (cleared by page0_hook on any mode entry)

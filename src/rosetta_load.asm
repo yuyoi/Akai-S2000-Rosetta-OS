@@ -15,7 +15,7 @@
 ; exactly like the stock LOAD OS (0FE4:9A80): 0FE4:850B al = 5 finds the first OS file (type 0x63) in the
 ; current volume, al = 6 reads the next [0x80AC] bytes to [0x80AA]:[0x80A8], al = 7 closes. Errors come back
 ; as CF (the HD code keeps its own error stack, 0FE4:A71C). Chunks 1-4 (the OS) land in 4000:0000 as
-; scratch, chunk 5 is the hi code. A boot ROM that already loaded the whole file is caught first (RAM check).
+; scratch, chunk 5 is the hi code.
         cpu 186
         bits 16
         org 0
@@ -54,9 +54,8 @@ load:   mov byte [cs:state], 3
         push ds
         xor ax, ax
         mov ds, ax            ; the OS data segment, for the hard-disk path
-        call chk              ; the whole OS file already in RAM (boot ROM / HD boot)?
-        je .ok
-        mov si, msg_load
+        mov si, msg_load      ; always read it: after a quick power off / on the RAM still holds the last build's hi
+                              ; code (or most of it), and the header looks right (hw 12-20: 0.36C ran 0.36's hi code)
         call popup
         mov ax, HI_BLOCK
         mov si, HI_NBLK       ; blocks left

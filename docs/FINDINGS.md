@@ -357,3 +357,14 @@ with an ESP32-S3 as initiator (ID 7, no ATN, no messages out); a call takes 1.5-
 - `20 13 ..` = two MIDI messages into a mailbox, played from the main-loop tick when MIDI IN is between two messages: keyboard and pads work together.
 - Rosetta's SysEx replies use 0FE4:0C3B, so PING / PEEK answer over SCSI too.
 - tools/panel_emu.py tests all of it, with and without an LCD.
+
+## SysEx over Wi-Fi, and the hi code that survived a power off (2026-12-20)
+
+- The stock MIDI-over-SCSI commands (09h / 0Ch / 0Dh / 0Eh) carry Rosetta's lab SysEx both ways through the panel's `/akai` page: PING in 77 ms on
+  hw, no MIDI cable (`tools/wifilab.py`). Keep 0Ch pieces under the 256-byte ring. While it is on, the MIDI IN plug is dead.
+- **The loader kept the last build's hi code after a quick power off / on**: CPU RAM holds its data for a while, and the check only looked at the
+  header ('RSHI' + version). 0.36C was found running 0.36's hi code on hw (14165 of 14336 bytes the same, the rest variables). 0.37 always reads
+  the floppy (`tools/warmboot.py` shows both in the emulator). Not proven: half-faded RAM passing the same check as a cause of odd boot crashes.
+- **Moving taps, idea under test**: the chip sometimes uses half old, half new bits of a gain that is written while it reads it (fits every row of
+  docs/crackle_hunt.md). 0.37 can write both gains of a pair a fixed time after the chip's sample clock (reg A fn 0 moves once per sample); CC 31 sets the
+  time, 0 = the old way. `tools/lab/synclive.py` patches the same into a running 0.36C over Wi-Fi. Emulator-tested only.

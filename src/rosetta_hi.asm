@@ -274,6 +274,10 @@ hi_tick:
 .go:    call rv_fbsync
         call sy_fixrs         ; ROSETTA ROM programs: the filter env as the S2000 wants it
         call fx_ccrun         ; MIDI CC 102-107 -> the FX page
+        mov ax, MENU_SEG
+        mov es, ax
+        mov al, [cs:par + 11]     ; lab: CC 31 = where in the sample the moving taps are written (fx_phase)
+        mov [es:LO_fxsync], al
         call ns_run           ; after a stretch / resample: the new sample is the selected one
         inc word [cs:npass]       ; lab: passes + the longest gap in OS ticks (how often the FX LFO runs)
         call 0x2345:0x0A47

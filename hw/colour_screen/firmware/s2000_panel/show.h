@@ -59,7 +59,7 @@ static void pickHer(float t) {
 }
 
 // ---------------------------------------------------------------- the home page: what the Akai tells us, nothing made up
-struct Page { char name[17] = "S2000", sub[25] = "WAITING FOR THE AKAI"; int8_t knob[4] = {-1, -1, -1, -1};      // 0-99, -1 = not known
+struct Page { char name[17] = "S2000", sub[25] = "WAITING FOR BOOT"; int8_t knob[4] = {-1, -1, -1, -1};      // 0-99, -1 = not known
               uint8_t wave[412] = {0}, key[24] = {0}; bool sound = false; };                                     // key: 0 = not known, 1-33 = green to orange
 static Page page; static volatile bool news = false;                  // set news after changing the page: it is drawn once, then stands still
 

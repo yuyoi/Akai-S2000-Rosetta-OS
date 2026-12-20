@@ -735,6 +735,46 @@ def main():
                 gains = [w for p_, w in t1[fn] if p_ == 0x82]
                 print(f"    fn{fn}: delay {min(lens)}..{max(lens)}  gain {min(gains):#06x}..{max(gains):#06x}")
 
+    elif cmd == "synccheck":
+        # 0.37: every moving effect, taps written at once (CC 31 = 0) and in step with the chip (1, 5, 127): each write pass
+        # must hold select + gain, select + gain back to back, the right taps and gains that add up
+        import re
+        e = ui.emu
+        par = 0x40000 + 11 + int(re.search(r"^\s*([0-9A-F]+)\s+[0-9A-F]+\s+par\s*$", open(os.path.join(os.path.dirname(img), "rosetta_hi.map")).read(), re.M)[1], 16)
+        for k in range(40):
+            ui.press((3, 0))
+            if k < 3:
+                continue
+            name, seen = ui.screen(), {}
+            for v in (0, 1, 5, 127):
+                e.mu.mem_write(par, bytes([v]))
+                ui.ticks(6)
+                e.snd_log = []
+                t = e.nblocks
+                ui.ticks(60)
+                lg = [(p_, w) for p_, w, _ in e.snd_log if p_ in (0x80, 0x82, 0x84) and not (p_ == 0x80 and w == 0x0A00)]
+                looks = sum(p_ == 0x80 and w == 0x0A00 for p_, w, _ in e.snd_log)
+                e.snd_log = None
+                pairs = bad = 0
+                for i in range(len(lg) - 3):
+                    if [x[0] for x in lg[i:i + 4]] == [0x80, 0x82, 0x80, 0x82]:
+                        pairs += 1
+                        bad += lg[i][1] == lg[i + 2][1]
+                sel, fns = None, set()
+                for p_, w in lg:
+                    if p_ == 0x80:
+                        sel = w
+                    else:
+                        fns.add((sel & 0xFF, p_))
+                seen[v] = (pairs, bad, looks, sorted(fns))
+            if not seen[0][0]:
+                print(name, "nothing moves")
+                continue
+            ok = all(seen[v][3] == seen[0][3] and not seen[v][1] and seen[v][0] and seen[v][2] for v in (1, 5, 127)) and not seen[0][2]
+            print(name, "ok " if ok else "WRONG", {v: x[:3] for v, x in seen.items()})
+            if name[1:4] == "OFF":
+                break
+
 
 if __name__ == "__main__":
     main()
