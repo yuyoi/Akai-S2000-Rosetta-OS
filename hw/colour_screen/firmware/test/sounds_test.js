@@ -10,4 +10,8 @@ add('KIT ONE',16,true);add('BASS',1,false);const f2=A.freeList(h).length;add('KI
 drop(0);const r=add('KIT THREE',40,true,.5);ok('fills the hole first',r.pieces.length>1);ok('slot used again',r.slot==0);ok('two folders',A.volumes(h).length==2);
 let full=0;try{const b=h.slice();add('TOO BIG',64,true,3);}catch(e){full=/full/.test(e.message)}ok('full is told',full);ok('full changes nothing',A.volumes(h).length==2);
 ok('names',A.clean('snåre (final).v2 long name')=='SN RE FINAL'||console.log(A.clean('snåre (final).v2 long name')));ok('silence',A.tidy([new Float32Array(100)]).length==0);
+// the home screen is known with every effect on, and nothing else is taken for it
+const atHome=new Function(s.match(/const atHome=.*?;/)[0]+'return atHome')();
+for(const f of[' OFF ',' ROOM',' HALL','PLATE',' ECHO',' PING','CHORS','FLANG',' JUNO',' TAPE',' DUB ',' RESO','E+CHO','P+CHO','E+FLG','D+JNO','D+FLG','P+JNO','R+JNO','T+RES',' REV ','RVHAL','RVSHT','RVLNG','RVECH','RVOCT','RVPNG'])ok('home '+f,atHome('WIFI DRUMS  *  1LOAD '+f+' EDIT '));
+for(const t of['DISK LOAD       FLOPPY      HDSK','Partition Volume  A   SKY       ','Clear Mem?      YES          NO ','Loading         SKY PAD         '])ok('not home '+t,!atHome(t));
 fs.writeFileSync(process.argv[2],img);console.log(bad?bad+' wrong':'all right');

@@ -86,7 +86,7 @@ $('go').onclick=()=>run(async()=>{await drive();const nm=clean($('name').value||
 // ---- the S2000 loads it: we press its buttons and read its screen, like a hand would
 const text=async()=>{for(let i=0;i<40;i++){try{const t=(await(await fetch('/akai?cdb=121200002400')).text()).split('\n');if(t[0]=='ok'&&t[4].length>=72&&t[4].startsWith('52'))return String.fromCharCode(...hex(t[4].slice(6,70)))}catch(e){}await wait(80)}throw Error('The S2000 does not answer. Is it on, with the 0.36 stick?')};
 const until=async(f,ms)=>{const t0=Date.now();let t;do{t=await text();if(f(t))return t;await wait(60)}while(Date.now()-t0<ms);return null};
-const atHome=t=>/LOAD  (OFF|ON )|  EDIT $/.test(t);
+const atHome=t=>/^.{16}LOAD .{5} EDIT $/.test(t);      // the middle is the effect's name, always 5 wide
 async function load(v){const b=await get(v.dir*CL,CL);let prog='';for(let e=0;e<CL;e+=24)if(b[e+16]==0x70||b[e+16]==0xF0){prog=dec(b.subarray(e,e+12));break}
  const w=new WebSocket('ws://'+location.hostname+':81/');await new Promise((y,n)=>{w.onopen=y;w.onerror=()=>n(Error('Lost the panel. Try again.'))});
  const key=async k=>{w.send(new Uint8Array([1,k,1]));await wait(70);w.send(new Uint8Array([1,k,0]));await wait(120)},wheel=async n=>{w.send(new Uint8Array([2,n&255,0]));await wait(220)};
