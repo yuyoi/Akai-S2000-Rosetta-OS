@@ -65,6 +65,7 @@ static Page page; static volatile bool news = false;                  // set new
 
 // ---------------------------------------------------------------- act 2 = she dances to what you play, with its wave behind her
 static char playing[13] = "";                                         // the program's name
+static const uint16_t* colours = nullptr;                              // 256 of them around: the theme's. None = purple and blue
 static int16_t crest[W], trough[W]; static uint16_t neon[W]; static int glow; static float kick; static uint32_t danceUs;
 struct Note { uint8_t n, v; }; static volatile Note notes[64]; static volatile uint8_t noteIn = 0, noteOut = 0; static volatile bool tapped = false, hush = false, changed = false;
 static void note(uint8_t n, uint8_t v) { uint8_t i = noteIn; if ((uint8_t)(i - noteOut) >= 64) return; notes[i & 63].n = n; notes[i & 63].v = v; noteIn = i + 1; }      // from the phone's side, never waits
@@ -105,7 +106,7 @@ static void dance(uint32_t ms, const char* line) {                    // once pe
   int y[W]; for (int x = 0; x < W; x++) y[x] = (int)(wavebox::wave[x] * 52);
   for (int x = 0; x < W; x++) {                                       // a line without holes, however steep
     int a = y[x], b = y[x + 1 < W ? x + 1 : x], lo = a < b ? a : b, hi = a < b ? b : a; crest[x] = 71 - hi; trough[x] = 71 - lo;
-    int k = (x * 64 / W + (int)(t * 18)) & 63; k = k < 32 ? k : 63 - k; neon[x] = mix(0x9A3F, 0x4DFF, k);      // purple to blue, flowing
+    int k = (x * 64 / W + (int)(t * 18)) & 63; k = k < 32 ? k : 63 - k; neon[x] = colours ? colours[(x * 200 / W - (int)(t * 25)) & 255] : mix(0x9A3F, 0x4DFF, k);      // purple to blue, flowing
   }
   danceUs = CLOCK() - c0; c0 = CLOCK(); herW = 0;
 #ifdef DANCE_H

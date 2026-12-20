@@ -21,7 +21,8 @@ const Theme THEMES[] = {
 const int NTHEMES = sizeof THEMES / sizeof *THEMES;
 
 namespace theme {
-static int now = 0; static uint16_t ramp[256], bg, off, dim, bar, barInk;
+static bool plain = false;                           // plain = always the S2000's own 16 x 2 letters, never a list
+static int now = 0; static uint16_t ramp[256], glow[256], bg, off, dim, bar, barInk;
 static uint16_t c565(uint32_t c) { return (c >> 8 & 0xF800) | (c >> 5 & 0x07E0) | (c >> 3 & 0x001F); }
 static void use(int i) {
   now = i < 0 || i >= NTHEMES ? 0 : i; const Theme& t = THEMES[now];
@@ -29,13 +30,14 @@ static void use(int i) {
     int p = k * t.n, a = p >> 8, f = p & 255; uint32_t x = t.stop[a], y = t.stop[(a + 1) % t.n], c = 0;
     for (int s = 0; s < 24; s += 8) c |= ((x >> s & 255) * (256 - f) + (y >> s & 255) * f >> 8) << s;
     ramp[k] = c565(c);
+    int lum = ((c >> 16) * 3 + (c >> 8 & 255) * 6 + (c & 255)) / 10; glow[k] = lum < 70 ? c565(t.bg) : ramp[k];      // for the wave: dark letters don't glow, their background does
   }
   bg = c565(t.bg); off = c565(t.off); dim = c565(t.dim); bar = c565(t.bar); barInk = c565(t.barInk);
 }
 static uint16_t ink(int x, int y, uint32_t ms) { const Theme& t = THEMES[now]; return ramp[(x * t.xw / 428 + y * t.yw / 142 - (t.slow ? ms / t.slow : 0)) & 255]; }
 static bool flows() { return THEMES[now].slow; }
-static void load() { Preferences p; p.begin("look", true); use(p.getInt("theme", 0)); p.end(); }
-static void save() { Preferences p; p.begin("look", false); if (p.getInt("theme", -1) != now) p.putInt("theme", now); p.end(); }
+static void load() { Preferences p; p.begin("look", true); use(p.getInt("theme", 0)); plain = p.getBool("plain", false); p.end(); }
+static void save() { Preferences p; p.begin("look", false); if (p.getInt("theme", -1) != now) p.putInt("theme", now); if (p.getBool("plain", false) != plain) p.putBool("plain", plain); p.end(); }
 }  // namespace theme
 
 // ---------------------------------------------------------------- lists: Rosetta's menus (src/rosetta_prog.asm: a_title, g_names)

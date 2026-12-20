@@ -70,7 +70,7 @@ void drawLive() {
   char text[32]; for (int i = 0; i < 32; i++) text[i] = lcd.at(i & 15, i >> 4);
   int sel = 0, l = menu::find(text, sel);
   if (l >= 0) seen = now; else if (liveList >= 0 && now - seen < 60) { l = liveList; sel = liveSel; }      // half-written text between two menus
-  if (l >= 0 && !menu::ready()) l = -1;
+  if (theme::plain || (l >= 0 && !menu::ready())) l = -1;
   if ((l >= 0) != (liveList >= 0)) redraw = true;
   liveList = l; liveSel = sel;
   if (redraw) { tft.fillScreen(theme::bg); memset(shown, 0xFF, sizeof shown); menu::forget(); at = 0; }
@@ -163,6 +163,7 @@ void sendLcd(int client = -1) {                      // 'L' + 32 cells x 8 rows:
   if (client < 0) ws.screen(b, sizeof b); else ws.sendBIN(client, b, sizeof b);
 }
 
+int shows() { return view == DANCE ? 2 : view != LIVE ? 3 : theme::plain ? 0 : 1; }      // for the phones: 16 x 2, lists, she dances, something else
 void show1(int v) { view = v % NVIEWS; redraw = true; }
 void nextView() { show1(view + 1); }
 
@@ -175,13 +176,13 @@ String akaiLine() {                                  // for the page: 0 = no S20
 }
 
 void onWs(uint8_t id, WStype_t type, uint8_t* p, size_t n) {
-  if (type == WStype_CONNECTED) { sendLcd(id); String s = akaiLine(); ws.sendTXT(id, s); s = "theme " + String(theme::now); ws.sendTXT(id, s); s = view == DANCE ? "dance 1" : "dance 0"; ws.sendTXT(id, s); }
+  if (type == WStype_CONNECTED) { sendLcd(id); String s = akaiLine(); ws.sendTXT(id, s); s = "theme " + String(theme::now); ws.sendTXT(id, s); s = "show " + String(shows()); ws.sendTXT(id, s); }
   else if (type == WStype_DISCONNECTED) midi::allOff();
   else if (type == WStype_BIN && n == 3) {           // see page.h
     if (p[0] == akai::KEY) akai::key(p[1], p[2]); else if (p[0] == akai::WHEEL) akai::wheel((int8_t)p[1]); else midi::send(p[0], p[1], p[2]);
   }
   else if (type == WStype_TEXT && n == 4 && !memcmp(p, "view", 4)) nextView();
-  else if (type == WStype_TEXT && n == 5 && !memcmp(p, "dance", 5)) show1(view == DANCE ? LIVE : DANCE);
+  else if (type == WStype_TEXT && n == 6 && !memcmp(p, "show ", 5) && p[5] >= '0' && p[5] <= '2') { if (p[5] != '2') { theme::plain = p[5] == '0'; theme::save(); } show1(p[5] == '2' ? DANCE : LIVE); }
   else if (type == WStype_TEXT && n == 3 && !memcmp(p, "tap", 3)) show::tapped = true;
   else if (type == WStype_TEXT && n > 6 && n < 10 && !memcmp(p, "theme ", 6)) { theme::use(atoi((const char*)p + 6)); theme::save(); redraw = true; String s = "theme " + String(theme::now); ws.tell(s); }
 }
@@ -242,7 +243,7 @@ void setup() {
   home::begin();
   ws.start(); ws.onEvent(onWs);
   midi::heard = [](uint8_t n, uint8_t v) { if (showtask::dance) show::note(n, v); };
-  showtask::begin();
+  show::colours = theme::glow; showtask::begin();
 #if LCD_TAP
   lcdtap::begin();                                   // last: from here core 1 is taken
 #endif
@@ -269,8 +270,8 @@ void loop() {
   was = now;
 
   static int kbShown = -1;
-  static bool danced = false;                        // only here: the phones' line belongs to this loop
-  if (danced != (view == DANCE)) { danced = !danced; showtask::dance = danced; String s = danced ? "dance 1" : "dance 0"; ws.tell(s); }
+  static int showed = -1;                            // only here: the phones' line belongs to this loop
+  if (showed != shows()) { showed = shows(); showtask::dance = showed == 2; String s = "show " + String(showed); ws.tell(s); }
   bool play = (view == SHOW || view == DANCE) && fwupdate::kb < 0;
   if (view == DANCE) {
     static uint32_t wrote = 0; wavebox::mem = scsi::disk.mem; for (int i = 0; i < 16; i++) showtask::line[i] = lcd.at(i, 0);

@@ -34,7 +34,7 @@ header b{font-size:19px;letter-spacing:-.4px;font-weight:800}header i{font-weigh
 #glass{background:var(--glass-bg);border-radius:8px;padding:10px 10px 0;box-shadow:inset 0 2px 5px #0008}
 #lcd{width:100%;display:block;border-radius:3px;touch-action:none}
 #soft{display:flex;justify-content:space-between;padding:8px 0 10px}
-#soft button{width:30%;background:var(--soft-bg);color:#eee9db;box-shadow:0 2px 0 #1a1917;padding:9px 0}
+#col i{display:block;height:8px;border-radius:4px;margin:0 10px 5px;background:var(--mix,#fff)}#soft button{width:31%;background:var(--soft-bg);color:#eee9db;box-shadow:0 2px 0 #1a1917;padding:9px 0}
 button,select{font:inherit;color:var(--keyink);border:0;border-radius:5px;background:var(--key-bg);box-shadow:0 2px 0 var(--edge),0 3px 5px #0003;padding:11px 4px;touch-action:none;min-height:40px}
 button.d,button:active{transform:translateY(2px);box-shadow:0 0 0 var(--edge)}
 button.l{background:var(--hot);color:#fff}#glass,#pads{background-size:cover}option{background:var(--key);color:var(--keyink)}
@@ -62,7 +62,7 @@ small{display:block;color:var(--soft);font-weight:500;margin:0 0 5px}
 <body data-t=pads><div id=box>
 <header><b>S2000</b><i>Rosetta OS</i><span id=st>Connecting</span></header>
 <div id=glass><canvas id=lcd width=856 height=200 aria-label="The S2000's screen"></canvas>
-<div id=soft><button data-k=9 aria-label="Left soft key">&#9650;</button><button data-k=21 aria-label="Right soft key">&#9650;</button></div></div>
+<div id=soft><button data-k=9 aria-label="Left soft key">&#9650;</button><button id=col aria-label="Next colour"><i></i>COLOUR</button><button data-k=21 aria-label="Right soft key">&#9650;</button></div></div>
 <div id=tabs><button data-t=pads>PADS</button><button data-t=keys>MENU</button><button data-t=xy>XY PAD</button></div>
 <section id=A><div class="row r6"><button data-b=0>A</button><button data-b=1>B</button><button data-b=2>C</button><button data-b=3>D</button><button id=full>FULL LEVEL</button><button id=lev>16 LEVELS</button></div><div id=pads></div></section>
 <section id=B><div id=deck><div id=wheel role=slider aria-label="Data wheel" tabindex=0><div id=dent></div></div>
@@ -74,7 +74,7 @@ small{display:block;color:var(--soft);font-weight:500;margin:0 0 5px}
 <button id=snd style="width:100%;margin-bottom:10px;background:var(--hot);color:#fff">SOUNDS FROM THIS PHONE</button><div class="row r3"><select id=th aria-label="Theme"></select><button id=view>NEXT VIEW</button><button id=upd>UPDATE PANEL</button></div></section>
 <section id=C><div id=xy><div id=dot></div><span class=ax style="left:10px;bottom:8px" id=lx></span><span class=ax style="left:10px;top:8px" id=ly></span></div>
 <div class="row r2"><label><small>Sideways</small><select id=cx style="width:100%"></select></label><label><small>Up and down</small><select id=cy style="width:100%"></select></label></div></section>
-<div class="row r2" id=show><button id=dance>DANCE SCREEN</button><button id=tap>TAP THE BEAT</button></div>
+<div class="row r4" id=show role=group aria-label="On the S2000's screen"><button data-s=0>16 x 2</button><button data-s=1>LISTS</button><button data-s=2>DANCE</button><button id=tap>TAP BEAT</button></div>
 </div><script>
 const $=i=>document.getElementById(i),all=s=>[...document.querySelectorAll(s)],N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const CC=[[103,'FX wet'],[104,'FX time'],[105,'FX feedback'],[106,'FX rate'],[107,'FX input'],[20,'Synth CC 20'],[21,'Synth CC 21'],[22,'Synth CC 22'],[23,'Synth CC 23'],[24,'Synth CC 24'],[25,'Synth CC 25'],[1,'Mod wheel'],[7,'Volume']];
@@ -85,8 +85,8 @@ for(let i=1;i<17;i++)$('ch').add(new Option('MIDI '+i,i-1));$('ch').value=keep('
 // ---- its screen
 const TH=['RAINBOW','CLASSIC','AMBER','ICE','SUNSET','GREEN','STEEL','PURPLE'];let cells=new Uint8Array(257);      // the same order as in theme.h
 TH.forEach((n,i)=>$('th').add(new Option('THEME: '+n,i)));
-function theme(i){if(!TH[i])return;document.body.dataset.theme=TH[i];$('th').value=i;keep('th',i);const c=getComputedStyle(document.body);document.querySelector('[name=theme-color]').content=c.getPropertyValue('--case').trim();draw(cells)}
-$('th').onchange=()=>{const i=+$('th').value;theme(i);if(ws.readyState==1)ws.send('theme '+i)};
+function theme(i){if(!TH[i])return;document.body.dataset.theme=TH[i];$('th').value=i;keep('th',i);const c=getComputedStyle(document.body);const on=c.getPropertyValue('--lcd-on').trim();document.body.style.setProperty('--mix',on=='rainbow'?'linear-gradient(90deg,red,#ff0,#0f0,#0ff,#44f,#f0f)':on.includes(',')?`linear-gradient(90deg,${on})`:`linear-gradient(90deg,${on} 60%,${c.getPropertyValue('--lcd').trim()} 60%)`);document.querySelector('[name=theme-color]').content=c.getPropertyValue('--case').trim();draw(cells)}
+const swap=i=>{theme(i);if(ws.readyState==1)ws.send('theme '+i)};$('th').onchange=()=>swap(+$('th').value);$('col').onclick=()=>swap((+$('th').value+1)%TH.length);
 function draw(b){cells=b;const c=getComputedStyle(document.body),v=n=>c.getPropertyValue(n).trim(),no=v('--lcd-off');let yes=v('--lcd-on');g.fillStyle=v('--lcd');g.fillRect(0,0,856,200);
  if(yes=='rainbow'){yes=g.createLinearGradient(0,0,856,0);for(let i=0;i<=12;i++)yes.addColorStop(i/12,`hsl(${i*30} 100% ${i>6&&i<10?68:55}%)`)}
  else if(yes.includes(',')){const a=yes.split(',');yes=g.createLinearGradient(0,0,856,0);a.forEach((x,i)=>yes.addColorStop(i/(a.length-1),x.trim()))}
@@ -95,7 +95,7 @@ theme(+(keep('th')||0));
 const say=(t,bad)=>{$('st').textContent=t;$('st').className=bad?'bad':''};
 function go(){ws=new WebSocket('ws://'+location.hostname+':81/');ws.binaryType='arraybuffer';
  ws.onmessage=e=>{if(typeof e.data!='string')return draw(new Uint8Array(e.data));
-  const[k,v]=e.data.split(' ');if(k=='theme')return theme(+v);if(k=='dance')return $('dance').classList.toggle('l',v=='1');document.body.classList.toggle('off',k!='2');k=='2'?say('v'+v):k=='1'?say('Pads are off: start the S2000 with the 0.36 stick in',1):say('Waiting for the S2000',1)};
+  const[k,v]=e.data.split(' ');if(k=='theme')return theme(+v);if(k=='show')return all('[data-s]').forEach(b=>b.classList.toggle('l',b.dataset.s==v));document.body.classList.toggle('off',k!='2');k=='2'?say('v'+v):k=='1'?say('Pads are off: start the S2000 with the 0.36 stick in',1):say('Waiting for the S2000',1)};
  ws.onclose=()=>{document.body.classList.add('off');say('Panel is gone, trying again',1);setTimeout(go,1000)}}
 go();
 // ---- keys: held as long as you hold them
@@ -130,7 +130,7 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagNa
  if(i>=0){if(!e.repeat)hit('k'+i,i,e.shiftKey?127:100)}else if(e.key=='ArrowUp'||e.key=='ArrowDown'){e.preventDefault();spin(e.key=='ArrowUp'?15:-15)}else if(e.key in GO&&!e.repeat){e.preventDefault();tap(GO[e.key])}});
 addEventListener('keyup',e=>{const i=PK.indexOf(e.key.toLowerCase());if(i>=0)off('k'+i)});
 // ---- the screen where she dances to what you play
-$('dance').onclick=()=>{if(ws.readyState==1)ws.send('dance')};$('tap').onpointerdown=e=>{e.preventDefault();if(ws.readyState==1)ws.send('tap')};
+all('[data-s]').forEach(b=>b.onclick=()=>{if(ws.readyState==1)ws.send('show '+b.dataset.s)});$('tap').onpointerdown=e=>{e.preventDefault();if(ws.readyState==1)ws.send('tap')};
 // ---- tabs, XY
 const tab=t=>{document.body.dataset.t=t;keep('tab',t);all('#tabs button').forEach(b=>b.classList.toggle('l',b.dataset.t==t))};all('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));tab(keep('tab')||'pads');
 for(const[k,n]of CC){$('cx').add(new Option(n,k));$('cy').add(new Option(n,k))}$('cx').value=keep('cx')||103;$('cy').value=keep('cy')||104;
