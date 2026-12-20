@@ -16,7 +16,7 @@ from unicorn.x86_const import (UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_DX, UC_X
                                UC_X86_REG_SP, UC_X86_REG_SS)
 
 SEG = int(re.search(r"PANEL_SEG = (0x[0-9A-F]+)", open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "mkbaby.py")).read()).group(1), 16)
-INFO = 0x12
+INFO = 0x18
 bad = 0
 
 

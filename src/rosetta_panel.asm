@@ -13,8 +13,11 @@
 ;  - 0FE4:BEFE, remote command 20h after its 5 data bytes: +C. CDB byte 1 = 13h = two MIDI messages, 3 bytes each,
 ;      CDB 2-4 and data 0-2 (first byte 0 = none).
 ; +F, every main-loop tick (lfo_hook, DS = 0): plays the mailbox when the MIDI IN plug is between two messages, and puts
-; that parser's state back, so a keyboard on MIDI IN and the pads work at the same time. (The OS's own MIDI over SCSI,
-; command 09h, switches the MIDI IN plug off.)
+; that parser's state back, so a keyboard on MIDI IN and the pads work at the same time.
+; +12 / +15 (0.37): the OS's own MIDI over SCSI, command 09h, made the MIDI IN plug deaf while it was on. Now
+;  - 0FE4:0CC8 (a byte from the plug, in its interrupt): +12 keeps it when 09h is on,
+;  - 0FE4:BC27 (09h itself): +15 remembers where the plug's parser was at "on", and at "off" puts that back and the kept
+;    bytes into the OS's input ring. So SysEx over SCSI in short visits costs a keyboard a few ms, and no notes.
         cpu 186
         bits 16
         org 0
@@ -32,6 +35,8 @@ MQ        equ 48              ; mailbox, bytes
         jmp near inq          ; +9
         jmp near box          ; +C
         jmp near play         ; +F
+        jmp near keep         ; +12
+        jmp near switch       ; +15
 
 info:   db 'R'
 gen:    db 0
@@ -293,3 +298,90 @@ play:   mov ax, [cs:box_in]
         popa
         jmp near play               ; the next one, until it is empty
 .r:     retf
+
+; ---- MIDI IN while MIDI over SCSI is on (DS = 0 in both)
+KQN     equ 200                     ; bytes: 64 ms of a full MIDI cable
+; interrupt: al = a byte from the plug. ZF = 1: the OS takes it as always, 0: we have it
+keep:   test byte [0x7576], 1
+        jz .r
+        push bx
+        mov bx, [cs:kn]
+        cmp bx, KQN
+        jae .f
+        inc word [cs:kn]
+        mov [cs:kq + bx], al
+.f:     pop bx
+        test byte [0x7576], 1
+.r:     retf
+
+; al = 0 off / 1 on. Stock: mov [7576],al / or al,al
+switch: cmp al, [0x7576]
+        je .done
+        cmp byte [0x7DF2], 0        ; inside its own MIDI input (it waits for its answer to be fetched): leave it alone
+        jne .done
+        pusha
+        push es
+        xor cx, cx
+        mov es, cx
+        cld
+        push ax
+.d:     cli                         ; from "nothing left" to the switch itself no byte may slip in between
+        mov bx, [0x73A2]            ; what came in before this, first
+        cmp bx, [0x73A0]
+        je .e
+        sti
+        mov byte [0x7DF2], 1
+        mov al, [bx]
+        inc bl
+        mov [0x73A2], bx
+        push cs
+        push word .back
+        push word RETF_0FE4
+        jmp 0x0FE4:PARSE
+.back:  xor ax, ax
+        mov ds, ax
+        mov es, ax
+        mov byte [0x7DF2], 0
+        jmp .d
+.e:     pop ax
+        mov si, 0x7BD3              ; the parser: flags, data bytes to come, running status, first data byte
+        mov di, ks
+        mov cx, 5
+        or al, al
+        jz .off
+.s:     mov al, [si]
+        mov [cs:di], al
+        inc si
+        inc di
+        loop .s
+        mov [cs:kn], cx
+        mov byte [0x7576], 1
+        jmp .x
+.off:   mov al, [cs:di]
+        mov [si], al
+        inc si
+        inc di
+        loop .off
+        cli
+        mov byte [0x7576], 0        ; from here the plug writes into the ring itself, behind these
+        mov si, kq
+        mov cx, [cs:kn]
+        jcxz .x
+        mov bx, [0x73A0]
+.p:     mov al, [cs:si]
+        mov [bx], al
+        inc si
+        inc bl
+        loop .p
+        mov [0x73A0], bx
+        mov [cs:kn], cx
+.x:     sti
+        pop es
+        popa
+.done:  mov [0x7576], al
+        or al, al
+        retf
+
+kn:     dw 0
+ks:     times 5 db 0
+kq      equ $                       ; after us: the boot dragon's stack, free once the OS runs

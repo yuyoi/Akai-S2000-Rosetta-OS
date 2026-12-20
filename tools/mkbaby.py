@@ -31,8 +31,9 @@ MENU_SPAN = 0x1600                    # up to the end of the junk (0x40000)
 LOAD_SEG = 0x3E02                     # hi-code loader (src/rosetta_load.asm) in the junk before the dragon
 LOAD_SPAN = 0x1E0                     # up to the dragon (0x3E200)
 LCD_WAIT = 0x1CA                      # LOAD_SEG: busy wait with a time limit (src/rosetta_load.asm), so no LCD is needed
-PANEL_SEG = 0x3E48                    # the colour panel's side (src/rosetta_panel.asm) at linear 0x3E480: after the dragon's
-PANEL_SPAN = 0x380                    # code, far below its stack (which starts at 0x3EA00)
+PANEL_SEG = 0x3E48                    # the colour panel's side (src/rosetta_panel.asm) at linear 0x3E480: after the dragon's code
+PANEL_SPAN = 0x420                    # code; the 200 bytes after it are a buffer once the OS runs, and all of it stays
+#                                         under the boot dragon's stack (it starts at 0x3EA00; the dragon runs first)
 VERSION_W = "0x%02d%02d" % tuple(int(x) for x in VERSION.split("."))
 # stock LCD access: in al,62h / test al,80h / jnz back (forever) / push ax / pop ax / ...
 LCD_POLL = bytes.fromhex("E462A88075FA5058")
@@ -198,6 +199,9 @@ PATCHES = [
     # the colour panel over SCSI (0.36, src/rosetta_panel.asm): INQUIRY's `mov si,6B00 / mov di,81CA / mov cx,24h /
     # rep movsb`, and remote command 20h's `mov si,81CA / lodsb / test al,40h` after its data
     (lin(SEG_MAIN, 0xBE58), bytes.fromhex("BE006BBFCA81B92400F3A4"), b"\x9A\x09\x00" + PANEL_SEG.to_bytes(2, "little") + b"\x90" * 6),
+    # MIDI over SCSI (09h) no longer makes the MIDI IN plug deaf (0.37): its interrupt's test, and the switch itself
+    (lin(SEG_MAIN, 0x0CC8), bytes.fromhex("F606767501"), b"\x9A\x12\x00" + PANEL_SEG.to_bytes(2, "little")),
+    (lin(SEG_MAIN, 0xBC27), bytes.fromhex("A276750AC0"), b"\x9A\x15\x00" + PANEL_SEG.to_bytes(2, "little")),
     (lin(SEG_MAIN, 0xBEFE), bytes.fromhex("BECA81ACA840"), b"\x9A\x0C\x00" + PANEL_SEG.to_bytes(2, "little") + b"\x90"),
     # REC key = start/stop: the armed loop's key read -> MENU_SEG:001E (REC = GO), and a record step's DMA
     # wait (2345:27EB `call 27F8` + `jb 27F7`) -> MENU_SEG:0021 (watches the key, ends the take early)
@@ -317,7 +321,7 @@ def main():
     lo = lin(PANEL_SEG, 0)
     assert len(blob) <= lo - lin(DRAGON_SEG, 0), "the dragon runs into the panel code"
     pn = nasm_blob(os.path.dirname(os.path.abspath(prefix)), "rosetta_panel.asm", [*SEGS, f"-DVERSION_W={VERSION_W}", f"-DLINE_CH={ord(LINE or chr(0))}"])
-    assert len(pn) <= PANEL_SPAN, len(pn)
+    assert len(pn) <= PANEL_SPAN and lo + len(pn) + 200 + 128 <= lin(MENU_SEG, 0), len(pn)
     osb[lo:lo + len(pn)] = pn
     print(f"  {lo:#07x}  panel blob {len(pn)} B (PANEL_SEG {PANEL_SEG:04x}:0000)")
     lo = lin(DRAGON_SEG, 0)

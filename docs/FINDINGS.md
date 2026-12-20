@@ -361,7 +361,7 @@ with an ESP32-S3 as initiator (ID 7, no ATN, no messages out); a call takes 1.5-
 ## SysEx over Wi-Fi, and the hi code that survived a power off (2026-12-20)
 
 - The stock MIDI-over-SCSI commands (09h / 0Ch / 0Dh / 0Eh) carry Rosetta's lab SysEx both ways through the panel's `/akai` page: PING in 77 ms on
-  hw, no MIDI cable (`tools/wifilab.py`). Keep 0Ch pieces under the 256-byte ring. While it is on, the MIDI IN plug is dead.
+  hw, no MIDI cable (`tools/wifilab.py`). Keep 0Ch pieces under the 256-byte ring. While it is on, the MIDI IN plug is dead (not in 0.37, see the last part).
 - **The loader kept the last build's hi code after a quick power off / on**: CPU RAM holds its data for a while, and the check only looked at the
   header ('RSHI' + version). 0.36C was found running 0.36's hi code on hw (14165 of 14336 bytes the same, the rest variables). 0.37 always reads
   the floppy (`tools/warmboot.py` shows both in the emulator). Not proven: half-faded RAM passing the same check as a cause of odd boot crashes.
@@ -380,3 +380,13 @@ with an ESP32-S3 as initiator (ID 7, no ATN, no messages out); a call takes 1.5-
 - Tested: reads and writes in the emulator (tools/lab/akaisx.py), status and piece reads on hardware over Wi-Fi (~80 ms each). Writes on hardware: not yet.
 - Phone page `/knobs` (panel: knobs.h, sx.h): 20 sliders, all keygroups or one, undo. test/knobs_emu.py + test/knobs_test.js run the real page against the
   emulated S2000. sx.h itself has not run on the panel yet.
+
+## MIDI IN stays alive during SysEx over SCSI (0.37, emulator-checked 2026-12-20, NOT on hardware yet)
+- Stock: the plug's interrupt (0FE4:0CC8) throws bytes away while [7576] = 1, and 09h (0FE4:BC27) also leaves the parser wherever it was. So any
+  SysEx visit could eat notes or leave one hanging.
+- 0.37 (`src/rosetta_panel.asm`, `keep` +12 and `switch` +15): the interrupt keeps up to 200 bytes (64 ms of a full cable). "On" first finishes what
+  is in the ring (0300-03FF), then remembers the parser's state (7BD3-7BD7); "off" puts the state back and the kept bytes into the ring.
+  Not handled: "off" while [7DF2] = 1 (an answer nobody fetched): the kept bytes are dropped, as stock does.
+- The panel (`sx.h`) switches off and on again between messages every 15 ms, so a long batch does not fill the buffer.
+- Tests: `tools/lab/midiin_check.py` (SysEx after every byte of a phrase, 0-11 bytes during it): 0 of 125 wrong, 0.36C 115 of 125.
+  `tools/lab/midiin_race.py` (a byte forced in at every instruction of the switch): 93 possible places, 0 wrong.

@@ -1,12 +1,13 @@
 // SysEx for the phone page, over the SCSI wires: POST /sx?n=ANSWERS with whole messages in hex, back comes what the Akai answered, in hex.
-// Uses the stock OS's MIDI over SCSI (09h on / off, 0Ch in, 0Dh count, 0Eh fetch), so it works on any OS 2.0. While it is on the MIDI IN
-// plug is deaf: on for one request only, and never left on. The Akai waits about 10 ms for somebody to fetch its answer, then
+// Uses the stock OS's MIDI over SCSI (09h on / off, 0Ch in, 0Dh count, 0Eh fetch), so it works on any OS 2.0. While it is on a stock
+// MIDI IN plug is deaf; Rosetta 0.37 keeps what comes in, up to 200 bytes = 64 ms of a full cable, and plays it at "off". So it goes off
+// between messages every BREATH ms, and is never left on. The Akai waits about 10 ms for somebody to fetch its answer, then
 // drops bytes: so all of it happens here, not over Wi-Fi. Keep one answer under 200 bytes.
 #pragma once
 #include "akai.h"
 
 namespace sx {
-constexpr uint32_t IN = 4096, OUT = 8192;
+constexpr uint32_t IN = 4096, OUT = 8192, BREATH = 15;
 static volatile bool stuck = false;                                  // it didn't hear "off": poll() keeps trying
 static uint8_t *in = nullptr, *back = nullptr;
 
@@ -42,8 +43,12 @@ static bool fetch(uint32_t& have, int& ends) {
 static const char* talk(uint32_t n, uint32_t& have) {
   have = 0; uint32_t g;
   if (!turn(true)) { turn(false); return "The S2000 doesn't answer"; }
-  const char* why = nullptr; int ends = 0, want = 0;
+  const char* why = nullptr; int ends = 0, want = 0; uint32_t on = millis();
   for (uint32_t i = 0; !why && i < n;) {
+    if (millis() - on >= BREATH) {                                   // every answer is in: nothing of ours is under way
+      if (!turn(false) || !turn(true)) { why = "Lost it halfway"; break; }
+      on = millis();
+    }
     uint32_t e = i; while (e < n && in[e] != 0xF7) e++;
     if (e == n || in[i] != 0xF0 || e + 1 - i > 200) { why = "Not a whole SysEx message"; break; }
     if (!cmd(0x0C, 0, e + 1 - i, in + i, nullptr, 0, g)) { why = "Lost it halfway"; break; }
