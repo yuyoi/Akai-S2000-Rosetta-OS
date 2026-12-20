@@ -23,6 +23,7 @@ Plus reverb, echo and reverse delay with no EB16 effects board. Free and open so
 | 🎛️ **Effects without the EB16** | HALL, ROOM, PLATE, ECHO, PINGPONG, DUB, RESO and live reverse, on the voice chip's own hidden delay engine |
 
 The hardware is **an ESP32-S3, the screen, an antenna and wires**. You solder it to the empty SCSI holes inside the sampler.
+**[Parts list: what to buy](hw/colour_screen/PARTS.md)**, with or without an antenna socket.
 
 > **🧪 Where it stands:** this is a working prototype in **one** S2000, so expect rough edges. What is proven and what isn't:
 > [status table](#the-colour-screen--phone-panel--partially-tested). The 3D Hex Girl in the video is private and not in this repo.
@@ -46,7 +47,7 @@ The hardware is **an ESP32-S3, the screen, an antenna and wires**. You solder it
 
 ### Build the panel
 
-1. Wire it: **[hw/colour_screen/WIRING.md](hw/colour_screen/WIRING.md)** (read the 5 V warning first).
+1. Get the **[parts](hw/colour_screen/PARTS.md)**, then wire it: **[hw/colour_screen/WIRING.md](hw/colour_screen/WIRING.md)** (read the 5 V warning first).
 2. Set `WIFI_PASS` in `config.h`, then run `build.ps1 -Port COMx` in `hw/colour_screen/firmware/s2000_panel` (Arduino CLI, ESP32-S3).
 3. Build the S2000's boot disk ([Quick start](#quick-start-build-your-own-disk)) and boot it.
 4. Join the Wi-Fi called **S2000** on your phone and open `http://192.168.4.1`.
