@@ -103,4 +103,6 @@ CPU cost on hardware: not measured. A/B on a running 0.36C over Wi-Fi: tools/lab
   the single effects unchanged (-52 to -58). REVERSE not better: one jump per chunk, -12 to -16 dB. Nobody has listened yet.
 - **0.42C**: that jump = the voice going from the chunk's end to its start at full level (REVERSE starts with OCT +1, which plays a chunk twice), and once more in the
   late fade. Now the end is blended into a copy of the start and the loop lies inside the copy. Rendered from what the code writes (tools/lab/revsound.py):
-  -14 dB in 0.41C, as recorded, -44 in 0.42C. Glides of under 8 samples go 1/32 sample a tick (RESO: -36 dB while T turns, in 0.40C too). Not on hardware yet.
+  -14 dB in 0.41C, as recorded, -44 in 0.42C. Glides of under 8 samples go 1/32 sample a tick (RESO: -36 dB while T turns, in 0.40C too).
+- **0.42C on hardware, same recordings, the loudest sharp sound (5-19 kHz against the tone) while T turns:** REVERSE -25 -> -49 dB; T still -33 -> -50. RESO unchanged (-36),
+  loudest where its comb sits on the note, so probably the resonance lifting the tone's own overtones and not a click; not proven. Nobody has listened yet.
