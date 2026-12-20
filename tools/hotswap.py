@@ -101,7 +101,8 @@ def main():
         t = time.time()
         k = 0x3800 if ver == 0x37 else symbol("kn_blk")  # where the running build keeps the saved knobs
         knobs = lab.peek(HI >> 4, k, 1024)
-        assert knobs[:4] == b"RKNB" or not any(knobs[:0x200]), knobs[:8].hex()
+        assert knobs[:4] in (b"RKNB", bytes(4)), knobs[:8].hex()
+        knobs = knobs[:0x40] + bytes(0x1C0) + knobs[0x200:]  # (from 0.40 on the still taps' list lives in between)
         pkg, rec, j = package(old, new, knobs)
         lab.send([0xB0, 102, 0])
         for i in range(0, len(pkg), 64):

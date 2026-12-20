@@ -141,8 +141,12 @@ def nasm(presets):
         used = [fn for fn, *_ in static] + [f for m in mods for f in (m["fne"], m["fno"])]
         assert len(used) == len(set(used)) and all(f in FNS for f in used), name
         assert len(mods) <= 4
+        assert len(static) > 6 or max(used, default=0) <= 25, name     # 26-31 = the crossfade's spare taps (src/rosetta_tap.asm)
         fbm = rev[1] if rev and rev[1] else fbmax(static, mods)   # REV ECHO: FEEDBACK = reverse repeats
         out.append(f"fxp{i}:   db '{name:<8}', {fbm}, {len(static)}, {len(mods)}")
+        if len(static) > 6:        # a reverb: TIME moves its taps a few at a time from the top, so left, right and feedback take turns
+            by = [[s for s in static if s[2] == r] for r in sorted({s[2] for s in static})]
+            static = [s for _, s in sorted(((k + .5) / len(q), s) for q in by for k, s in enumerate(q))]
         for fn, g, r, d in static:
             assert 2 <= d <= 65535
             out.append(f"        db {fn}\n        dw {gw(g, r):#06x}, {d}")

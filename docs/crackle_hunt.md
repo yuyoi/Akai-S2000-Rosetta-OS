@@ -85,3 +85,8 @@ CPU cost on hardware: not measured. A/B on a running 0.36C over Wi-Fi: tools/lab
 - **0.38C, WET and TIME glide** (tools/lab/glidecheck.py, emulator, a chord held). WET jumped the voices' send level to its new place: up to 124 of 128
   at once; now 1 of 128, 122 steps a second. TIME moved the taps a whole sample a tick: up to 4.48 samples at once; now 1/8 sample a tick, 1.00 at
   most (that is JUNO's own movement at double depth). WILD still jumps. Not heard yet.
+- Heard on hardware (0.38C): WET and TIME "works great"; DUB a little left on WET; TIME "a little bit more noticeable on more of the effect".
+- **0.40C, TIME on the still taps**: each slider step was a hole of 32 ms (out, move, in). Simulated (tools/lab/timesim.py) while dragging: 8.6 dB less echo
+  on average. Effects with at most 6 still taps now crossfade onto spare taps in 65 ms. Emulator (tools/lab/timeturn.py), the lowest the gains of an output
+  get while TIME turns: ECHO, PINGPONG, DUB, RESO and their combos 0-1 % -> 100 %. The reverbs have no spares: their taps now move with the outputs
+  taking turns, 13-16 % -> 43-59 %. TAPE still dips when TIME is pulled more than 2048 samples (46 ms) ahead of it. Not heard yet.

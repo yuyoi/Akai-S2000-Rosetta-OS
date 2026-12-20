@@ -6,7 +6,9 @@ if sys.argv[1].endswith(".json"):
     a, b = (json.load(open(p)) for p in sys.argv[1:3]); bad = 0
     for nm in a:
         for step in a[nm]:
-            x, y = a[nm][step], b.get(nm, {}).get(step); d = [k for k in x if x[k] != (y or {}).get(k)]
+            x, y = a[nm][step], b.get(nm, {}).get(step)
+            if y is not None and sorted(x.values()) == sorted(y.values()): continue      # (0.40: a tap and its spare change jobs, so the numbers differ)
+            d = [k for k in x if x[k] != (y or {}).get(k)]
             if y is None or d or len(x) != len(y): bad += 1; print("DIFFERENT", nm, step, [(k, x[k], (y or {}).get(k)) for k in d[:4]])
     print("effects", len(a), "| different ends:", bad); sys.exit(bool(bad))
 import s2k_emu as E, s2k_ui as U
@@ -49,7 +51,7 @@ for _ in range(40):
     mods = mu.mem_read(0x3EA00 + int(next(l.split()[2] for l in open(os.path.join(os.path.dirname(img), "lo_syms%s.inc" % ("_036C" if "036C" in img else ""))) if "LO_nmods " in l), 16), 1)[0]
     for what, n, v in (("TIME a bit", 104, 60), ("TIME short", 104, 5), ("TIME long", 104, 120), ("FB half", 105, 40), ("FB 0", 105, 0)):
         cc(n, v); ui.ticks(40); r = [play()]
-        ui.ticks(1500 if mods else 160); r.append(play())
+        ui.ticks(1500 if mods else 900); r.append(play())
         # a moving pair has no fixed place: only its still taps are compared
         if not mods: e[what] = {str(k): list(x) for k, x in sorted(tap.items()) if x[0] >> 2}
         if tap and what != "FB 0": print(f"{nm:9} {what:11} loudest jump {max(r[0][0], r[1][0]):7.3f}   biggest volume step {max(r[0][1], r[1][1]):.3f}   settled in {r[0][2] / per if r[1][2] == 0 else -1:5.1f} ticks")

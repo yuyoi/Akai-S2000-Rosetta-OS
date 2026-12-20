@@ -833,6 +833,5 @@ msg_pf:   db "ROSETTA+ READY  PATCH MISMATCH! "
 %include "hi_tables.inc"      ; hsin (256 x Q14), dtab (32 x signed detune spread), from mkbaby.py
 %include "rosetta_trap.asm"    ; debug 12-18: the crash reporter, at the end
 
-st_list:  times 30 * 10 db 0  ; the still taps' list (src/rosetta_tap.asm)
         align 1024, db 0
 kn_blk:   times 1024 db 0     ; the saved knobs: its own floppy block, loaded with the code (rosetta_knobs.asm)
