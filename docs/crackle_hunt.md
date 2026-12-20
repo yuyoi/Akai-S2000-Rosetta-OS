@@ -126,5 +126,8 @@ CPU cost on hardware: not measured. A/B on a running 0.36C over Wi-Fi: tools/lab
 - **The send level has 12 bits** (hw): reg 7 word 1 = level << 4 | destination, signed; the "unknown" bits 4-7 are its lower half (level -2 with 15/16 added: 5.5 dB quieter,
   with 8/16: 2.5 dB, as calculated). The word can be read back.
 - **0.44C**: WET in 1/2048 steps, given to the playing voices every pass, not only in the OS's ~15 ms round; the send starts at 0 when an effect goes on and ends there when it
-  goes off, 1/8 s. Emulator (tools/lab/sendglide.py), biggest step of 128: on / off 128 -> 1.5-2, WET 1 -> 0.13-0.19. Not on hardware yet.
+  goes off, 1/8 s. Emulator (tools/lab/sendglide.py), biggest step of 128: on / off 128 -> 1.5-2, WET 1 -> 0.13-0.19.
 - Open, older: coming from REVERSE, REV HALL shows FB 100 and drops to 0 at the first TIME move (the REV menu's own FB takes over). A key's own send (KEY FX) still jumps at on / off.
+- **0.44C on hardware** (tools/lab/wettest.py, 5-19 kHz against the tone): effects switched on and off under a held note, loudest -11 -> -30 dB. WET moving, loudest: OFF -45, ROOM -46 (3 runs),
+  HALL -46, PLATE -48, ECHO -48, RESO+JUNO -46 = the level of the tone alone (-45 to -51). TAPE+RES dragged -41 -> -43. Not heard yet.
+- Beware: one recording had three clicks of -12 dB, 0.11 s apart. Both channels had jumped 39.4 samples of a 200.6 sample period = 441 samples missing: the PC lost 10 ms blocks.
