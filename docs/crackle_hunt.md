@@ -107,3 +107,12 @@ CPU cost on hardware: not measured. A/B on a running 0.36C over Wi-Fi: tools/lab
 - **0.42C on hardware, same recordings, the loudest sharp sound (5-19 kHz against the tone) while T turns:** REVERSE -25 -> -49 dB; T still -33 -> -50. RESO unchanged (-36),
   loudest where its comb sits on the note, so probably the resonance lifting the tone's own overtones and not a click; not proven. Nobody has listened yet.
 - **0.42C by ear:** RESO, ECHO+CHO, PING+CHO, ECHO+FLG, DUB+JUNO, DUB+FLG no clicks; ECHO and DUB barely audible; PING+JUNO slightly more. PLATE still bad (next). RESO+JUNO must stay as it is.
+- By ear (0.42C): REVERSE no clicks. TAPE+RES clicks, PLATE bad.
+- **0.43C** (tools/lab/tapmodel.py = the tap code and the delay line as a PC model; its numbers for 0.42C are close to the recordings, TAPE+RES -40 dB, recorded -38).
+  Loudest sharp sound while TIME goes up in single steps, 0.42C -> 0.43C, model:
+  - **Reverbs**: every TIME step faded each tap out, moved it and faded it in. Now 27 taps (30 / 29 before, the weakest are left out, the others make up for their
+    energy) and two spares: two at a time cross over in 65 ms. PLATE -36 -> -57, ROOM -33 -> -56, HALL -25 -> -49. All settled 0.9 s after the last step.
+    Emulator: 100 % of the gains sound while TIME turns (43-59 % before).
+  - **TAPE, TAPE+RES**: the tape glide's steps ring in RESO. The glide speeds up later, far pulls fade 4 x slower: TAPE+RES -40 -> -44, dragged -36 -> -47.
+    TAPE still goes silent on a far pull. Only delays of 2048 samples and up: RESO+JUNO gets the same lengths, gains and steps as before (tools/lab/samefx.py).
+  Not on hardware yet.

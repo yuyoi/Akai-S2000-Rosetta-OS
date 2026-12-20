@@ -13,7 +13,7 @@ for wild in (0, 127):
             cc(102, 0); ui.ticks(200); cc(102, 12); ui.ticks(200)               # from silence, then from another effect
             for n, v in ((102, t), (104, 30), (103, 90)):                      # (105 = FB: depends on the map, kept out)
                 cc(n, v); ui.ticks(gap) if gap else None
-            ui.ticks(1500); play(); ends.append({k: x[1] for k, x in now().items()})
+            ui.ticks(4000); play(); ends.append({k: x[1] for k, x in now().items()})
         mods = mu.mem_read(0x3EA00 + int(next(l.split()[2] for l in open(os.path.join(os.path.dirname(img), "lo_syms.inc")) if "LO_nmods " in l), 16), 1)[0]
         still = lambda e: sorted(d for f, d in e.items() if f >= 12 or not mods)      # (0.41: a still tap and its partner change jobs; a moving pair has no fixed place)
         same = still(ends[0]) == still(ends[1]); bad += not same

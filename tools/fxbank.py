@@ -43,9 +43,17 @@ def mod(fne, fno, route, gain, center_ms, depth_ms, rate_hz, phase_deg=0, off=0)
 
 
 def from_json(name):
-    taps = json.load(open(os.path.join(FXDIR, name + ".json")))
-    assert len(taps) <= 30
-    return [(fn, g, r, d) for fn, (g, r, d) in zip(FNS, taps)]
+    """A reverb. 0.43: at most 27 taps, its weakest ones are left out (the others on that side make up for their energy): 30 and 31 are the spares that
+    let the taps cross over when TIME moves (src/rosetta_tap.asm), and 10 must not move at all."""
+    by = {r: [] for r in (L, R, FB)}
+    for g, r, d in json.load(open(os.path.join(FXDIR, name + ".json"))):
+        by[r].append((g, r, d))
+    en = {r: sum(g * g for g, *_ in q) for r, q in by.items()}
+    while sum(map(len, by.values())) > 27:
+        q = max(by.values(), key=len)
+        q.remove(min(q, key=lambda t: abs(t[0])))
+    out = [(g * math.sqrt(en[r] / sum(x[0] ** 2 for x in q)), r, d) for r, q in by.items() for g, r, d in q]
+    return [(fn, g, r, d) for fn, (g, r, d) in zip([f for f in FNS if f != 10], out)]
 
 
 def bank():

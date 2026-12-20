@@ -66,7 +66,7 @@ RETF_2345 equ 0x27CB          ; a retf in segment 2345 (near-call trick)
 hi_init:
         pusha
         push es
-        mov bx, 8 * NVOICE
+        mov bx, 8 * NVOICE + NFXCC + 12
 .z:     mov byte [cs:poff + bx - 1], 0
         dec bx
         jnz .z
@@ -808,7 +808,6 @@ racc:     db 0
 cacc:     db 0
 cbusy:    db 0                ; the last pass had a control on
 nt:       db 0
-fxcc:     times NFXCC db 0    ; CC 102-108 last values
 fxpend:   db 0                ; bit n = CC 102+n waiting for the main loop
 fxbit:    db 1, 2, 4, 8, 16, 32, 64
 par:     times NCC db 0      ; CC 20-31: drift, speed, detune, flt LFO depth, rate, spread, REV x4, (30-31 free)
@@ -821,6 +820,8 @@ poff      equ kn_blk + 0x280  ; per-voice pitch offset (1/256 semitone)
 coff      equ poff + 2 * NVOICE ; per-voice cutoff offset (log units, 0 = off)
 dpos      equ coff + 2 * NVOICE ; drift position (Q15)
 dtgt      equ dpos + 2 * NVOICE ; drift target (Q15)
+fxcc      equ dtgt + 2 * NVOICE ; CC 102-108 last values
+ns_name   equ fxcc + NFXCC      ; 12 B (rosetta_newsmp.asm)
 msg_ok:   db "ROSETTA+ READY  SYNTH CC 20-25  "
 msg_pf:   db "ROSETTA+ READY  PATCH MISMATCH! "
 

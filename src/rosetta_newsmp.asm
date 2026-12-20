@@ -79,4 +79,3 @@ ns_run: cmp byte [cs:ns_new], 0
         jmp .s
 
 ns_new:   db 0
-ns_name:  times 12 db 0

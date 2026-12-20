@@ -122,18 +122,10 @@ pair_out:
         xor bh, bh
         mov ax, 256
         sub ax, bx
-        imul bp
-        mov al, ah
-        mov ah, dl
-        and al, 0xFC
-        or al, [cs:tap_rt]
+        call .g
         mov di, ax                  ; gain word at delay n
         mov ax, bx
-        imul bp
-        mov al, ah
-        mov ah, dl
-        and al, 0xFC
-        or al, [cs:tap_rt]
+        call .g
         mov bp, ax                  ; gain word at delay n + 1
         pop dx
         mov ax, 2                   ; lengths = 2 - delay
@@ -161,6 +153,12 @@ pair_out:
         jnz .w
         call .four
         popf
+        ret
+.g:     imul bp
+        mov al, ah
+        mov ah, dl
+        and al, 0xFC
+        or al, [cs:tap_rt]
         ret
 ; both taps, length and gain, as close together as it goes (one select, then its two values, as the stock OS does it)
 .four:  mov al, dl
@@ -203,6 +201,14 @@ slew:   sub bx, ax
 
 ; one moving pair (ds:si): a near target = its center and depth glide there, 1/8 - 7/8 sample a tick (tape does that too); a far one =
 ; it fades out, jumps and fades in. Keeps cx.
+; TAPE is the only one this long (2048 samples and up), and with RESO behind it its steps get 10 x louder: it speeds up later and fades 4 x slower (0.43)
+gstep:  mov dx, [cs:tap_step]
+        cmp byte [si + M_TCENTER + 1], 8
+        jb .r
+        cmp word [si + M_TGAIN], 0  ; another effect was picked: out, quickly
+        je .r
+        shr dx, 2
+.r:     ret
 slot_slew:
         mov ax, [si + M_GAIN]
         mov bx, [si + M_TCENTER]
@@ -219,7 +225,7 @@ slot_slew:
         mov bx, [si + M_TDEPTH]
         cmp bx, [si + M_DEPTH]
         je .r
-.go:    mov dx, [cs:tap_step]
+.go:    call gstep
         mov bx, [si + M_TGAIN]
         call slew
         mov [si + M_GAIN], ax
@@ -229,6 +235,10 @@ slot_slew:
         jns .ab
         neg bx
 .ab:    shr bx, 7
+        cmp byte [si + M_TCENTER + 1], 8
+        jb .j
+        shr bx, 2
+.j:
         cmp bl, 6
         jbe .sp
         mov bl, 6
@@ -255,7 +265,7 @@ slot_slew:
 .r:     ret
 .far:   or ax, ax                   ; silent since the last turn (the chip knows): now it may jump
         jz .jump
-        mov dx, [cs:tap_step]
+        call gstep
         xor bx, bx
         call slew
         mov [si + M_GAIN], ax
@@ -310,7 +320,6 @@ wet_slew:
 .r:     pop cx
         pop ds
         ret
-ws_last: db 0
 
 ; The still taps: a list of where each one is and where it should be.
 ; (It sits in the saved knobs' block, +40h-1FFh of which is free: it gets saved with them, but every new effect starts it over.)
@@ -323,7 +332,7 @@ S_TGAIN   equ 4
 S_DLY     equ 6
 S_TDLY    equ 8
 STAP      equ 10
-ST_MOVERS equ 6                   ; this many on their way at once, the rest play on: a reverb has 30 (tools/fxbank.py mixes their outputs in the list)
+ST_MOVERS equ 6                   ; a reverb's fade in / out: this many at once
 ; An effect with at most ST_XF still taps (all but the reverbs) has a partner for each. 0.41: a new TIME is a glide, the pair works like a moving one
 ; meanwhile. More than 2048 samples away = a crossfade, 65 ms (that was every step in 0.40, and each one was heard: "you're hearing the T steps").
 ST_XF     equ 6
@@ -331,6 +340,20 @@ X_ALT     equ 0                   ; the other tap of this one, 0 = none. It is t
 X_FRAC    equ 1                   ; 1/256 samples past S_DLY while it glides
 X_OGAIN   equ 2                   ; its gain, on the way to 0
 X_STEP    equ 4                   ; gain step a tick, 1/128 of the way. st_x has the list's stride
+X_OWN     equ 6                   ; (reverbs) whose crossfade this is: its place in the list, 0 = free
+; A reverb has 27 taps and two spares (0.43; before, 30 and none: each tap faded out, moved and faded in, "plate is bad"). Two taps at a time cross over
+; onto the spares in 65 ms, and the ones they left are the next spares. They take turns, so a turning TIME reaches them all.
+rv_m      equ st_x + ST_XF * STAP ; the two crossfades
+rv_last   equ rv_m + 2 * STAP     ; who started the last one
+; variables that are always written before they are read (or may start anywhere) live there too
+tap_n     equ rv_last + 2
+tap_len   equ rv_last + 4
+tap_step  equ rv_last + 6
+tap_rt    equ rv_last + 8
+tap_acc   equ rv_last + 9         ; ticks not used yet
+ws_last   equ rv_last + 10
+st_spare  equ rv_last + 11        ; 1 = every tap has its partner, 0 = a reverb
+RV_SPARE  equ 30                  ; and 31: tools/fxbank.py leaves them free
 
 ; far; al = 1: the taps are the ones in the list, 0: a new effect; dl = how many
 st_begin:
@@ -340,9 +363,21 @@ st_begin:
         mov word [cs:st_end], ST_LIST
         mov byte [cs:st_spare], 0
         cmp dl, ST_XF
-        ja .r
-        mov byte [cs:st_spare], 1
+        ja .rv
+        inc byte [cs:st_spare]
 .r:     retf
+.rv:    push ax
+        mov ax, RV_SPARE
+        mov [cs:rv_m + X_ALT], ax
+        inc ax
+        mov [cs:rv_m + STAP + X_ALT], ax
+        xor ax, ax
+        mov [cs:rv_m + X_OGAIN], ax
+        mov [cs:rv_m + X_OWN], ax
+        mov [cs:rv_m + STAP + X_OGAIN], ax
+        mov [cs:rv_m + STAP + X_OWN], ax
+        pop ax
+        retf
 
 ; far; the next tap: al = fn, bx = gain word (route in its low 2 bits), cx = delay. Keeps all registers.
 st_set: pusha
@@ -374,22 +409,27 @@ st_set: pusha
         call st_vol
         cmp si, ST_LIST + ST_XF * STAP
         jae .e
-        xor ah, ah                  ; X_FRAC
-        cmp [st_spare], ah
-        mov al, ah                  ; a reverb's 0 too: the last effect's partners are taps of its own
-        je .np
         mov al, [si + S_FN]
         inc ax
-.np:    mov [si + st_x - ST_LIST + X_ALT], ax
+        xor ah, ah                  ; X_FRAC
+        mov [si + st_x - ST_LIST + X_ALT], ax
         mov word [si + st_x - ST_LIST + X_OGAIN], 0
 .r:     cmp si, ST_LIST + ST_XF * STAP
         jae .e
-        mov ax, [si + S_TGAIN]      ; the bigger one of where it is and where it goes, / 128, in fours (the low 2 bits are the route)
+        lea bp, [si + st_x - ST_LIST]
+        call st_step
+.e:     add word [st_at], STAP
+        pop ds
+        popa
+        retf
+
+; the gain step of crossfade cs:bp for tap cs:si. Clobbers ax, bx, dx
+st_step: mov ax, [cs:si + S_TGAIN]  ; the bigger one of where it is and where it goes, / 128, in fours (the low 2 bits are the route)
         cwd
         xor ax, dx
         sub ax, dx
         xchg ax, bx
-        mov ax, [si + S_GAIN]
+        mov ax, [cs:si + S_GAIN]
         cwd
         xor ax, dx
         sub ax, dx
@@ -400,11 +440,8 @@ st_set: pusha
         and al, 0xFC
         jnz .n
         mov al, 4
-.n:     mov [si + st_x - ST_LIST + X_STEP], ax
-.e:     add word [st_at], STAP
-        pop ds
-        popa
-        retf
+.n:     mov [cs:bp + X_STEP], ax
+        ret
 
 ; far; every tap stays where it is and goes silent. Clobbers ax, cx, si
 tap_fade:
@@ -453,54 +490,71 @@ st_run: mov si, ST_LIST
         xor di, di                  ; somebody isn't there yet
 .l:     cmp si, [cs:st_end]
         jae .end
-        cmp si, ST_LIST + ST_XF * STAP
-        jae .dip
-        cmp byte [cs:si + st_x - ST_LIST + X_ALT], 0
-        je .dip
+        mov bp, rv_m
+        cmp byte [cs:st_spare], 0
+        je .rev
+        lea bp, [si + st_x - ST_LIST]
         call st_cross
         jmp .nx
-.dip:   mov bx, [cs:si + S_TGAIN]
-        mov bp, [cs:si + S_TDLY]
-        sub bp, [cs:si + S_DLY]     ; 0 = it is in the right place
-        jz .g
-        xor bx, bx                  ; it isn't: fade out first
+.rev:   cmp [cs:bp + X_OWN], si
+        je .mine
+        add bp, STAP
+        cmp [cs:bp + X_OWN], si
+        je .mine
+        mov ax, [cs:si + S_TDLY]
+        cmp ax, [cs:si + S_DLY]
+        je .g
+        inc di                      ; it has to move: is it its turn, and is there a spare?
+        cmp si, [cs:rv_last]
+        jbe .nx
+        cmp word [cs:bp + X_OWN], 0
+        je .take
+        sub bp, STAP
+        cmp word [cs:bp + X_OWN], 0
+        jne .nx
+.take:  mov [cs:rv_last], si
+        mov [cs:bp + X_OWN], si
+        call st_step
+        call st_cross.far
+        jmp .nx
+.mine:  inc di
+        mov ax, di
+        push ax
+        call st_cross.g
+        pop ax
+        cmp ax, di
+        jne .nx
+        mov word [cs:bp + X_OWN], 0 ; nothing left to do
+        jmp .nx
 .g:     mov ax, [cs:si + S_GAIN]
+        mov bx, [cs:si + S_TGAIN]
         cmp ax, bx
-        jne .mv
-        or bp, bp
-        jz .nx
-.mv:    inc di
+        je .nx
+        inc di
         jcxz .nx
         dec cx
         mov dx, [cs:tap_step]
         call slew
         mov [cs:si + S_GAIN], ax
-        push ax
         call st_vol
-        pop ax
-        or ax, ax
-        jnz .nx
-        or bp, bp
-        jz .nx
-        mov ax, [cs:si + S_TDLY]
-        mov [cs:si + S_DLY], ax
-        call st_len
 .nx:    add si, STAP
         jmp .l
-.end:   or di, di
+.end:   cmp word [cs:rv_m + STAP + X_OWN], 0
+        jne .k
+        mov word [cs:rv_last], 0    ; nobody behind the last one wants to: from the top again
+.k:     or di, di
         jnz .r
         mov byte [LO_fxbusy], 0
 .r:     ret
 
-; one still tap that has a partner (cs:si): di + 1 while it is not where it should be. Keeps cx, si
+; one still tap that has a partner (cs:si, cs:bp): di + 1 while it is not where it should be. Keeps cx, si
 st_cross:
-        cmp word [cs:si + st_x - ST_LIST + X_OGAIN], 0
+        cmp word [cs:bp + X_OGAIN], 0
         jne .g1                     ; a crossfade: to its end first
-        mov bl, [cs:si + st_x - ST_LIST + X_FRAC]
-        mov bp, [cs:si + S_DLY]
+        mov bl, [cs:bp + X_FRAC]
         mov ax, [cs:si + S_TDLY]
         mov dh, 1                   ; up
-        sub ax, bp
+        sub ax, [cs:si + S_DLY]
         ja .d
         jb .dn
         or bl, bl
@@ -527,7 +581,7 @@ st_cross:
         jmp .st
 .fine:  mov al, 8
 .st:    mul byte [cs:tap_n]         ; 0 or 1
-        mov cx, bp
+        mov cx, [cs:si + S_DLY]
         or dh, dh
         js .down
         add bl, al
@@ -538,20 +592,20 @@ st_cross:
         jnc .same
         dec cx
 .swap:  mov al, [cs:si + S_FN]      ; a whole sample on: the one tap stays, the other goes 2 on and takes the other job
-        xchg al, [cs:si + st_x - ST_LIST + X_ALT]
+        xchg al, [cs:bp + X_ALT]
         mov [cs:si + S_FN], al
 .same:  mov [cs:si + S_DLY], cx
-        mov [cs:si + st_x - ST_LIST + X_FRAC], bl
+        mov [cs:bp + X_FRAC], bl
         mov ax, [cs:si + S_GAIN]
         push bx
         mov bx, [cs:si + S_TGAIN]
-        mov dx, [cs:si + st_x - ST_LIST + X_STEP]
+        mov dx, [cs:bp + X_STEP]
         call slew
         pop bx
         mov [cs:si + S_GAIN], ax
-        mov bp, ax
         mov dl, [cs:si + S_FN]
-        mov dh, [cs:si + st_x - ST_LIST + X_ALT]
+        mov dh, [cs:bp + X_ALT]
+        mov bp, ax
         mov al, [cs:si + S_ROUTE]
         call pair_out
         pop di
@@ -560,11 +614,11 @@ st_cross:
 .far:   mov ax, [cs:si + S_TDLY]
         mov [cs:si + S_DLY], ax     ; change jobs: the silent one goes to the new place
         mov al, [cs:si + S_FN]
-        xchg al, [cs:si + st_x - ST_LIST + X_ALT]
+        xchg al, [cs:bp + X_ALT]
         mov [cs:si + S_FN], al
         xor ax, ax
         xchg ax, [cs:si + S_GAIN]
-        mov [cs:si + st_x - ST_LIST + X_OGAIN], ax
+        mov [cs:bp + X_OGAIN], ax
         call st_len
 .g1:    inc di
 .g:     mov dx, [cs:tap_step]
@@ -572,7 +626,7 @@ st_cross:
         jz .s
         cmp word [cs:si + S_TGAIN], 0
         je .s                       ; another effect was picked: out, quickly
-        mov dx, [cs:si + st_x - ST_LIST + X_STEP]
+        mov dx, [cs:bp + X_STEP]
 .s:     mov ax, [cs:si + S_GAIN]
         mov bx, [cs:si + S_TGAIN]
         cmp ax, bx
@@ -581,27 +635,21 @@ st_cross:
         call slew
         mov [cs:si + S_GAIN], ax
         call st_vol
-.o:     mov ax, [cs:si + st_x - ST_LIST + X_OGAIN]
+.o:     mov ax, [cs:bp + X_OGAIN]
         or ax, ax
         jz .r
         inc di
         xor bx, bx
         call slew
-        mov [cs:si + st_x - ST_LIST + X_OGAIN], ax
+        mov [cs:bp + X_OGAIN], ax
         push ax
-        mov al, [cs:si + st_x - ST_LIST + X_ALT]
+        mov al, [cs:bp + X_ALT]
         mov ah, 0x0A
         out 0x80, ax
         pop ax
         or al, [cs:si + S_ROUTE]
         out 0x82, ax
 .r:     ret
-st_spare: db 0
 
-tap_acc: db 0                 ; ticks not used yet
-tap_n:   dw 0
-tap_len: dw 0
-tap_rt:  db 0
-tap_step: dw 0
 st_at:   dw ST_LIST
 st_end:  dw ST_LIST
