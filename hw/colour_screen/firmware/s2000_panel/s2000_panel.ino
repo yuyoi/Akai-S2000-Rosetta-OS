@@ -13,6 +13,8 @@
 #include "akai.h"
 #include "store.h"
 #include "cd.h"
+#include "knobs.h"
+#include "sx.h"
 #include "midi.h"
 #include "page.h"
 #include "fwupdate.h"
@@ -228,7 +230,7 @@ void setup() {
   http.on("/", [] { String p = FPSTR(PAGE); p.replace("__CH__", String(MIDI_CHANNEL - 1)); p.replace("__VER__", fwupdate::VERSION); http.sendHeader("Cache-Control", "no-store"); http.send(200, "text/html", p); });
   fwupdate::begin(http);
   wires::begin(http);
-  scsi::page(http); store::page(http); cd::begin(http);
+  scsi::page(http); store::page(http); cd::begin(http); sx::page(http);
   http.onNotFound([] { http.sendHeader("Location", "/"); http.send(302, "text/plain", ""); });
   http.begin();
   // Its own task at the lowest priority: the server waits up to 5 s for a slow phone, and notes must not wait with it.
@@ -261,7 +263,7 @@ void loop() {
   static uint8_t wasAkai = 99;
   if (akai::state != wasAkai) { wasAkai = akai::state; String s = akaiLine(); ws.tell(s); }
   ws.loop(); { int c = ws.late(); if (c >= 0) sendLcd(c); }
-  fwupdate::poll(apUp);
+  fwupdate::poll(apUp); sx::poll();
   home::serial(); home::poll(WiFi.softAPgetStationNum() > 0);
 
   static uint32_t drawn = 0, told = 0; static bool was = true;

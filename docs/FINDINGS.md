@@ -368,3 +368,15 @@ with an ESP32-S3 as initiator (ID 7, no ATN, no messages out); a call takes 1.5-
 - **Moving taps, idea under test**: a sample can fall between the two gain writes of a pair (about 15 % of the passes; fits every row of
   docs/crackle_hunt.md). 0.37 can write both gains of a pair a fixed time after the chip's sample clock (reg A fn 0 moves once per sample); CC 31 sets the
   time, 0 = the old way. `tools/lab/synclive.py` patches the same into a running 0.36C over Wi-Fi. Emulator-tested only.
+
+## Akai's own sound-editing SysEx (2026-12-20)
+
+`F0 47 ch op 48 ... F7`, numbers as two 7-bit bytes (low first), data as nibbles (low first). Stock OS code (0FE4:6B1B, table 2D95:03B0, 3 bytes per op).
+- 00 status, 02 program names, 04 sample names, 06 / 08 / 0A whole program / keygroup / sample header. 27 / 29 / 2B = a piece: item(2) keygroup offset(2) count(2).
+- 28 / 2A write a piece (same head, then the data): answer `16 .. 00` = done, `01` = no such program / keygroup. Only the bytes named change. **No range check.**
+- Offsets = the headers in RAM (above). Program header also: +18 pan, +19 loudness, +1A velocity, +21 / 22 / 23 LFO1 rate / depth / delay, +24 mod wheel, +42 tune semis.
+- Op 15 sets the exclusive channel: don't send it by accident.
+- Over SCSI the reply ring is 256 bytes and the S2000 waits ~10 ms for a reader, then drops: keep an answer under 200 bytes and fetch it at once.
+- Tested: reads and writes in the emulator (tools/lab/akaisx.py), status and piece reads on hardware over Wi-Fi (~80 ms each). Writes on hardware: not yet.
+- Phone page `/knobs` (panel: knobs.h, sx.h): 20 sliders, all keygroups or one, undo. test/knobs_emu.py + test/knobs_test.js run the real page against the
+  emulated S2000. sx.h itself has not run on the panel yet.

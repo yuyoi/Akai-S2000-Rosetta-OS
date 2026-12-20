@@ -1,0 +1,78 @@
+// The page /knobs: the S2000's programs with their filter, envelopes, LFO and output as sliders. It speaks Akai's own SysEx (S1000 / S3000
+// style: F0 47 channel op 48 ... F7) through POST /sx (sx.h). Bytes and ranges: src/rosetta_synui.asm and the stock EDIT pages.
+#pragma once
+static const char KNOBS[] PROGMEM = R"HTML(<!doctype html><html lang=en><meta charset=utf-8>
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#15131f"><title>S2000 knobs</title>
+<style>*{box-sizing:border-box}body{margin:0 auto;padding:14px 14px 110px;background:#15131f;color:#eceaf6;font:600 15px/1.35 "Helvetica Neue",Arial,sans-serif;max-width:560px}
+h1{font-size:20px;margin:0;letter-spacing:-.4px}header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}a{color:#b9a5ff;padding:10px 0}
+button,select{font:inherit;color:inherit;border:0;border-radius:7px;background:#2c2841;padding:12px;min-height:48px}button:disabled,select:disabled{opacity:.4}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pick #p{grid-column:1/3}h2{font-size:15px;margin:24px 0 4px;color:#b9a5ff}
+.f{display:grid;grid-template-columns:92px 1fr 44px;gap:10px;align-items:center;min-height:46px}.f output{text-align:right;font-variant-numeric:tabular-nums}.f.new output{color:#ffb86b}
+input[type=range]{width:100%;height:44px;margin:0;background:#0000;accent-color:#6b4be8;touch-action:pan-y}#s{min-height:22px;margin:10px 0 0;font-weight:500;color:#9d97b8}#s.bad{color:#ff9b8a}
+#k{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#0d0b15;touch-action:none;-webkit-user-select:none;user-select:none}#k button{flex:1;padding:0;min-height:62px;background:#eceaf6;color:#15131f;touch-action:none}#k button.d{background:#6b4be8;color:#fff}</style>
+<header><h1>Knobs</h1><a href="/">Pads</a></header>
+<div class=pick><select id=p aria-label=Program disabled></select><select id=g aria-label=Keygroup disabled></select><button id=u disabled>Undo all</button></div><p id=s role=status>Asking the S2000...</p><div id=f></div><div id=k></div>
+<script>
+// ---- AKAI. No page in here: test/knobs_test.js runs this part on a PC.
+const AK='0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ#+-.',two=v=>[v&127,v>>7],nibs=b=>b.flatMap(v=>[v&15,v>>4]);
+const toHex=b=>b.map(x=>x.toString(16).padStart(2,0)).join(''),fromHex=s=>(s.match(/../g)||[]).map(x=>parseInt(x,16));
+const msg=(ch,op,...a)=>[0xF0,0x47,ch,op,0x48,...a,0xF7];
+const split=b=>{const r=[];let m=null;for(const x of b){if(x==0xF0)m=[];if(m)m.push(x);if(x==0xF7&&m){r.push(m);m=null}}return r};
+const part=(ch,op,item,kg,at,n)=>msg(ch,op,...two(item),kg,...two(at),...two(n));                // 27h / 29h: read a piece of a program / keygroup
+const put=(ch,op,item,kg,at,b)=>msg(ch,op,...two(item),kg,...two(at),...two(b.length),...nibs(b));  // 28h / 2Ah: write one
+const piece=(m,n)=>{const d=m.slice(12,-1);if(d.length!=2*n)throw Error('The answer was cut short');return Array.from({length:n},(_,i)=>d[2*i]|d[2*i+1]<<4)};
+const names=m=>Array.from({length:m[5]|m[6]<<7},(_,k)=>m.slice(7+12*k,19+12*k).map(c=>AK[c]||' ').join('').trim());
+// group, label, where (k = keygroup byte, h = program byte), offset, min, max, extra
+const F=[['Filter','Cutoff','k',7,0,99],['Filter','Resonance','k',0x95,0,15],['Filter','Key track','k',8,-24,24],['Filter','Env amount','k',0x99,-50,50,'fe'],
+['Volume envelope','Attack','k',12,0,99],['Volume envelope','Decay','k',13,0,99],['Volume envelope','Sustain','k',14,0,99],['Volume envelope','Release','k',15,0,99],
+['Filter envelope','Attack','k',20,0,99],['Filter envelope','Decay','k',21,0,99],['Filter envelope','Sustain','k',22,0,99],['Filter envelope','Release','k',23,0,99],
+['Vibrato','Rate','h',33,0,99],['Vibrato','Depth','h',34,0,99],['Vibrato','Delay','h',35,0,99],['Vibrato','Mod wheel','h',36,0,99],
+['Output','Loudness','h',25,0,99],['Output','Velocity','h',26,-50,50],['Output','Pan','h',24,-50,50],['Output','Tune','h',66,-50,50]];
+const sgn=(v,f)=>f[4]<0&&v>127?v-256:v,byte=v=>v&255,lim=(v,f)=>Math.max(f[4],Math.min(f[5],v));
+// the sound as read: h = {offset: byte}, k = [{offset: byte}]. A slider moves every keygroup by the same amount from where it was, so a kit keeps its differences.
+const KR=[[7,17],[0x95,11]],HR=[[24,13],[42,1],[66,1],[0x56,1]];
+function change(ch,item,was,now,f,v,kg){const out=[],set=(op,k,o,old,at,x)=>{if(o[at]!==x){o[at]=x;out.push(put(ch,op,item,k,at,[x]))}};
+ if(f[2]=='h'){set(0x28,0,now.h,was.h,f[3],byte(v));return out}
+ const on=now.k.map((_,i)=>i).filter(i=>kg<0||i==kg),d=v-sgn(was.k[on[0]][f[3]],f);
+ if(f[6]=='fe'&&d)set(0x28,0,now.h,was.h,0x56,10);                                                // the filter listens to envelope 2
+ for(const i of on){const o=now.k[i];set(0x2A,i,o,was.k[i],f[3],byte(lim(sgn(was.k[i][f[3]],f)+d,f)));if(f[6]=='fe'&&d&&!o[0x9C]&&!o[0x9E]){set(0x2A,i,o,0,0x9C,99);set(0x2A,i,o,0,0x9E,99)}}
+ return out}
+function undo(ch,item,was,now){const out=[];for(const a in was.h)if(now.h[a]!==was.h[a])out.push(put(ch,0x28,item,0,+a,[was.h[a]]));
+ was.k.forEach((o,i)=>{for(const a in o)if(now.k[i][a]!==o[a])out.push(put(ch,0x2A,item,i,+a,[o[a]]))});return out}
+// ---- END OF AKAI
+const $=i=>document.getElementById(i),say=(t,bad)=>{$('s').textContent=t;$('s').className=bad?'bad':''};let ch=0,was,now,item=0,busy=0,want={},gen=0;
+const copy=o=>JSON.parse(JSON.stringify(o));
+let line=Promise.resolve();                                            // one request at a time
+const ask=ms=>line=line.catch(()=>0).then(async()=>{const r=[];for(let i=0;i<ms.length;i+=24){const p=ms.slice(i,i+24);
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);let a,x;try{a=await fetch('/sx',{method:'POST',headers:{'Content-Type':'text/plain'},body:toHex(p.flat()),signal:c.signal});x=await a.text()}catch(e){throw Error('The panel is gone')}finally{clearTimeout(t)}
+ if(!a.ok)throw Error(x);const s=split(fromHex(x));if(s.length!=p.length)throw Error('An answer is missing');r.push(...s)}
+ for(const m of r)if(m[3]==0x16&&m[5])throw Error('The S2000 said no. Was the program deleted? Reload the page.');return r});
+async function read(i){const a=await ask([...HR.map(([o,n])=>part(ch,0x27,i,0,o,n))]),s={h:{},k:[]};HR.forEach(([o,n],j)=>piece(a[j],n).forEach((v,x)=>s.h[o+x]=v));
+ const n=s.h[42],q=[];for(let k=0;k<n;k++)for(const[o,c]of KR)q.push(part(ch,0x29,i,k,o,c));const b=await ask(q);
+ for(let k=0;k<n;k++){s.k[k]={};KR.forEach(([o,c],j)=>piece(b[k*KR.length+j],c).forEach((v,x)=>s.k[k][o+x]=v))}return s}
+const kg=()=>+$('g').value,val=(s,f)=>sgn(f[2]=='h'?s.h[f[3]]:s.k[Math.max(0,kg())][f[3]],f),sign=(v,f)=>f[4]<0&&v>0?'+'+v:''+v;
+function show(){F.forEach((f,i)=>{const r=$('r'+i),v=val(now,f);if(want[i]===undefined)r.value=v;r.nextSibling.value=sign(+r.value,f);r.parentNode.classList.toggle('new',+r.value!=val(was,f));r.disabled=0});
+ $('u').disabled=!undo(0,0,was,now).length}
+let h='';F.forEach((f,i)=>{if(!i||F[i-1][0]!=f[0])h+=`<h2>${f[0]}</h2>`;h+=`<div class=f><label for=r${i}>${f[1]}</label><input type=range id=r${i} min=${f[4]} max=${f[5]} disabled><output></output></div>`});$('f').innerHTML=h;
+async function pump(){if(busy)return;busy=1;const mine=gen;try{for(let i;mine==gen&&(i=Object.keys(want)[0])!==undefined;){const v=want[i],before=copy(now),m=change(ch,item,was,now,F[i],v,kg());
+  if(m.length)try{await ask(m)}catch(e){now=before;throw e}if(want[i]===v)delete want[i];if(mine==gen)show()}if(mine==gen&&was)say('You hear a change on the next note. Nothing is saved to disk.')}
+ catch(e){if(mine==gen){want={};say(e.message,1);open(1)}}finally{busy=0;if(Object.keys(want).length)pump()}}
+F.forEach((f,i)=>$('r'+i).oninput=()=>{want[i]=+$('r'+i).value;$('r'+i).nextSibling.value=sign(want[i],f);pump()});
+async function open(quiet){const mine=++gen;want={};item=+$('p').value;keep('prog',$('p').selectedOptions[0].text);F.forEach((_,i)=>$('r'+i).disabled=1);$('u').disabled=$('g').disabled=1;if(!quiet)say('Reading the sound...');
+ try{const s=await read(item);if(mine!=gen)return;if(!s.k.length)throw Error('This program has no keygroups.');was=s;now=copy(s);
+  $('g').replaceChildren(new Option(s.k.length>1?`All ${s.k.length} keygroups`:'1 keygroup',-1),...(s.k.length>1?s.k.map((_,i)=>new Option('Only keygroup '+(i+1),i)):[]));$('g').disabled=s.k.length<2;show();if(!quiet)say('Select the same program on the S2000 to hear it.')}
+ catch(e){if(mine==gen)say(e.message,1)}}
+const keep=(k,v)=>{try{return v===undefined?localStorage[k]:localStorage[k]=v}catch(e){}};
+$('p').onchange=()=>open();$('g').onchange=()=>show();
+$('u').onclick=async()=>{want={};const m=undo(ch,item,was,now);$('u').disabled=1;try{await ask(m);now=copy(was);show();say('Back to how it was.')}catch(e){say(e.message,1);open(1)}};
+async function start(){try{let a;try{a=await ask([msg(ch,2)])}catch(e){throw/No answer/.test(e.message)?Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.'):e}
+  const l=names(a[0]);if(!l.length)throw Error('No programs in memory yet. Load a sound first.');const no=(await ask(l.map((_,i)=>part(ch,0x27,i,0,15,1)))).map(m=>piece(m,1)[0]+1);
+  $('p').replaceChildren(...l.map((n,i)=>new Option(no[i]+'  '+n,i)));const k=[...$('p').options].findIndex(o=>o.text==keep('prog'));$('p').value=Math.max(0,k);$('p').disabled=0;open()}
+ catch(e){say(e.message+' Trying again.',1);setTimeout(start,3000)}}
+// ---- one octave, so you can hear it
+let ws;const held={},mc=()=>Math.max(0,Math.min(15,+(keep('ch')||0))),tx=(s,n,v)=>{if(ws&&ws.readyState==1)ws.send(new Uint8Array([s|mc(),n,v]))};
+(function go(){try{ws=new WebSocket('ws://'+location.hostname+':81/');ws.onclose=()=>setTimeout(go,1500)}catch(e){}})();
+['C','D','E','F','G','A','B','C'].forEach((t,i)=>{const b=document.createElement('button'),n=60+[0,2,4,5,7,9,11,12][i];b.textContent=t;$('k').append(b);const off=()=>{if(held[i]){held[i]=0;tx(0x80,n,0);b.classList.remove('d')}};
+ b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held[i]=1;tx(0x90,n,100);b.classList.add('d')};b.onpointerup=b.onpointercancel=off;addEventListener('blur',off)});$('k').oncontextmenu=e=>e.preventDefault();
+start();
+</script></html>)HTML";
