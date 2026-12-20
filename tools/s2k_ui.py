@@ -736,8 +736,8 @@ def main():
                 print(f"    fn{fn}: delay {min(lens)}..{max(lens)}  gain {min(gains):#06x}..{max(gains):#06x}")
 
     elif cmd == "synccheck":
-        # 0.37: every moving effect, taps written at once (CC 31 = 0) and in step with the chip (1, 5, 127): each write pass
-        # must hold select + gain, select + gain back to back, the right taps and gains that add up
+        # 0.37: every moving effect, taps written in step with the chip (CC 31 = 0, 1, 5) and at once (127): each write
+        # pass must hold select + length + gain twice, back to back, on two different taps
         import re
         e = ui.emu
         par = 0x40000 + 11 + int(re.search(r"^\s*([0-9A-F]+)\s+[0-9A-F]+\s+par\s*$", open(os.path.join(os.path.dirname(img), "rosetta_hi.map")).read(), re.M)[1], 16)
@@ -756,10 +756,10 @@ def main():
                 looks = sum(p_ == 0x80 and w == 0x0A00 for p_, w, _ in e.snd_log)
                 e.snd_log = None
                 pairs = bad = 0
-                for i in range(len(lg) - 3):
-                    if [x[0] for x in lg[i:i + 4]] == [0x80, 0x82, 0x80, 0x82]:
+                for i in range(len(lg) - 5):
+                    if [x[0] for x in lg[i:i + 6]] == [0x80, 0x84, 0x82] * 2 and lg[i][1] >> 8 == lg[i + 3][1] >> 8 == 0x0A:
                         pairs += 1
-                        bad += lg[i][1] == lg[i + 2][1]
+                        bad += lg[i][1] == lg[i + 3][1]
                 sel, fns = None, set()
                 for p_, w in lg:
                     if p_ == 0x80:
@@ -770,7 +770,7 @@ def main():
             if not seen[0][0]:
                 print(name, "nothing moves")
                 continue
-            ok = all(seen[v][3] == seen[0][3] and not seen[v][1] and seen[v][0] and seen[v][2] for v in (1, 5, 127)) and not seen[0][2]
+            ok = all(seen[v][3] == seen[0][3] and not seen[v][1] and seen[v][0] and bool(seen[v][2]) == (v < 127) for v in (0, 1, 5, 127))
             print(name, "ok " if ok else "WRONG", {v: x[:3] for v, x in seen.items()})
             if name[1:4] == "OFF":
                 break

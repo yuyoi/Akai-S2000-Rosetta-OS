@@ -45,7 +45,22 @@ tap_run:
         mov si, LO_mslots
 .sl:    or ch, ch
         jnz .go
-        pop ds
+        cmp byte [LO_fxpend], 1     ; fading out for the next effect: silent yet?
+        jne .x
+        xor ax, ax
+        cmp [LO_fxbusy], al
+        jne .x
+        mov cl, [LO_nmods]
+        xor ch, ch
+        jcxz .sil
+        mov si, LO_mslots
+.q:     or ax, [si + M_GAIN]        ; (al = 0)
+        add si, MSLOT
+        loop .q
+        or ax, ax
+        jnz .x
+.sil:   mov byte [LO_fxpend], 2
+.x:     pop ds
         retf
 .go:    push cx
         call slot_slew
@@ -260,6 +275,31 @@ st_set: pusha
 .r:     add word [st_at], STAP
         pop ds
         popa
+        retf
+
+; far; every tap stays where it is and goes silent. Clobbers ax, cx, si
+tap_fade:
+        mov si, ST_LIST
+.s:     cmp si, [cs:st_end]
+        jae .m
+        mov word [cs:si + S_TGAIN], 0
+        mov ax, [cs:si + S_DLY]
+        mov [cs:si + S_TDLY], ax
+        add si, STAP
+        jmp .s
+.m:     push ds
+        mov ax, MENU_SEG
+        mov ds, ax
+        mov si, LO_mslots
+        mov cx, 4
+.p:     mov word [si + M_TGAIN], 0
+        mov ax, [si + M_CENTER]
+        mov [si + M_TCENTER], ax
+        mov ax, [si + M_DEPTH]
+        mov [si + M_TDEPTH], ax
+        add si, MSLOT
+        loop .p
+        pop ds
         retf
 
 ; cs:si -> the chip. Clobbers ax

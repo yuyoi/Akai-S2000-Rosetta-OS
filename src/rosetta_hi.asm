@@ -54,6 +54,7 @@ RETF_2345 equ 0x27CB          ; a retf in segment 2345 (near-call trick)
         jmp near tap_run      ; +2A the moving taps (src/rosetta_tap.asm), from the menu code's fx_tick / fx_apply
         jmp near st_begin     ; +2D the still taps: fx_apply starts a list (al = 1: the same taps as before),
         jmp near st_set       ; +30 ... and says where the next one goes
+        jmp near tap_fade     ; +33 another effect was picked: fade this one out
 
 hi_init:
         pusha

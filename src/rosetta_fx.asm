@@ -703,6 +703,24 @@ scales: imul bx
 ; per wheel click, the "steppy crackle" on PLATE, hw report 0.28)
 fx_apply:
         pusha
+        cmp byte [cs:keepph], 0
+        je .new
+        cmp byte [cs:fxpend], 0   ; an edit while the old effect still fades: the new one will start with it
+        je .now
+        popa
+        ret
+.new:   cmp byte [cs:fxpend], 2   ; it has faded (fx_tick)
+        je .now
+        cmp byte [cs:wild], 0
+        jne .now
+        cmp byte [cs:fxhave], 0   ; nothing to fade
+        je .now
+        mov byte [cs:fxpend], 1
+        mov byte [cs:fxbusy], 1
+        call HI_SEG:0x0033        ; src/rosetta_tap.asm
+        popa
+        ret
+.now:   mov byte [cs:fxpend], 0
         mov word [cs:nmods], 0    ; and fxbusy
         mov byte [cs:fresh], 1
         cmp byte [cs:keepph], 0
@@ -723,6 +741,9 @@ fx_apply:
 .nz2:   call presetptr
         mov dl, [cs:si + P_NST]
         mov dh, [cs:si + P_NMOD]
+        mov al, dl
+        or al, dh
+        mov [cs:fxhave], al
         add si, P_TAPS
         or dl, dl                 ; (still taps too: only the hi code's presets have them)
         jz .md
@@ -842,6 +863,9 @@ fx_tick:
         mov cl, al
         call HI_SEG:0x002A    ; src/rosetta_tap.asm
         popa
+        cmp byte [cs:fxpend], 2   ; the old effect is silent: now the one that was picked
+        jne .n
+        call fx_apply
 .n:     pop ax
 .o:     jmp 0x2345:0x7FE7     ; its retf goes back to the loop
 
@@ -854,6 +878,8 @@ keepph:   db 0
 wild:     db 0                ; WILD on the FX page: TIME / FB / RATE edits stutter (0.28 style)
 nmods:    db 0                ; moving taps running (pairs)
 fxbusy:   db 0                ; ... right after it: still taps on their way to a new TIME / FB
+fxpend:   db 0                ; 1 = the old effect fades out, 2 = it has (set by tap_run)
+fxhave:   db 0                ; the effect on now has taps
 fresh:    db 0                ; fx_apply: 1 = start over, 0 = the same taps, new values
 lasttick: db 0
 pwet:     dw 99                ; 99 = send 80h, the same as stock (0.34)

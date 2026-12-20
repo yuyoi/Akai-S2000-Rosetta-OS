@@ -69,5 +69,6 @@ CPU cost on hardware: not measured. A/B on a running 0.36C over Wi-Fi: tools/lab
 - tools/lab/timecheck.py: tap jump x volume 45-60 -> 0 on reverbs / echoes; all effects with still taps end exactly where 0.36C does.
 - Moving pairs: the new lengths were written BEFORE the wait for the sample clock, so a sample could get new lengths with old gains. Now lengths
   and gains go out together (simulated JUNO 127 -> 95).
-- Left: changing the effect TYPE still cuts the old effect off at once.
+- Changing the effect TYPE: the old effect fades out (~15 ms) before the new one is set up (fxpend, tap_fade). 0.36C cut it off at up to 0.9 of full
+  volume; now 0 in 52 switches, slow and fast (typecheck.py). Type + TIME in one MIDI burst end as one by one (burstcheck.py).
 - tools/lab/tap036/ = a frozen copy for the live test on a running 0.36C (taplive.py); it has no TIME glide.
