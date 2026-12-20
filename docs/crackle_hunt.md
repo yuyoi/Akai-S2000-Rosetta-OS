@@ -131,3 +131,7 @@ CPU cost on hardware: not measured. A/B on a running 0.36C over Wi-Fi: tools/lab
 - **0.44C on hardware** (tools/lab/wettest.py, 5-19 kHz against the tone): effects switched on and off under a held note, loudest -11 -> -30 dB. WET moving, loudest: OFF -45, ROOM -46 (3 runs),
   HALL -46, PLATE -48, ECHO -48, RESO+JUNO -46 = the level of the tone alone (-45 to -51). TAPE+RES dragged -41 -> -43. Not heard yet.
 - Beware: one recording had three clicks of -12 dB, 0.11 s apart. Both channels had jumped 39.4 samples of a 200.6 sample period = 441 samples missing: the PC lost 10 ms blocks.
+- By ear (0.44C): ROOM none, most others none; TAPE a slight bit, CHORUS from TIME 100 up, only while TIME turns, "not really there too much".
+- **0.45C**: TIME also scaled the wobble's depth, so above 100 each tick's step got bigger. CHORUS and TAPE (and their combos) keep the depth of TIME 100 from there up; JUNO, FLANGER and
+  RESO+JUNO unchanged. Model, loudest while TIME turns: CHORUS at 149 -39 -> -43, at 183 -38 -> -43; TAPE 0.4-3.4 dB. Not on hardware yet.
+- Next if it is still heard: moving the taps twice as often, 6 dB more in the model, sound unchanged, but the taps then take about twice the time from the main loop.

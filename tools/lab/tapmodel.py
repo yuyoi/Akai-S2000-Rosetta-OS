@@ -33,7 +33,7 @@ def run(name, T=T_at, sec=8.3, glide="now", fb=100, rev="dip", x=None, note=220.
                 q.far = 1; q.g = math.copysign(max(0, abs(q.g) - farstep), q.tg)
                 if q.g == 0: q.d = q.td; q.far = 0
             else: q.d += step(q.td - q.d, "mov"); q.g += max(-farstep, min(farstep, q.tg - q.g))
-            q.ph = (q.ph + q.m["inc"]) & 65535; d = q.d + wow * q.m["depth"] * math.sin(2 * math.pi * q.ph / 65536); i = int(d); f = math.floor((d - i) * 256) / 256; taps += [(q.g * (1 - f), q.r, i), (q.g * f, q.r, i + 1)]
+            q.ph = (q.ph + q.m["inc"]) % 65536; d = q.d + wow * q.m["depth"] * math.sin(2 * math.pi * q.ph / 65536); i = int(d); f = math.floor((d - i) * 256) / 256; taps += [(q.g * (1 - f), q.r, i), (q.g * f, q.r, i + 1)]
         if len(S) <= 6:
             for q, d0 in zip(S, base): q.td = sc(d0, Tn); q.d += step(q.td - q.d, "still"); i = int(q.d); f = q.d - i; taps += [(q.g * (1 - f), q.r, i), (q.g * f, q.r, i + 1)]
         else:

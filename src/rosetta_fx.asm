@@ -797,7 +797,12 @@ fx_apply:
         mov [cs:di + M_TCENTER], ax
         mov ax, [cs:si + 7]
         mov bx, [cs:ptime]
-        call scaleu
+        cmp word [cs:si + 5], 512 ; CHORUS, TAPE: above TIME 100 the wobble stays as deep as at 100 (0.45: deeper = bigger steps, "chorus
+        jb .dp                ; has it from 100T and up"). JUNO and FLANGER are shorter and keep theirs
+        cmp bx, 100
+        jbe .dp
+        mov bx, 100
+.dp:    call scaleu
         shl ax, 4             ; 1/16 samples
         mov [cs:di + M_TDEPTH], ax
         mov ax, [cs:si + 9]   ; phase increment * RATE
