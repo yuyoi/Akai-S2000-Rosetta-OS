@@ -16,6 +16,8 @@ REV_V0    equ 29              ; reverse voices: odd, because every sample-RAM DM
 REV_V1    equ 27              ; start-address high bits (harmless for samples below 1M words, not for ours)
 SL        equ 512             ; words per slice
 FADE      equ 1024            ; crossfade (2 slices)
+XF        equ 256             ; the seam's blend (its loop counts in a byte)
+RV_KEEP   equ 0x800           ; in LABBUF
 VOICES    equ 0x9F80          ; 2D95: voice table, 0x1BC each, +14D bit 0 = reserved (2345:7A49)
 
 rev_run:
@@ -177,15 +179,20 @@ rev_slice:
         mov cl, 9
         shl ax, cl            ; * SL
         mov [cs:rv_c], ax
+        sub word [cs:rv_cap], SL ; the sound before this chunk = after its end, backwards: kept for the seam
         mov ax, [cs:rv_cap]
-        sub ax, SL
         mov bx, [cs:rv_c]
         call rev_copy
-        mov ax, [cs:rv_cap]
-        sub ax, 2 * SL
-        mov bx, [cs:rv_c]
-        add bx, SL
-        call rev_copy
+        add word [cs:rv_cap], SL
+        push ds
+        mov ax, LABBUF
+        mov ds, ax
+        mov si, 2 * XF - 2
+.k:     mov ax, [si]
+        mov [si + RV_KEEP], ax
+        sub si, 2
+        jns .k
+        pop ds
 .s1:    mov ax, [cs:rv_j]
         inc ax
         mov cl, 9
@@ -200,6 +207,32 @@ rev_slice:
         cmp ax, [cs:rv_nsl]
         jb .r
         mov word [cs:rv_j], 0
+; the seam (0.42): LABBUF has the chunk's first SL samples now. Behind its end goes: what really came there, blended in XF samples into those first
+; ones. The voice jumps back C samples from the middle of that copy, where both sides are the same. Before, it jumped from the end to the start at
+; full level (OCT +1, which REVERSE starts with, plays a chunk twice) and while the late fade was still sounding: a click or two per chunk.
+        push ds
+        mov ax, LABBUF
+        mov ds, ax
+        xor si, si
+        xor cx, cx
+.m:     mov ax, [si]
+        imul cx
+        mov bx, ax
+        mov bp, dx
+        mov di, XF
+        sub di, cx
+        mov ax, [si + RV_KEEP]
+        imul di
+        add ax, bx
+        adc dx, bp
+        mov [si], ah
+        mov [si + 1], dl
+        add si, 2
+        inc cl
+        jnz .m
+        pop ds
+        mov bx, [cs:rv_c]
+        call rev_put
         call rev_play
 .r:     ret
 
@@ -229,6 +262,11 @@ rev_copy:
         loop .f
         pop ds
         pop bx
+        pop word [0x78E6]
+        pop word [0x78E4]
+rev_put:                      ; LABBUF -> word bx of the current buffer
+        push word [0x78E4]
+        push word [0x78E6]
         mov al, [cs:rv_k]     ; 4 buffers (0.41; 2 before: the next recording wrote over the end that was still fading out = a
         and al, 2             ; click per chunk)
         shl al, 6             ; k & 2: the upper half of the 64K words, a chunk + FADE is less than that
@@ -279,7 +317,8 @@ rev_play:
         call vfade
         xor bl, REV_V0 ^ REV_V1
 .of:    mov ax, [cs:rv_c]
-        add ax, FADE
+        mov [cs:vs_loop], ax
+        add ax, (XF + SL) / 2
         mov [cs:vs_len], ax
         mov ax, 0x1000
         cmp byte [cs:rp_oct], 0
@@ -401,7 +440,7 @@ vstart:
         VSEL 2                ; loop multiplier -1.0, loop = the whole chunk
         mov ax, 0xF000
         out 0x84, ax
-        mov ax, [cs:vs_len]
+        mov ax, [cs:vs_loop]
         out 0x82, ax
         VSEL 1                ; rate, end = hi:len (bits 23-20 / 19-4, relative loop)
         mov ax, [cs:vs_rate]
@@ -454,7 +493,8 @@ rv_ws:    dw 0, 0             ; write position at its start
 rv_cl:    dw 0, 0             ; its chunk length
 vs_hi:    db 0
 vs_off:   dw 0                ; its start in that bank / 16
-vs_len:   dw 0
+vs_len:   dw 0                ; where it jumps back ...
+vs_loop:  dw 0                ; ... and how far
 vs_rate:  dw 0
 vs_lvl:   dw 0
 vs_send:  dw 0

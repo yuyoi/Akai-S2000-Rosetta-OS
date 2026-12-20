@@ -539,6 +539,7 @@ lab_cmd:
         or ax, ax
         jz .toff
         mov [cs:vs_len], ax
+        mov [cs:vs_loop], ax
         mov al, [cs:mb_addr + 2]
         mov [cs:vs_hi], al
         mov word [cs:vs_off], 0

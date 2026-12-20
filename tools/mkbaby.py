@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 OS_BLOCK, OS_SIZE = 17, 0x40000
-VERSION = "0.41"
+VERSION = "0.42"
 LINE = "C"                            # the colour screen's own line (git branch colour, from 0.34); "" = the normal one
 NAME = VERSION + LINE                 # 0.37C
 SHORT = NAME.replace(".", "") if LINE else NAME          # where there is room for 12 characters only

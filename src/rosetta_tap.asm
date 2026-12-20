@@ -8,7 +8,7 @@
 ;  - it ran once per pass of the OS's wait loop (2-4 ms). Now it also gets a turn between the OS's small jobs in that loop
 ;    (0FE4:019C, 31 times a pass), so every 0.511 ms tick. Still main loop: nothing else talks to the chip meanwhile.
 ;  - the sine table has 256 steps, up to 2 samples apart at JUNO's depth. Now the values between them are filled in.
-; Lab: CC 31 = 1-126 waits that many short steps after the sample clock (0 = none), 127 = written at once, no waiting, with the coarse steps;
+; Lab: CC 31 = 1-126 waits that many short steps after the sample clock (0 = none);
 ; CC 30 = n: at least n ticks between two moves (0 = every tick).
 %include "rosetta_tapdefs.inc"
 
@@ -78,8 +78,6 @@ tap_run:
         xor bh, bh
         add bx, bx
         mov ax, [cs:sintab + bx]    ; Q14
-        cmp byte [cs:par + 11], 127
-        je .sin
         mov bp, ax
         add bx, 2
         and bx, 0x1FF
@@ -90,7 +88,7 @@ tap_run:
         mov al, ah
         mov ah, dl
         add ax, bp
-.sin:   imul word [si + M_DEPTH]    ; dx:ax = sin (Q14) * depth (samples)
+        imul word [si + M_DEPTH]    ; dx:ax = sin (Q14) * depth (samples)
         mov bl, ah                  ; (the depth is in 1/16 samples: 18 bits behind the point)
         shr bl, 2
         mov bh, dl
@@ -142,8 +140,6 @@ pair_out:
         sub ax, cx
         mov [cs:tap_len], ax
         mov cl, [cs:par + 11]
-        cmp cl, 127
-        je .four                    ; like 0.36
         or cl, cl
         jnz .sync
         mov cl, dl                  ; the lower number of the two
@@ -518,13 +514,19 @@ st_cross:
         ja .far
 .glide: push cx
         push di
+        cmp ax, 2048                ; the target moved far away meanwhile: on to a whole sample, then it can cross over
+        ja .fine
+        cmp ax, 8                   ; the last few: 1/32 sample a tick (RESO's steps are this small, and its feedback makes them 10 x louder)
+        jb .fine
         shr ax, 7                   ; 1/8 sample a tick, 1/8 more for every 128 samples to go, 7/8 at most: like a tape echo
         cmp ax, 6
         jbe .sp
         mov al, 6
 .sp:    inc ax
         shl al, 5
-        mul byte [cs:tap_n]         ; 0 or 1
+        jmp .st
+.fine:  mov al, 8
+.st:    mul byte [cs:tap_n]         ; 0 or 1
         mov cx, bp
         or dh, dh
         js .down

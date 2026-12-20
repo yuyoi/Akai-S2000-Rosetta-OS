@@ -15,6 +15,7 @@ for wild in (0, 127):
                 cc(n, v); ui.ticks(gap) if gap else None
             ui.ticks(1500); play(); ends.append({k: x[1] for k, x in now().items()})
         mods = mu.mem_read(0x3EA00 + int(next(l.split()[2] for l in open(os.path.join(os.path.dirname(img), "lo_syms.inc")) if "LO_nmods " in l), 16), 1)[0]
-        same = set(ends[0]) == set(ends[1]) if mods else ends[0] == ends[1]; bad += not same
+        still = lambda e: sorted(d for f, d in e.items() if f >= 12 or not mods)      # (0.41: a still tap and its partner change jobs; a moving pair has no fixed place)
+        same = still(ends[0]) == still(ends[1]); bad += not same
         print("wild" if wild else "    ", t, "moving" if mods else "still ", len(ends[0]), "taps", "ok" if same else f"DIFFERENT {ends}")
 print("bad:", bad, "| alive:", ui.screen())

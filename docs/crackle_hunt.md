@@ -98,4 +98,9 @@ CPU cost on hardware: not measured. A/B on a running 0.36C over Wi-Fi: tools/lab
   - REVERSE: a click per chunk (-25 dB, up to -2 dB after TIME moved). Two buffers, and the next recording wrote over the end that was still fading out.
 - **0.41C**: moving pairs on taps 1-8, each pair written at its own moment; TIME glides like a tape echo (1/8 - 7/8 sample a tick) on ECHO, PINGPONG, DUB, RESO
   and their combos, only further than 2048 samples is a crossfade; REVERSE has four buffers (emulator, TIME thrown about: 54 writes into a playing one -> 0).
-  Not on hardware yet. Left: reverbs dip to ~50 % while TIME turns, TAPE on far pulls.
+  Left: reverbs dip to ~50 % while TIME turns, TAPE on far pulls.
+- **0.41C on hardware, the same recordings (5-19 kHz against the tone, T still):** ECHO+CHO -39 -> -54 dB, PING+CHO -38 -> -52, DUB+FLG -52 -> -58, TAPE+RES -54 -> -56,
+  the single effects unchanged (-52 to -58). REVERSE not better: one jump per chunk, -12 to -16 dB. Nobody has listened yet.
+- **0.42C**: that jump = the voice going from the chunk's end to its start at full level (REVERSE starts with OCT +1, which plays a chunk twice), and once more in the
+  late fade. Now the end is blended into a copy of the start and the loop lies inside the copy. Rendered from what the code writes (tools/lab/revsound.py):
+  -14 dB in 0.41C, as recorded, -44 in 0.42C. Glides of under 8 samples go 1/32 sample a tick (RESO: -36 dB while T turns, in 0.40C too). Not on hardware yet.
