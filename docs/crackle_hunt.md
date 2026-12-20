@@ -106,3 +106,4 @@ CPU cost on hardware: not measured. A/B on a running 0.36C over Wi-Fi: tools/lab
   -14 dB in 0.41C, as recorded, -44 in 0.42C. Glides of under 8 samples go 1/32 sample a tick (RESO: -36 dB while T turns, in 0.40C too).
 - **0.42C on hardware, same recordings, the loudest sharp sound (5-19 kHz against the tone) while T turns:** REVERSE -25 -> -49 dB; T still -33 -> -50. RESO unchanged (-36),
   loudest where its comb sits on the note, so probably the resonance lifting the tone's own overtones and not a click; not proven. Nobody has listened yet.
+- **0.42C by ear:** RESO, ECHO+CHO, PING+CHO, ECHO+FLG, DUB+JUNO, DUB+FLG no clicks; ECHO and DUB barely audible; PING+JUNO slightly more. PLATE still bad (next). RESO+JUNO must stay as it is.
