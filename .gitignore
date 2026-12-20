@@ -39,6 +39,7 @@ hw/colour_screen/firmware/s2000_panel/build/
 
 # her pictures and 3D model: private, stay on his machine
 hw/colour_screen/firmware/s2000_panel/her_clip.h
+hw/colour_screen/firmware/s2000_panel/her_dance.h
 hw/colour_screen/firmware/show/
 hw/colour_screen/firmware/s2000_panel/her_mesh.h
 # our own source, not Akai data

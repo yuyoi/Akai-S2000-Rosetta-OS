@@ -31,7 +31,7 @@ static void HOT her() {
   int a = herY > y0 ? herY : y0, b = herY + herH < y0 + SH ? herY + herH : y0 + SH;
   for (int y = a; y < b && herW; y++) {
     const uint8_t *c = m.pic + (y - herY) * herW, *k = c + herW * herH; uint16_t* p = px + (y - y0) * W + herX;
-    for (int x = 0; x < herW; x++) { int v = k[x]; if (v == 15) p[x] = pal[c[x]]; else if (v) p[x] = mix(p[x], pal[c[x]], v * 32 / 15); }
+    for (int x = 0; x < herW; x++) { int v = k[x]; if (v == 15) p[x] = inks[c[x]]; else if (v) p[x] = mix(p[x], inks[c[x]], v * 32 / 15); }
   }
   us[2] += CLOCK() - c0;
 }
@@ -62,6 +62,29 @@ static void sunsetText() {                                            // slides 
   text(fSmall, x, 112, "FIRST LIGHT 19.12.2026", 0xFFFF, n - 16);
 }
 
+static void HOT stage() {                                             // dusk, a sun that jumps on the beat, the floor, and the wave of what you play
+  const int HZ = 104, R = 56 + (int)(kick * 5); const float a = beat::at;
+  for (int y = y0; y < y0 + SH && y < H; y++) {
+    uint16_t* p = px + (y - y0) * W, c = y < HZ ? (y < 56 ? mix(0x0004, 0x200C, y * 32 / 56) : mix(0x200C, 0x7010, (y - 56) * 32 / (HZ - 56))) : mix(0x0802, 0x2007, (y - HZ) * 32 / (H - HZ));
+    for (int x = 0; x < W; x++) p[x] = c;
+    if (y < HZ) {
+      int dy = y - 66, hw = R * R - dy * dy; hw = hw > 0 ? (int)sqrtf(hw) : 0; int cut = y > 60 ? (y - 60) / 7 + 1 : 0;
+      if (hw && !(cut && y % 7 < cut)) { int k = (y - 10) * 32 / 94; uint16_t s = mix(0xFD8C, 0xD0F3, k < 0 ? 0 : k > 32 ? 32 : k); for (int x = W / 2 - hw; x <= W / 2 + hw; x++) p[x] = mix(p[x], s, 20 + (int)(kick * 10)); }
+    } else {
+      float f = 14.f / (y - HZ + 1) * 5 + a, g = 14.f / (y - HZ + 2) * 5 + a; int d = y - HZ; bool cross = floorf(f) != floorf(g);      // one line per beat runs at us
+      if (cross || !d) for (int x = 0; x < W; x++) p[x] = mix(p[x], 0x7C9F, d ? (d > 12 ? 20 : 6 + d) : 26);
+      for (int i = -14; i <= 14; i++) { int x = W / 2 + (int)(i * (16 + d * 1.5f)); if ((unsigned)x < W) p[x] = mix(p[x], 0x7C9F, d > 14 ? 14 : 2 + d); }
+    }
+    for (int x = 0; x < W; x++) {                                     // the wave: a white-hot line, its colour around it, a soft fill to the middle
+      int d = y < crest[x] ? crest[x] - y : y > trough[x] ? y - trough[x] : 0;
+      if (d <= 1) p[x] = d ? neon[x] : mix(neon[x], 0xFFFF, 22);
+      else if (d < 9) p[x] = mix(p[x], neon[x], (9 - d) * (10 + glow / 3) >> 3);
+      else if ((y > trough[x] && y < 71) || (y < crest[x] && y > 71)) p[x] = mix(p[x], neon[x], 7);
+    }
+  }
+  for (int i = 0; i < 50; i++) { uint32_t h = hash(i); int x = h % W, y = (h >> 12) % 60; if (y < crest[x] - 3 || y > trough[x] + 3) dot(x, y, 0xFFFF, 6 + (int)(9 * (1 + sinf(t * 2 + i)))); }
+}
+
 static void home() {                                                  // stands still: every dot comes from show::page
   const uint16_t BG = 0x0862, DIM = 0x31A7, G = 0x56F1;
   rect(0, 0, W, H, BG);
@@ -85,7 +108,8 @@ static void dark() {                                                  // opens f
 
 static void strip(int n, uint16_t* to) {                              // to: SH lines
   px = to; y0 = n * SH;
-  uint32_t c0 = CLOCK(); if (act == 0) sunset(); else home(); us[1] += CLOCK() - c0;
+  uint32_t c0 = CLOCK(); if (act == 2) stage(); else if (act == 0) sunset(); else home(); us[1] += CLOCK() - c0;
+  if (act == 2) { text(fSmall, 9, 125, playing, 0x0802); text(fSmall, 8, 124, playing, 0xC61F); her(); return; }      // she is always in front
   if (act == 0) her();
   c0 = CLOCK(); if (act == 0) sunsetText(); us[4] += CLOCK() - c0;
   dark();

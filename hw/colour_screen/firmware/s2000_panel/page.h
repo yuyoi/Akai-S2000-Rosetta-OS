@@ -54,10 +54,10 @@ button:focus-visible,select:focus-visible{outline:2px solid #2258c7;outline-offs
 #dot{position:absolute;width:38px;height:38px;margin:-19px;border-radius:50%;background:var(--hot);left:50%;top:50%;pointer-events:none;box-shadow:0 0 16px var(--hot)}
 .ax{position:absolute;color:#c9c6bb;pointer-events:none}
 small{display:block;color:var(--soft);font-weight:500;margin:0 0 5px}
-section{display:none}body[data-t=pads] #A,body[data-t=keys] #B,body[data-t=xy] #C{display:block}
+#show{margin:0}section{display:none}body[data-t=pads] #A,body[data-t=keys] #B,body[data-t=xy] #C{display:block}
 @media(min-width:860px){#box{grid-template-columns:1fr 1fr;column-gap:26px}header{grid-column:1/3}#glass{grid-column:1}#tabs{grid-column:1;grid-template-columns:1fr 1fr}#tabs [data-t=pads]{display:none}
- #A{display:block!important;grid-column:2;grid-row:2/6}#B,#C{grid-column:1}body[data-t=pads] #B{display:block}body[data-t=pads] #tabs [data-t=keys]{background:var(--ink);color:var(--key)}}
-@media(max-width:859px) and (orientation:landscape){#box{grid-template-columns:1fr 1fr}header{display:none}#tabs{grid-column:1}#glass{grid-column:1}section{grid-column:2;grid-row:1/5}#pads{width:min(100%,calc(100vh - 80px))}}
+ #A{display:block!important;grid-column:2;grid-row:2/6}#B,#C,#show{grid-column:1}body[data-t=pads] #B{display:block}body[data-t=pads] #tabs [data-t=keys]{background:var(--ink);color:var(--key)}}
+@media(max-width:859px) and (orientation:landscape){#box{grid-template-columns:1fr 1fr}header{display:none}#tabs{grid-column:1}#glass{grid-column:1}#show{grid-column:1;grid-row:3}section{grid-column:2;grid-row:1/5}#pads{width:min(100%,calc(100vh - 80px))}}
 </style>
 <body data-t=pads><div id=box>
 <header><b>S2000</b><i>Rosetta OS</i><span id=st>Connecting</span></header>
@@ -74,6 +74,7 @@ section{display:none}body[data-t=pads] #A,body[data-t=keys] #B,body[data-t=xy] #
 <button id=snd style="width:100%;margin-bottom:10px;background:var(--hot);color:#fff">SOUNDS FROM THIS PHONE</button><div class="row r3"><select id=th aria-label="Theme"></select><button id=view>NEXT VIEW</button><button id=upd>UPDATE PANEL</button></div></section>
 <section id=C><div id=xy><div id=dot></div><span class=ax style="left:10px;bottom:8px" id=lx></span><span class=ax style="left:10px;top:8px" id=ly></span></div>
 <div class="row r2"><label><small>Sideways</small><select id=cx style="width:100%"></select></label><label><small>Up and down</small><select id=cy style="width:100%"></select></label></div></section>
+<div class="row r2" id=show><button id=dance>DANCE SCREEN</button><button id=tap>TAP THE BEAT</button></div>
 </div><script>
 const $=i=>document.getElementById(i),all=s=>[...document.querySelectorAll(s)],N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const CC=[[103,'FX wet'],[104,'FX time'],[105,'FX feedback'],[106,'FX rate'],[107,'FX input'],[20,'Synth CC 20'],[21,'Synth CC 21'],[22,'Synth CC 22'],[23,'Synth CC 23'],[24,'Synth CC 24'],[25,'Synth CC 25'],[1,'Mod wheel'],[7,'Volume']];
@@ -94,7 +95,7 @@ theme(+(keep('th')||0));
 const say=(t,bad)=>{$('st').textContent=t;$('st').className=bad?'bad':''};
 function go(){ws=new WebSocket('ws://'+location.hostname+':81/');ws.binaryType='arraybuffer';
  ws.onmessage=e=>{if(typeof e.data!='string')return draw(new Uint8Array(e.data));
-  const[k,v]=e.data.split(' ');if(k=='theme')return theme(+v);document.body.classList.toggle('off',k!='2');k=='2'?say('v'+v):k=='1'?say('Pads are off: start the S2000 with the 0.36 stick in',1):say('Waiting for the S2000',1)};
+  const[k,v]=e.data.split(' ');if(k=='theme')return theme(+v);if(k=='dance')return $('dance').classList.toggle('l',v=='1');document.body.classList.toggle('off',k!='2');k=='2'?say('v'+v):k=='1'?say('Pads are off: start the S2000 with the 0.36 stick in',1):say('Waiting for the S2000',1)};
  ws.onclose=()=>{document.body.classList.add('off');say('Panel is gone, trying again',1);setTimeout(go,1000)}}
 go();
 // ---- keys: held as long as you hold them
@@ -128,6 +129,8 @@ const PK='zxcvasdfqwer1234',GO={ArrowLeft:4,ArrowRight:0,Escape:5,Enter:21,Backs
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey||e.target.tagName=='SELECT')return;const i=PK.indexOf(e.key.toLowerCase());
  if(i>=0){if(!e.repeat)hit('k'+i,i,e.shiftKey?127:100)}else if(e.key=='ArrowUp'||e.key=='ArrowDown'){e.preventDefault();spin(e.key=='ArrowUp'?15:-15)}else if(e.key in GO&&!e.repeat){e.preventDefault();tap(GO[e.key])}});
 addEventListener('keyup',e=>{const i=PK.indexOf(e.key.toLowerCase());if(i>=0)off('k'+i)});
+// ---- the screen where she dances to what you play
+$('dance').onclick=()=>{if(ws.readyState==1)ws.send('dance')};$('tap').onpointerdown=e=>{e.preventDefault();if(ws.readyState==1)ws.send('tap')};
 // ---- tabs, XY
 const tab=t=>{document.body.dataset.t=t;keep('tab',t);all('#tabs button').forEach(b=>b.classList.toggle('l',b.dataset.t==t))};all('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));tab(keep('tab')||'pads');
 for(const[k,n]of CC){$('cx').add(new Option(n,k));$('cy').add(new Option(n,k))}$('cx').value=keep('cx')||103;$('cy').value=keep('cy')||104;

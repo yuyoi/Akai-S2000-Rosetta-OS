@@ -12,6 +12,7 @@ extern Screen tft;
 namespace showtask {
 
 volatile bool want = false, busy = false, boot = true, still = false;      // boot = play it (again), still = home is on the screen
+volatile bool dance = false; char line[17] = "                ";                // dance = that screen instead, line = the S2000's first line
  volatile int fps10 = 0, drawUs = 0; bool ok = false, quick = false;
 
 static TaskHandle_t helper = nullptr, mainTask = nullptr; static volatile int helpStrip; static uint16_t* volatile helpTo;
@@ -39,16 +40,17 @@ void run(void*) {
   mainTask = xTaskGetCurrentTaskHandle(); if (ok) xTaskCreatePinnedToCore(help, "show2", 4096, nullptr, 1, &helper, 0);
   if (!ok) { Serial.println("show: not enough memory"); vTaskDelete(nullptr); }
   show::begin(q);
-  uint32_t t0 = 0, n = 0, from = 0; bool in = false;                 // in = our picture is on the screen
+  uint32_t t0 = 0, n = 0, from = 0; bool in = false, danced = false; // in = our picture is on the screen
   for (;;) {
     if (!want) { busy = false; still = false; in = false; delay(10); continue; }
-    if (still && !boot && !show::news) { busy = false; delay(20); continue; }
+    if (still && !boot && !show::news && !dance) { busy = false; delay(20); continue; }
     busy = true; if (!want) continue;
     uint32_t now = millis();
     if (boot || !in) { t0 = now - (boot ? 0 : (uint32_t)(show::LEN * 1000) + 1); from = now; n = 0; in = true; boot = false; }
-    show::news = false; still = now - t0 > show::LEN * 1000;          // this picture is the last one for now
+    bool d = dance; if (d != danced) { danced = d; from = now; n = 0; if (d) { show::noteOut = show::noteIn; show::hush = true; } else if (!boot) t0 = now - (uint32_t)(show::LEN * 1000) - 1; }
+    show::news = false; still = !d && now - t0 > show::LEN * 1000;          // this picture is the last one for now
     uint32_t a = micros(), wait = 0;
-    show::frame((now - t0) / 1000.f);
+    if (d) show::dance(now, line); else show::frame((now - t0) / 1000.f);
     tft.startWrite();
     for (int s = 0; s < show::STRIPS; s += 2) {                       // two strips at a time, while the two before go out to the screen
       uint16_t *p = buf[b], *p2 = buf[b + 1]; b ^= 2;

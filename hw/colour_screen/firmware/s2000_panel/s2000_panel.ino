@@ -28,7 +28,7 @@ HD44780 lcd;
 WebServer http(80);
 Phones ws(81);
 
-enum View { LIVE, SHOW, FIT, COLOURS, INFO, NVIEWS };
+enum View { LIVE, DANCE, SHOW, FIT, COLOURS, INFO, NVIEWS };
 int view = SHOW;                                     // the boot screen, then the home page
 bool redraw = true, demo = true, apUp = false;
 uint8_t rom[256][8];                                 // 5x8 dots per character, bit 4 = left
@@ -163,7 +163,8 @@ void sendLcd(int client = -1) {                      // 'L' + 32 cells x 8 rows:
   if (client < 0) ws.screen(b, sizeof b); else ws.sendBIN(client, b, sizeof b);
 }
 
-void nextView() { view = (view + 1) % NVIEWS; redraw = true; }
+void show1(int v) { view = v % NVIEWS; redraw = true; }
+void nextView() { show1(view + 1); }
 
 const char* WHY_START() {                            // why the panel started: a crash must not look like a power-on
   switch (esp_reset_reason()) { case ESP_RST_POWERON: return "power"; case ESP_RST_SW: return "an update"; case ESP_RST_BROWNOUT: return "LOW VOLTAGE"; case ESP_RST_PANIC: return "A CRASH"; case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: case ESP_RST_WDT: return "A HANG"; default: return "something else"; }
@@ -174,12 +175,14 @@ String akaiLine() {                                  // for the page: 0 = no S20
 }
 
 void onWs(uint8_t id, WStype_t type, uint8_t* p, size_t n) {
-  if (type == WStype_CONNECTED) { sendLcd(id); String s = akaiLine(); ws.sendTXT(id, s); s = "theme " + String(theme::now); ws.sendTXT(id, s); }
+  if (type == WStype_CONNECTED) { sendLcd(id); String s = akaiLine(); ws.sendTXT(id, s); s = "theme " + String(theme::now); ws.sendTXT(id, s); s = view == DANCE ? "dance 1" : "dance 0"; ws.sendTXT(id, s); }
   else if (type == WStype_DISCONNECTED) midi::allOff();
   else if (type == WStype_BIN && n == 3) {           // see page.h
     if (p[0] == akai::KEY) akai::key(p[1], p[2]); else if (p[0] == akai::WHEEL) akai::wheel((int8_t)p[1]); else midi::send(p[0], p[1], p[2]);
   }
   else if (type == WStype_TEXT && n == 4 && !memcmp(p, "view", 4)) nextView();
+  else if (type == WStype_TEXT && n == 5 && !memcmp(p, "dance", 5)) show1(view == DANCE ? LIVE : DANCE);
+  else if (type == WStype_TEXT && n == 3 && !memcmp(p, "tap", 3)) show::tapped = true;
   else if (type == WStype_TEXT && n > 6 && n < 10 && !memcmp(p, "theme ", 6)) { theme::use(atoi((const char*)p + 6)); theme::save(); redraw = true; String s = "theme " + String(theme::now); ws.tell(s); }
 }
 
@@ -228,16 +231,17 @@ void setup() {
   http.begin();
   // Its own task at the lowest priority: the server waits up to 5 s for a slow phone, and notes must not wait with it.
   xTaskCreatePinnedToCore([](void*) { for (;;) { http.handleClient(); delay(2); } }, "web", 8192, nullptr, 0, nullptr, 0);
-  http.on("/stat", [] { http.send(200, "text/plain", String(showtask::ok ? "show ok, " : "show FAILED, ") + (showtask::quick ? "" : "unzipper in SLOW memory, ") + String(showtask::fps10 / 10.f, 1) + " fps, drawing " + String(showtask::drawUs / 1000.f, 1) + " ms, free memory " + String(ESP.getFreeHeap() / 1024) + " KB, smallest so far " + String(ESP.getMinFreeHeap() / 1024) + " KB, S2000 " + akaiLine() + " (" + String(akai::polls) + " looks, " + String(akai::sent) + " sent, " + String(akai::lost) + " lost), " + ws.dropped + " phones dropped, started by " + WHY_START() + ", view " + String(view) + (view == LIVE ? (liveList >= 0 ? ", menu list" : ", the S2000's text") : view != SHOW ? "" : showtask::still ? ", home page, still" : ", boot screen") + ", letters " + String(liveUs) + " us; last picture: unpack " + String(show::us[0]) + " background " + String(show::us[1]) + " her " + String(show::us[2]) + " text " + String(show::us[4]) + " us"); });
+  http.on("/stat", [] { http.send(200, "text/plain", String(showtask::ok ? "show ok, " : "show FAILED, ") + (showtask::quick ? "" : "unzipper in SLOW memory, ") + String(showtask::fps10 / 10.f, 1) + " fps, drawing " + String(showtask::drawUs / 1000.f, 1) + " ms, free memory " + String(ESP.getFreeHeap() / 1024) + " KB, smallest so far " + String(ESP.getMinFreeHeap() / 1024) + " KB, S2000 " + akaiLine() + " (" + String(akai::polls) + " looks, " + String(akai::sent) + " sent, " + String(akai::lost) + " lost), " + ws.dropped + " phones dropped, started by " + WHY_START() + ", view " + String(view) + (view == LIVE ? String(liveList >= 0 ? ", menu list" : ", the S2000's text") : view == DANCE ? String(", she dances, ") + String(beat::bpm, 1) + " a minute, wave of " + (wavebox::known ? show::playing : "plain tones") + " in " + show::danceUs + " us" : view != SHOW ? String("") : String(showtask::still ? ", home page, still" : ", boot screen")) + ", letters " + String(liveUs) + " us; last picture: unpack " + String(show::us[0]) + " background " + String(show::us[1]) + " her " + String(show::us[2]) + " text " + String(show::us[4]) + " us"); });
   http.on("/list", [] {                              // for checking a list on a PC: /list?l=0&sel=3 -> 428 x 142 dots, as they go to the screen
     int l = constrain(http.arg("l").toInt(), 0, NLISTS - 1), sel = constrain(http.arg("sel").toInt(), 0, LISTS[l].n - 1);
     if (!menu::ready()) { http.send(500, "text/plain", "no memory"); return; }
     http.setContentLength(428 * 142 * 2); http.send(200, "application/octet-stream", "");
     for (int r = 0; r <= menu::ROWS; r++) { menu::paint(l, sel, r); http.sendContent((const char*)menu::row->getBuffer(), 428 * 2 * (r ? menu::ROW : menu::HEAD)); }
   });
-  http.on("/boot", [] { view = SHOW; redraw = true; showtask::boot = true; http.send(200, "text/plain", "playing the boot screen\n"); });
+  http.on("/boot", [] { show1(SHOW); showtask::boot = true; http.send(200, "text/plain", "playing the boot screen\n"); });
   home::begin();
   ws.start(); ws.onEvent(onWs);
+  midi::heard = [](uint8_t n, uint8_t v) { if (showtask::dance) show::note(n, v); };
   showtask::begin();
 #if LCD_TAP
   lcdtap::begin();                                   // last: from here core 1 is taken
@@ -265,7 +269,13 @@ void loop() {
   was = now;
 
   static int kbShown = -1;
-  bool play = view == SHOW && fwupdate::kb < 0;
+  static bool danced = false;                        // only here: the phones' line belongs to this loop
+  if (danced != (view == DANCE)) { danced = !danced; showtask::dance = danced; String s = danced ? "dance 1" : "dance 0"; ws.tell(s); }
+  bool play = (view == SHOW || view == DANCE) && fwupdate::kb < 0;
+  if (view == DANCE) {
+    static uint32_t wrote = 0; wavebox::mem = scsi::disk.mem; for (int i = 0; i < 16; i++) showtask::line[i] = lcd.at(i, 0);
+    if (wrote != store::touched) { wrote = store::touched; show::changed = true; }
+  }
   if (!play && showtask::want) showtask::stop();
   if (fwupdate::kb != kbShown) {
     int kb = fwupdate::kb;
