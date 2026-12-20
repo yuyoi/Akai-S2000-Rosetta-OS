@@ -24,6 +24,10 @@ tap_run:
         mov [cs:tap_acc], cl
         retf
 .now:   mov byte [cs:tap_acc], 0
+        cmp cl, 1                   ; late (the OS was busy with notes)? Never catch up: that is one big jump, a click.
+        jbe .one                    ; Carry on from here; the LFO is a little slower for a moment instead (0.38)
+        mov cl, 1
+.one:
         push ds
         mov ax, MENU_SEG
         mov ds, ax
