@@ -32,6 +32,9 @@ struct Pins {                                                        // open dra
     REG_WRITE(GPIO_OUT_W1TS_REG, DATA & ~pull[b]); REG_WRITE(GPIO_OUT_W1TC_REG, pull[b]);
     for (int i = 0; i < 12; i++) __asm__ __volatile__("nop");        // the byte has to stand on the wires 55 ns before REQ
   }
+  static inline __attribute__((always_inline)) void next(uint8_t b) { REG_WRITE(GPIO_OUT_W1TS_REG, DATA & ~pull[b]); REG_WRITE(GPIO_OUT_W1TC_REG, pull[b]); }
+  static inline __attribute__((always_inline)) uint32_t ackRst() { uint32_t h = ~REG_READ(GPIO_IN1_REG); return (h & hi(P_ACK) ? L_ACK : 0) | (h & hi(P_RST) ? L_RST : 0); }
+  static constexpr uint32_t TICKS = 240; static inline __attribute__((always_inline)) uint32_t ticks() { return xthal_get_ccount(); }
   static inline __attribute__((always_inline)) void hiPin(int p, bool low) { REG_WRITE(low ? GPIO_OUT1_W1TC_REG : GPIO_OUT1_W1TS_REG, hi(p)); }
   static void phase(Phase p) { REG_WRITE(p & 1 ? GPIO_OUT_W1TC_REG : GPIO_OUT_W1TS_REG, 1u << P_IO); hiPin(P_CD, p & 2); hiPin(P_MSG, p & 4); }
   static void bsy(bool b) { hiPin(P_BSY, b); }
@@ -141,9 +144,13 @@ static String report() {
   }
   n = disk.count;
   snprintf(t, sizeof t, "\n%lu commands, %lu bytes with wrong parity, gave up %lu times\n", (unsigned long)n, (unsigned long)disk.parityErrors, (unsigned long)disk.gaveUp); s += t;
+  uint32_t k = 0, by = 0, sum[4] = {};                                // reads of a whole cluster that follow each other
+  for (uint32_t i = n > 48 ? n - 48 : 0; i < n; i++) { const Note& c = disk.notes[i % 48]; if (c.in == 8192 && c.gap < 100000) { k++; by += c.in; sum[0] += c.gap; sum[1] += c.lead; sum[2] += c.data; sum[3] += c.held; } }
+  if (k) { snprintf(t, sizeof t, "%s: 8 KB takes %lu us on the wires (%lu of them waiting for the Akai), %lu before it, %lu between two", disk.fast ? "fast" : "simple", (unsigned long)(sum[2] / k), (unsigned long)(sum[3] / k), (unsigned long)(sum[1] / k), (unsigned long)(sum[0] / k)); s += t;
+    snprintf(t, sizeof t, " = %lu KB a second\n", (unsigned long)(by * 1000ull / 1024 * 1000 / (sum[0] + sum[1] + sum[2]))); s += t; }
   for (uint32_t i = n > 48 ? n - 48 : 0; i < n; i++) {
     Note c = disk.notes[i % 48]; String h; for (int b = 0; b < c.len; b++) { snprintf(t, 4, "%02X ", c.cdb[b]); h += t; }
-    snprintf(t, sizeof t, "%8lu ms  %-30s status %02X  asc %02X  in %lu  out %lu\n", (unsigned long)c.ms, h.c_str(), c.status, c.sense, (unsigned long)c.in, (unsigned long)c.out); s += t;
+    snprintf(t, sizeof t, "%8lu ms  %-30s status %02X  asc %02X  in %lu  out %lu  gap %lu lead %lu data %lu us\n", (unsigned long)c.ms, h.c_str(), c.status, c.sense, (unsigned long)c.in, (unsigned long)c.out, (unsigned long)c.gap, (unsigned long)c.lead, (unsigned long)c.data); s += t;
   }
   return s;
 }
@@ -170,6 +177,7 @@ static void page(WebServer& http) {
   http.on("/scsi", [&http] {
     String s;
     if (http.hasArg("id")) { int i = http.arg("id").toInt(); if (i >= 0 && i < 8 && !on) disk.id = i; else s += "ID not changed: 0-7, and only with the drive off\n"; }
+    if (http.hasArg("fast")) disk.fast = http.arg("fast") != "0";
     if (http.hasArg("on")) s += turn(true);
     if (http.hasArg("off")) s += turn(false);
     if (http.hasArg("clear")) { nCalls = 0; resets = 0; edges = 0; if (!on) disk.count = 0; }

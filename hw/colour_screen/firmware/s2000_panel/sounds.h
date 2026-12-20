@@ -96,7 +96,7 @@ async function load(v){const b=await get(v.dir*CL,CL);let prog='';for(let e=0;e<
   await key(21);const on=t=>t.startsWith('Partition')&&dec(enc(t.slice(20,32)))==v.name;let t=await text();if(!on(t)){await wheel(-60);for(let i=0;i<101&&!on(t=await text());i++)await wheel(1)}if(!on(t))await stuck();
   await key(16);if(!await until(t=>t.includes('Ent vol'),3000))await stuck();await key(21);
   t=await until(t=>t.startsWith('Clear Mem')||t.startsWith('Loading'),3000);if(t&&t.startsWith('Clear Mem'))await key($('clr').checked?9:21);
-  let seen=0;const t0=Date.now();for(;;){t=await text();if(t.startsWith('Loading'))say('Loading '+t.slice(16).trim());if(t.includes('Ent vol')){if(++seen>5)break}else seen=0;if(Date.now()-t0>180000||/full|error|not enough/i.test(t))await stuck();await wait(90)}
+  let seen=0;const t0=Date.now();for(;;){t=await text();if(t.startsWith('Loading'))say('Loading '+t.slice(16).trim());if(t.includes('Ent vol')){if(++seen>5)break}else seen=0;if(Date.now()-t0>180000||/full|error|not enough/i.test(t))await stuck();await wait(250)}
   for(let i=0;i<8&&!atHome(await text());i++){await key(5);await wait(150)}
   const is=t=>t.startsWith(prog.padEnd(12));if(prog&&!is(await text())){await wheel(-60);await wheel(-60);for(let i=0;i<128&&!is(t=await text());i++)await wheel(1)}
   say(v.name+' is on the pads.','ok')}finally{w.close()}}

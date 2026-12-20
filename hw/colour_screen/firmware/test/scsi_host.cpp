@@ -2,6 +2,7 @@
 #include <atomic>
 #include <chrono>
 #include <cstdio>
+#include <cstdlib>
 #include <thread>
 #include <vector>
 #include "../s2000_panel/scsi_target.h"
@@ -14,6 +15,7 @@ uint32_t now() { using namespace std::chrono; return (uint32_t)duration_cast<mic
 struct PC {
   static void set(uint32_t m, bool on) { if (on) us_ |= m; else us_ &= ~m; }
   static uint32_t lines() { return bus() & 31; }
+  static uint32_t ackRst() { return bus() & (ACK | RST); } static void next(uint8_t b) { put(b); } static constexpr uint32_t TICKS = 1; static uint32_t ticks() { return us(); }
   static bool io() { return bus() & IO; }
   static uint8_t data(bool& ok) { uint32_t b = bus(); uint8_t d = b / DB; ok = (b & (DB * 255 | DBP)) == code(d); return d; }
   static void letGo() { us_ &= ~(DB * 255u | DBP); }
@@ -79,6 +81,13 @@ int main() {
   g = talk(5, {0, 0, 0, 0, 0, 0}); CHECK(g.done && g.status == 0);
   talk(5, {0x08, 0, 0, 0, 1, 0}, {}, {0x80}, 100); CHECK(!(us_ & 0xFFFFFFFF));                         // the Akai hangs: let go after 5 s
   g = talk(5, {0, 0, 0, 0, 0, 0}); CHECK(g.done && g.status == 0);
+  for (int f = 0; f < 2; f++) {                                                                       // the simple and the fast way give the same bytes
+    disk.fast = f; std::vector<uint8_t> r(8192); for (auto& x : r) x = rand(); memcpy(&mem[50 * 8192], r.data(), 8192);
+    for (int k = 0; k < 20; k++) { g = talk(5, {0x08, 0, 3, 0x20, 16, 0}); CHECK(g.status == 0 && g.in == r); }
+    talk(5, {0x08, 0, 0, 0, 1, 0}, {}, {0x80}, f ? 0 : 511, true); CHECK(wait(BSY, false)); talk(5, {0x08, 0, 0, 0, 1, 0}, {}, {0x80}, 511, true); CHECK(wait(BSY, false));
+    g = talk(5, {0, 0, 0, 0, 0, 0}); CHECK(g.done && g.status == 0);
+  }
+  CHECK(disk.parityErrors == p);
   quit = true; esp.join();
   printf("%u commands, %d wrong\n", (unsigned)disk.count, bad); return bad != 0;
 }

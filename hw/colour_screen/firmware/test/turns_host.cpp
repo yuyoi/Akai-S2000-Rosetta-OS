@@ -18,6 +18,7 @@ template <int S> struct PC {
   static uint32_t bus() { return side[0] | side[1]; }
   static void set(uint32_t m, bool on) { if (on) side[S] |= m; else side[S] &= ~m; }
   static uint32_t lines() { return bus() & 31; }
+  static uint32_t ackRst() { return bus() & (ACK | RST); } static void next(uint8_t b) { put(b); } static constexpr uint32_t TICKS = 1; static uint32_t ticks() { return us(); }
   static bool io() { return bus() & IO; }
   static uint8_t data(bool& ok) { uint32_t b = bus(); uint8_t d = b / DB; ok = (b & (DB * 255 | DBP)) == code(d); return d; }
   static void letGo() { side[S] &= ~(DB * 255u | DBP); }

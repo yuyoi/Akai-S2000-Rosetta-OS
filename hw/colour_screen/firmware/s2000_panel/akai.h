@@ -59,7 +59,8 @@ static bool readGlass() {
 static void talk(void*) {
   int bad = 0; uint32_t last = 0; const uint8_t none[5] = {};
   for (;;) {
-    uint32_t every = state == AWAY ? 700 : 30, gone = millis() - last; Ev e;
+    uint32_t every = state == AWAY ? 700 : scsi::disk.fast && scsi::driveActive(250) ? 200 : 30,      // it loads: every question costs it time
+             gone = millis() - last; Ev e;
     if (xQueueReceive(q, &e, gone >= every ? 0 : pdMS_TO_TICKS(every - gone))) {
       if (state == AWAY) continue;
       bool late = e.a < 0x90 || e.a >= 0xA0 || !e.c;                  // anything but a note-on (a key going down is "late" too: its release follows)

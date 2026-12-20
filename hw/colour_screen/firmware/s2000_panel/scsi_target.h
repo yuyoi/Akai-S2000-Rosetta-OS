@@ -10,15 +10,16 @@ namespace scsi {
 enum : uint32_t { L_ATN = 1, L_BSY = 2, L_ACK = 4, L_RST = 8, L_SEL = 16 };                         // HW::lines(), 1 = pulled low = "on"
 enum Phase { DATA_OUT = 0, DATA_IN = 1, COMMAND = 2, STATUS = 3, MSG_OUT = 6, MSG_IN = 7 };         // bit 0 I/O, bit 1 C/D, bit 2 MSG
 
-struct Note { uint32_t ms; uint8_t cdb[10], len, status, sense; uint32_t in, out; };                // one command, for the log page
+struct Note { uint32_t ms; uint8_t cdb[10], len, status, sense; uint32_t in, out; uint32_t gap, lead, data, held; };      // one command, for the log page. us: since the one before, until the data, the data, and how much of that we waited for the Akai
 
 // HW needs: lines(), data(bool& parityOk), put(byte), letGo() (data lines), phase(Phase), bsy(bool), req(bool), freeAll(),
+// ackRst() (only L_ACK and L_RST, as fast as it goes), next(byte) (like put, without its pause), ticks() / TICKS (a fine clock, ticks per us),
 // settle() (at least 0.5 us), nap() (let others work, we are waiting for a slow Akai), us(), ms()
 template <class HW> struct Disk {
   static constexpr uint32_t BLOCK = 512, WAIT = 5000000;
   uint8_t* mem = nullptr; uint32_t blocks = 0; uint8_t id = 5;
   Note notes[48]; volatile uint32_t count = 0; volatile uint32_t parityErrors = 0, gaveUp = 0;
-  uint8_t sense = 0, asc = 0; bool dead = false;
+  uint8_t sense = 0, asc = 0; bool dead = false, fast = true; uint32_t held = 0, began = 0, ended = 0;      // fast = false: the simple way, to compare
   void (*wrote)(uint32_t at, uint32_t n) = nullptr;         // told after every write: which bytes are new
 
   bool until(uint32_t line, bool on) {                     // false = the Akai went away or reset the bus
@@ -32,6 +33,22 @@ template <class HW> struct Disk {
       uint32_t gone = HW::us() - t;
       if (gone > 2000) HW::nap();
       if (gone > WAIT) { dead = true; gaveUp = gaveUp + 1; return false; }
+    }
+  }
+
+  // the same for ACK, without looking at a clock unless it takes long
+  inline __attribute__((always_inline)) bool ack(bool on) {
+    for (int i = 0; i < 300; i++) { uint32_t l = HW::ackRst(); if (l & L_RST) break; if (!!(l & L_ACK) == on) return true; }
+    return until(L_ACK, on);
+  }
+  bool giveFast(const uint8_t* p, uint32_t n) {            // the next byte goes on the wires as soon as the Akai has taken this one, while ACK goes away
+    if (!n) return true;
+    uint32_t w = 0; HW::put(*p);
+    for (;;) {
+      HW::req(true); uint32_t a = HW::ticks(); if (!ack(true)) return false;
+      w += HW::ticks() - a; if (--n) HW::next(*++p);
+      HW::req(false); a = HW::ticks(); if (!ack(false)) return false;
+      w += HW::ticks() - a; if (!n) { held = w / HW::TICKS; return true; }
     }
   }
 
@@ -56,7 +73,7 @@ template <class HW> struct Disk {
 
   // true = GOOD, false = CHECK CONDITION with sense/asc set
   bool run(const uint8_t* c, uint8_t lun, Note& n) {
-    auto send = [&](const uint8_t* p, uint32_t have, uint32_t want) { uint32_t k = have < want ? have : want; n.in = k; if (k) { to(DATA_IN); give(p, k); } return true; };
+    auto send = [&](const uint8_t* p, uint32_t have, uint32_t want) { uint32_t k = have < want ? have : want; n.in = k; if (k) { to(DATA_IN); uint32_t t = HW::us(); held = 0; n.lead = t - began; if (fast) giveFast(p, k); else give(p, k); n.data = HW::us() - t; n.held = held; } return true; };
     uint8_t op = c[0], b[36] = {};
     if (op == 0x03) {                                                // REQUEST SENSE
       b[0] = 0x70; b[2] = lun ? 5 : sense; b[7] = 10; b[12] = lun ? 0x25 : asc; sense = asc = 0;
@@ -94,10 +111,10 @@ template <class HW> struct Disk {
 
   // Call when called() stays true. Runs one whole command and lets go of the bus.
   void answer() {
-    dead = false;
+    dead = false; began = HW::us();
     HW::bsy(true);
     if (!until(L_SEL, false)) { HW::freeAll(); return; }
-    Note& n = notes[count % 48]; n = Note(); n.ms = HW::ms();
+    Note& n = notes[count % 48]; n = Note(); n.ms = HW::ms(); n.gap = began - ended;
     uint8_t lun = 0, msg = 0; bool gotId = false, stop = false, refuse = false;
     for (int i = 0; i < 16 && !dead && HW::lines() & L_ATN; i++) {
       if (!i) to(MSG_OUT);
@@ -125,7 +142,7 @@ template <class HW> struct Disk {
       }
     }
     if (dead) n.status = 0xFF;
-    HW::freeAll(); count = count + 1;
+    HW::freeAll(); ended = HW::us(); count = count + 1;
   }
 };
 }  // namespace scsi
