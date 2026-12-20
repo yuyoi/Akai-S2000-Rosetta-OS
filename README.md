@@ -1,12 +1,58 @@
+<p align="center"><a href="https://www.youtube.com/shorts/0pbVsIa3wyI"><img src="docs/img/akai-s2000-colour-screen-phone-panel.png" width="900" alt="Akai S2000 with Rosetta OS: a colour screen, an MPC-style pad page on the phone, and samples loaded over Wi-Fi"></a></p>
+
+<p align="center">
+<a href="https://www.youtube.com/shorts/0pbVsIa3wyI"><img src="https://img.shields.io/badge/YouTube-watch%20it%20run-FF0000?logo=youtube&logoColor=white" alt="Watch the Akai S2000 colour screen video on YouTube"></a>
+<a href="https://discord.gg/R3CQkFdRtf"><img src="https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white" alt="Join the Discord"></a>
+<a href="https://yuyoi.github.io/Akai-S2000-Rosetta-OS/"><img src="https://img.shields.io/badge/Landing%20page-open-6b4be8" alt="Landing page"></a>
+<a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2e8b57" alt="MIT licence"></a>
+</p>
+
+# Akai S2000 Rosetta OS: the Akai S2000 mod (colour screen, MPC pads on your phone, Wi-Fi samples, effects without the EB16)
+
+**Your Akai S2000 (S-2000) from the 90s gets a colour screen, an MPC on your phone, and sounds loaded over Wi-Fi.**
+Plus reverb, echo and reverse delay with no EB16 effects board. Free and open source.
+
+| | |
+|---|---|
+| 🎨 **Colour screen** | A 2.79" colour LCD in place of the old 16x2, with 8 themes, real menu lists, and a view with a wave that moves with the notes you play |
+| 🥁 **MPC pads on your phone** | 16 pads, 4 banks, HOLD, FULL LEVEL and 16 LEVELS, an XY pad for the effects, the wheel and every key. It's a web page: no app to install |
+| 📡 **Samples over Wi-Fi** | Pick WAV / MP3 / M4A files on the phone, and they become a kit or a keyboard sound that the S2000 loads by itself |
+| 💾 **A SCSI drive that isn't there** | The panel is a 4 MB SCSI disk that keeps your sounds without power. About 370 KB/s on a real S2000 |
+| 💿 **Whole Akai sample CDs over Wi-Fi** | The ISO stays on your computer, and the panel shows it to the S2000 as a disk (🧪 tested from the PC only so far) |
+| 🎛️ **Effects without the EB16** | HALL, ROOM, PLATE, ECHO, PINGPONG, DUB, RESO and live reverse, on the voice chip's own hidden delay engine |
+
+The hardware is **an ESP32-S3, the screen, an antenna and wires**. You solder it to the empty SCSI holes inside the sampler.
+
+> **🧪 Where it stands:** this is a working prototype in **one** S2000, so expect rough edges. What is proven and what isn't:
+> [status table](#the-colour-screen--phone-panel--partially-tested). The 3D Hex Girl in the video is private and not in this repo.
+>
+> **No soldering?** The floppy / Gotek version for the stock screen is in
+> **[Akai-S2000-Rosetta-OS-Legacy](https://github.com/yuyoi/Akai-S2000-Rosetta-OS-Legacy)**.
+
+<p align="center"><a href="https://www.youtube.com/shorts/0pbVsIa3wyI"><img src="https://i.ytimg.com/vi/0pbVsIa3wyI/oar2.jpg" width="260" alt="Video: Akai S2000 with the Rosetta colour screen, Wi-Fi SCSI and the phone remote"></a><br><b><a href="https://www.youtube.com/shorts/0pbVsIa3wyI">▶ Watch it on a real S2000</a></b></p>
+
+### The screen
+
+<p align="center"><img src="docs/img/akai-s2000-colour-lcd-themes.gif" width="640" alt="The Akai S2000 home and effects screens in the 8 colour themes"><br><img src="docs/img/akai-s2000-colour-menu.png" width="640" alt="The S2000's EDIT PROGRAM menu as a colour list"></p>
+
+### The phone
+
+<p align="center"><img src="docs/img/akai-s2000-phone-mpc-pads.png" width="820" alt="Akai S2000 phone remote: MPC-style pads, the menu keys with the wheel, and the XY effects pad"></p>
+
+<sub>The screen and phone pictures are made from the panel's own code. The video is the real thing.</sub>
+
+### Build the panel
+
+1. Wire it: **[hw/colour_screen/WIRING.md](hw/colour_screen/WIRING.md)** (read the 5 V warning first).
+2. Set `WIFI_PASS` in `config.h`, then run `build.ps1 -Port COMx` in `hw/colour_screen/firmware/s2000_panel` (Arduino CLI, ESP32-S3).
+3. Build the S2000's boot disk ([Quick start](#quick-start-build-your-own-disk)) and boot it.
+4. Join the Wi-Fi called **S2000** on your phone and open `http://192.168.4.1`.
+
+## Rosetta OS itself
+
 <p align="center"><img src="docs/mascot/roland_chan_boot.gif" width="560" alt="Rosetta OS boot animation: pixel-art mascot on an LCD"></p>
 
-<p align="center"><a href="https://discord.gg/R3CQkFdRtf"><img src="https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white" alt="Join the Discord"></a></p>
-
-# Akai S2000 Rosetta OS: the Akai S2000 mod (custom firmware + effects without the EB16)
-
-A free mod for the **Akai S2000 (S-2000)** sampler: reverb, echo and reverse delay with no EB16 effects board.
-Boots from a Gotek, tested on real hardware. Work in progress: see [Status](#status-work-in-progress-).
-Landing page: [yuyoi.github.io/Akai-S2000-Rosetta-OS](https://yuyoi.github.io/Akai-S2000-Rosetta-OS/).
+Tested on real hardware, and a work in progress: see [Status](#status-work-in-progress-).
 
 **New tricks for the Akai S2000 sampler.** Rosetta OS is a patch kit for the stock **OS 2.0**: you build a boot
 floppy image from **your own** S2000 OS disk and boot it from a Gotek (FlashFloppy). It unlocks the voice chip's
@@ -321,9 +367,9 @@ It boots, and the FX, menus, sampling and synth layer work on a real S2000. Expe
 - 0.34: **KEY FX**: every key gets its own effect amount. On the EFFECTS page, scroll past WILD to **KEY**: play a key, turn the wheel: **WET** (follows the page, every key starts here), **DRY** (no effect on that key) or its own level **1-99**. Kick dry, snare drenched, hats at 20: one program, one effect. Works on held notes too. One table for all programs. The next field, **SAVE KEYS** (turn the wheel), writes it to the floppy with the knobs, so it comes back at boot. Measured on hardware: DRY = no echo at all, the dry note untouched.
 - 0.34 fix: **WET above 50 made the effect quieter** (the chip's send level is a signed byte: WET 99 was almost silent). WET now rises all the way: 99 = the stock S2000 send, 50 = 6 dB less. The FX page starts at WET 99 (sounds as before at boot). Same fix for the REV feedback (FB past 50 faded and flipped).
 
-- 0.36C (`colour` branch): after a **TIMESTRETCH / RESAMPLE** the new sample is the selected one when you leave those pages (stock goes back to the old one, so the result looked lost). The **SYNTH** page got a 5th page: **CHN**, the program's MIDI channel (OMN, 1-16). Both reported by Looney Tuney. Emulator only so far.
+- 0.36C : after a **TIMESTRETCH / RESAMPLE** the new sample is the selected one when you leave those pages (stock goes back to the old one, so the result looked lost). The **SYNTH** page got a 5th page: **CHN**, the program's MIDI channel (OMN, 1-16). Both reported by Looney Tuney. Emulator only so far.
 
-### The colour screen + phone panel (`colour` branch): 🧪 partially tested
+### The colour screen + phone panel: 🧪 partially tested
 
 An ESP32-S3 and a 2.79" colour screen in place of the old LCD, wired to the empty internal SCSI holes. It shows the
 S2000's text live and in colour, and serves a web page with pads, keys, the wheel and the menus for your phone.
@@ -332,7 +378,7 @@ One prototype exists. Firmware: `hw/colour_screen/firmware/s2000_panel`, wiring:
 | Part | State |
 |---|---|
 | Rosetta **0.36** boots and runs on a real S2000 | ✅ on hardware, but only **2 clean cold boots** counted so far since the fix for a boot crash; it still carries the debug code for that |
-| **0.36C** (what this branch builds) | emulator only |
+| **0.36C** (what this repo builds now) | emulator only |
 | Panel: live text, pads, buttons, wheel, menus, 8 colour themes, updates over Wi-Fi | ✅ on hardware (1 unit) |
 | Starting with the old LCD unplugged | ✅ on hardware; needs a patched boot chip (`tools/bootrom.py`, from a dump of **your own** chip). Otherwise leave the LCD plugged in |
 | Panel as a SCSI hard disk: 4 MB, kept without power | ✅ on hardware (1 unit): loads, and saves from the S2000 that read back bit for bit |
@@ -344,7 +390,7 @@ One prototype exists. Firmware: `hw/colour_screen/firmware/s2000_panel`, wiring:
 - **The panel's Wi-Fi has no password** and its page takes firmware updates from anyone who joins. Set `WIFI_PASS` in
   `config.h` (8+ characters) before you build.
 - It means soldering inside the sampler. P11 hole 26 carries about 5 V and must never touch an ESP pin.
-- Want proven? Use 0.28.
+- Want proven, with no soldering? Use 0.28, from the [Legacy repo](https://github.com/yuyoi/Akai-S2000-Rosetta-OS-Legacy).
 
 **Known issue:** the moving FX (CHORUS, FLANGER, JUNO, TAPE) crackle on held chords ([Walls](#walls-we-hit)).
 The static ones (ROOM, HALL, PLATE, ECHO, PINGPONG, DUB, RESO) are clean.
