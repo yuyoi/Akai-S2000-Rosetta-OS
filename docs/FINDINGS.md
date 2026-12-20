@@ -396,3 +396,11 @@ with an ESP32-S3 as initiator (ID 7, no ATN, no messages out); a call takes 1.5-
   is not in yet; 0.36C answers with the text page ('R').
 - Setting: MIDI CC 102-108 and 20-29 through the pads' mailbox, so MIDI IN and SysEx are not touched. CC 102 for effect t of n = ceil(t * 128 / n).
 - Phone: `/knobs`, Effect side (knobs.h), panel `GET /fx?n=N|all` (sx.h). Tested with test/knobs_test.js against the emulated S2000: all 22 effects, 16 controls.
+
+## Why notes stutter while you browse programs (found 2026-12-20, emulator; 0.37 fix NOT on hardware yet)
+- Every program change calls 2345:7B3E. With both EB16 effect blocks off ([8535] / [8536] = 0) it goes to 2345:7CD2: port 88h = 80h, port C0h bits 3-5 =
+  100b, voices 15h / 17h / 0 / 10h reset, then `mov cx,0 / nop / loop $`: 65536 empty counts. MIDI bytes pile up meanwhile.
+- It does that also when that loop was off already. 0.37 (`src/rosetta_nowait.asm`, two hooks from the hi code): the wait only the first time, or when
+  [7349] (port C0h's copy) was not at "off" before. Worst wait for a note: 80194 -> 10581 instructions (`tools/lab/browsecheck.py`).
+- Listen for on hardware: a tick when a new note lands on voice 0, 10h, 15h or 17h right after a click (stock had let those fade first).
+- The hi code has 38 bytes left below kn_blk: strip the crash reporter (rosetta_trap.asm) or move kn_blk before adding more.

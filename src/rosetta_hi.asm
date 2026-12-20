@@ -56,6 +56,8 @@ RETF_2345 equ 0x27CB          ; a retf in segment 2345 (near-call trick)
         jmp near st_set       ; +30 ... and says where the next one goes
         jmp near tap_fade     ; +33 another effect was picked: fade this one out
         jmp near fx_page      ; +36 the effect's settings for the phone (src/rosetta_fxpage.asm), from the panel code
+        jmp near nw_look      ; +39 from 2345:7CD2 and
+        jmp near nw_wait      ; +3C 2345:7D12: no pointless wait at every program change (src/rosetta_nowait.asm)
 
 hi_init:
         pusha
@@ -170,6 +172,17 @@ patches:
         db 0x9A, 0x62, 0x1E, 0x45, 0x23
         db 0x9A
         dw 0x0027, HI_SEG
+        dw 0x2345, 0x7CD2     ; mov ax,80h / out 88h,ax  ->  nw_look
+        db 5
+        db 0xB8, 0x80, 0x00, 0xE7, 0x88
+        db 0x9A
+        dw 0x0039, HI_SEG
+        dw 0x2345, 0x7D12     ; mov cx,0 / nop / loop to itself  ->  nw_wait
+        db 6
+        db 0xB9, 0x00, 0x00, 0x90, 0xE2, 0xFE
+        db 0x9A
+        dw 0x003C, HI_SEG
+        db 0x90
         dw 0
 
 ; ---------------------------------------------------------------------------------------------
@@ -778,6 +791,7 @@ msg_pf:   db "ROSETTA+ READY  PATCH MISMATCH! "
 %include "rosetta_kfx.asm"
 %include "rosetta_tap.asm"
 %include "rosetta_fxpage.asm"
+%include "rosetta_nowait.asm"
 %include "hi_fx.inc"
 %include "lo_syms.inc"
 %include "hi_tables.inc"      ; hsin (256 x Q14), dtab (32 x signed detune spread), from mkbaby.py

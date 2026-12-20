@@ -89,7 +89,7 @@ Discord (#general-offtopic + the IB-208P thread, read 2026-12-13 to 12-20):
 - **MIDI channel on a ROSETTA ROM program**: works under EDIT PROGRAM > PROGRAM > second page. The SYNTH page (MULTI) had no
   channel knob: **added in 0.36C** (5th page, CHN; emulator).
 - **Stutter when browsing programs**: one wheel step blocks incoming notes for up to ~67 ticks (~35 ms; emulator, not cycle exact),
-  stock 67, 0.30 69, 0.36 69. So it is Akai's own. Possible fix: let notes through while the page redraws.
+  stock 67, 0.30 69, 0.36 69. So it is Akai's own. **Fixed in 0.37** (emulator): an empty count to 65536, see FINDINGS.
 - Button changes confuse people, mostly MULTI = SYNTH. Picking effects needs a clearer page.
 
 **Small features**
