@@ -82,12 +82,14 @@ Discord (#general-offtopic, searched 2026-12-15):
 
 Discord (#general-offtopic + the IB-208P thread, read 2026-12-13 to 12-20):
 
-**Bugs (Looney Tuney, on 0.30, not reproduced by us yet)**
-- **A time-stretched / edited + renamed sample is missing from sample memory** after leaving the edit page. ReCycle still
-  sees it over SCSI, and after a SCSI transfer it shows up on the S2000 too, so the data is probably there and the list is stale.
-  First check: does the stock OS do the same?
-- **MIDI channel can't be changed on a ROSETTA ROM (synth) program**, only the wave.
-- **Sound stutters when browsing programs.**
+**Bugs (Looney Tuney, on 0.30; checked in the emulator 12-20 against the stock OS)**
+- **A time-stretched + renamed sample seems missing from sample memory.** Not lost in any path tried (home, LOAD, SAVE, MULTI,
+  REC, GLOBAL, FX): it is added at the END of the list, and the page stays on the original. Stock does the same. Fix: select the
+  new sample ([7639]) after a stretch / resample. Not proven that this is all he saw: ask him to turn the wheel to the end.
+- **MIDI channel on a ROSETTA ROM program**: works under EDIT PROGRAM > PROGRAM > second page. The SYNTH page (MULTI) has no
+  channel knob: add one.
+- **Stutter when browsing programs**: one wheel step blocks incoming notes for up to ~67 ticks (~35 ms; emulator, not cycle exact),
+  stock 67, 0.30 69, 0.36 69. So it is Akai's own. Possible fix: let notes through while the page redraws.
 - Button changes confuse people, mostly MULTI = SYNTH. Picking effects needs a clearer page.
 
 **Small features**
