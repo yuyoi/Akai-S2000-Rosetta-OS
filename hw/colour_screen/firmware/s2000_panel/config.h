@@ -2,6 +2,18 @@
 #pragma once
 #include <Arduino.h>
 
+// ---- headless: 1 = no colour screen, the S2000 keeps its own one, and one light outside says how it goes (led.h). build.ps1 -Headless sets it.
+#ifndef HEADLESS
+#define HEADLESS      0
+#endif
+// The light, on the pins the colour screen would use. An RGB LED with common cathode, 330 ohm in each colour, the long leg to GND ...
+#define PIN_LED_R     13
+#define PIN_LED_G     12
+#define PIN_LED_B     11
+// ... or one plain LED with 330 ohm to GND: it blinks slow = waiting, steady = connected, fast = something is wrong
+#define PIN_LED_PLAIN 14
+#define LED_HIGH_IS_ON 1      // 0 = common anode (the long leg to 3.3 V)
+
 // ---- screen: NV3007 2.79" 142x428, SPI, 3.3 V
 // same order as the screen's pads (SCL SDA RES DC CS BL = 14 13 12 11 10 9): a flat ribbon, nothing crosses
 #define PIN_TFT_SDA   13

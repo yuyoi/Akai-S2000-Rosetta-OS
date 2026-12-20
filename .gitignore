@@ -29,6 +29,7 @@ tools/__pycache__/
 # his rack photo + mock-ups (private)
 hw/colour_screen/*.png
 hw/colour_screen/firmware/build/
+hw/colour_screen/firmware/build_headless/
 hw/colour_screen/print/out*/
 hw/colour_screen/print/*.gcode
 hw/colour_screen/print/*.png

@@ -21,7 +21,12 @@
 #include "fwupdate.h"
 #include "home.h"
 #include "wires.h"
+#if HEADLESS
+#include "noshow.h"
+#include "led.h"
+#else
 #include "showtask.h"
+#endif
 
 #if ARDUINO_RUNNING_CORE != 0
 #error "Build with LoopCore=0 (use build.ps1)"
@@ -33,7 +38,7 @@ WebServer http(80);
 Phones ws(81);
 
 enum View { LIVE, DANCE, SHOW, FIT, COLOURS, INFO, NVIEWS };
-int view = SHOW;                                     // the boot screen, then the home page
+int view = HEADLESS ? LIVE : SHOW;                                     // the boot screen, then the home page
 bool redraw = true, demo = true, apUp = false;
 uint8_t rom[256][8];                                 // 5x8 dots per character, bit 4 = left
 uint8_t shown[32][8]; uint32_t shownKey[32];
@@ -168,7 +173,7 @@ void sendLcd(int client = -1) {                      // 'L' + 32 cells x 8 rows:
 }
 
 int shows() { return view == DANCE ? 2 : view != LIVE ? 3 : theme::plain ? 0 : 1; }      // for the phones: 16 x 2, lists, she dances, something else
-void show1(int v) { view = v % NVIEWS; redraw = true; }
+void show1(int v) { if (HEADLESS) return; view = v % NVIEWS; redraw = true; }
 void nextView() { show1(view + 1); }
 
 const char* WHY_START() {                            // why the panel started: a crash must not look like a power-on
@@ -215,8 +220,12 @@ void setup() {
   scsi::begin(); store::begin();                     // early: the Akai calls its drives while it starts
   pinMode(PIN_BUTTON, INPUT_PULLUP);
   selfTest();
+#if HEADLESS
+  led::begin();
+#else
   Serial.printf("screen init: %s\n", tft.init() ? "sent" : "FAILED");
   tft.setRotation(TFT_ROTATION); tft.setBrightness(255);
+#endif
   makeRom(); theme::load();
   lcd.reset();
   say(0, "ROSETTA OS PANEL"); say(1, "Ready");
@@ -237,7 +246,11 @@ void setup() {
   http.begin();
   // Its own task at the lowest priority: the server waits up to 5 s for a slow phone, and notes must not wait with it.
   xTaskCreatePinnedToCore([](void*) { for (;;) { http.handleClient(); delay(2); } }, "web", 8192, nullptr, 0, nullptr, 0);
+#if HEADLESS
+  http.on("/stat", [] { http.send(200, "text/plain", "headless, light " + led::words() + ", free memory " + String(ESP.getFreeHeap() / 1024) + " KB, smallest so far " + String(ESP.getMinFreeHeap() / 1024) + " KB, S2000 " + akaiLine() + " (" + String(akai::polls) + " looks, " + String(akai::sent) + " sent, " + String(akai::lost) + " lost), " + ws.dropped + " phones dropped, started by " + WHY_START()); });
+#else
   http.on("/stat", [] { http.send(200, "text/plain", String(showtask::ok ? "show ok, " : "show FAILED, ") + (showtask::quick ? "" : "unzipper in SLOW memory, ") + String(showtask::fps10 / 10.f, 1) + " fps, drawing " + String(showtask::drawUs / 1000.f, 1) + " ms, free memory " + String(ESP.getFreeHeap() / 1024) + " KB, smallest so far " + String(ESP.getMinFreeHeap() / 1024) + " KB, S2000 " + akaiLine() + " (" + String(akai::polls) + " looks, " + String(akai::sent) + " sent, " + String(akai::lost) + " lost), " + ws.dropped + " phones dropped, started by " + WHY_START() + ", view " + String(view) + (view == LIVE ? String(liveList >= 0 ? ", menu list" : ", the S2000's text") : view == DANCE ? String(", she dances, ") + String(beat::bpm, 1) + " a minute, wave of " + (wavebox::known ? show::playing : "plain tones") + " in " + show::danceUs + " us" : view != SHOW ? String("") : String(showtask::still ? ", home page, still" : ", boot screen")) + ", letters " + String(liveUs) + " us; last picture: unpack " + String(show::us[0]) + " background " + String(show::us[1]) + " her " + String(show::us[2]) + " text " + String(show::us[4]) + " us"); });
+#endif
   http.on("/list", [] {                              // for checking a list on a PC: /list?l=0&sel=3 -> 428 x 142 dots, as they go to the screen
     int l = constrain(http.arg("l").toInt(), 0, NLISTS - 1), sel = constrain(http.arg("sel").toInt(), 0, LISTS[l].n - 1);
     if (!menu::ready()) { http.send(500, "text/plain", "no memory"); return; }
@@ -247,14 +260,22 @@ void setup() {
   http.on("/boot", [] { show1(SHOW); showtask::boot = true; http.send(200, "text/plain", "playing the boot screen\n"); });
   home::begin();
   ws.start(); ws.onEvent(onWs);
+#if HEADLESS
+  led::wifi = apUp; midi::heard = [](uint8_t, uint8_t v) { if (v) led::note = millis() | 1; };
+  http.on("/led", [] { http.send(200, "text/plain", led::words() + "\n"); });
+#else
   midi::heard = [](uint8_t n, uint8_t v) { if (showtask::dance) show::note(n, v); };
   show::colours = theme::glow; showtask::begin();
+#endif
 #if LCD_TAP
   lcdtap::begin();                                   // last: from here core 1 is taken
 #endif
 }
 
 void loop() {
+#if HEADLESS
+  led::poll();
+#endif
   bool rs; uint8_t d;
   while (lcdtap::next(rs, d)) {
     if (demo) { demo = false; lcd.reset(); view = LIVE; redraw = true; }
@@ -278,20 +299,22 @@ void loop() {
   static int showed = -1;                            // only here: the phones' line belongs to this loop
   if (showed != shows()) { showed = shows(); showtask::dance = showed == 2; String s = "show " + String(showed); ws.tell(s); }
   bool play = (view == SHOW || view == DANCE) && fwupdate::kb < 0;
+#if !HEADLESS
   if (view == DANCE) {
     static uint32_t wrote = 0; wavebox::mem = scsi::disk.mem; for (int i = 0; i < 16; i++) showtask::line[i] = lcd.at(i, 0);
     if (wrote != store::touched) { wrote = store::touched; show::changed = true; }
   }
+#endif
   if (!play && showtask::want) showtask::stop();
   if (fwupdate::kb != kbShown) {
     int kb = fwupdate::kb;
-    if (kb >= 0) drawUpdate(kb, kbShown < 0); else redraw = true;
+    if (kb < 0) redraw = true; else if (!HEADLESS) drawUpdate(kb, kbShown < 0);
     if (kbShown < 0) midi::allOff();
     kbShown = kb;
   }
 
   static uint32_t lit = 0;
-  if (kbShown < 0 && view == LIVE && (redraw || millis() - lit >= 8)) { lit = millis(); drawLive(); }      // all the letters 30 times a second
+  if (!HEADLESS && kbShown < 0 && view == LIVE && (redraw || millis() - lit >= 8)) { lit = millis(); drawLive(); }      // all the letters 30 times a second
   if (kbShown < 0 && (millis() - drawn >= 20 || redraw)) {            // 50 times a second at most
     drawn = millis();
     bool news = lcd.dirty || lcd.blink; lcd.dirty = false;
