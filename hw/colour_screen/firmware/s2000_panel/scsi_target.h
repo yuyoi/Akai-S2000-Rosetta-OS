@@ -19,6 +19,7 @@ template <class HW> struct Disk {
   uint8_t* mem = nullptr; uint32_t blocks = 0; uint8_t id = 5;
   Note notes[48]; volatile uint32_t count = 0; volatile uint32_t parityErrors = 0, gaveUp = 0;
   uint8_t sense = 0, asc = 0; bool dead = false;
+  void (*wrote)(uint32_t at, uint32_t n) = nullptr;         // told after every write: which bytes are new
 
   bool until(uint32_t line, bool on) {                     // false = the Akai went away or reset the bus
     uint32_t l = HW::lines();
@@ -76,7 +77,7 @@ template <class HW> struct Disk {
       case 0x00: case 0x01: case 0x0B: case 0x16: case 0x17: case 0x1B: case 0x1E: case 0x2B: case 0x2F: case 0x35: return true;   // nothing to do
       case 0x04: if (c[1] & 0x10) return fail(5, 0x24); return true;                                                                // FORMAT UNIT
       case 0x08: case 0x28: return send(mem + at * BLOCK, many * BLOCK, many * BLOCK);
-      case 0x0A: case 0x2A: case 0x2E: n.out = many * BLOCK; if (many) { to(DATA_OUT); take(mem + at * BLOCK, many * BLOCK); } return true;
+      case 0x0A: case 0x2A: case 0x2E: n.out = many * BLOCK; if (many) { to(DATA_OUT); take(mem + at * BLOCK, many * BLOCK); if (wrote) wrote(at * BLOCK, many * BLOCK); } return true;
       case 0x15: { uint8_t x[255]; n.out = c[4]; if (c[4]) { to(DATA_OUT); take(x, c[4]); } return true; }                           // MODE SELECT
       case 0x1A: b[0] = 11; b[3] = 8; b[5] = blocks >> 16; b[6] = blocks >> 8; b[7] = blocks; b[10] = BLOCK >> 8; b[11] = BLOCK & 255; return send(b, 12, c[4]);
       case 0x25: { uint32_t last = blocks - 1; b[0] = last >> 24; b[1] = last >> 16; b[2] = last >> 8; b[3] = last; b[6] = BLOCK >> 8; b[7] = BLOCK & 255; return send(b, 8, 8); }

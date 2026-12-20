@@ -11,6 +11,7 @@
 #include "lcdtap.h"
 #include "scsi.h"
 #include "akai.h"
+#include "store.h"
 #include "midi.h"
 #include "page.h"
 #include "fwupdate.h"
@@ -199,7 +200,7 @@ void setup() {
 #if ARDUINO_USB_CDC_ON_BOOT
   Serial.setTxTimeoutMs(0);                          // never wait for a PC that isn't listening
 #endif
-  scsi::begin();                                     // early: the Akai calls its drives while it starts
+  scsi::begin(); store::begin();                     // early: the Akai calls its drives while it starts
   pinMode(PIN_BUTTON, INPUT_PULLUP);
   selfTest();
   Serial.printf("screen init: %s\n", tft.init() ? "sent" : "FAILED");
@@ -218,7 +219,7 @@ void setup() {
   http.on("/", [] { String p = FPSTR(PAGE); p.replace("__CH__", String(MIDI_CHANNEL - 1)); http.send(200, "text/html", p); });
   fwupdate::begin(http);
   wires::begin(http);
-  scsi::page(http);
+  scsi::page(http); store::page(http);
   http.onNotFound([] { http.sendHeader("Location", "/"); http.send(302, "text/plain", ""); });
   http.begin();
   // Its own task at the lowest priority: the server waits up to 5 s for a slow phone, and notes must not wait with it.

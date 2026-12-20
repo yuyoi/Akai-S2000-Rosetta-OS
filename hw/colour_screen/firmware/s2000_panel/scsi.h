@@ -119,12 +119,13 @@ static void begin() {
   for (int p : {P_SEL, P_BSY, P_RST}) { gpio_set_intr_type((gpio_num_t)p, GPIO_INTR_ANYEDGE); gpio_isr_handler_add((gpio_num_t)p, edge, nullptr); gpio_intr_enable((gpio_num_t)p); }
 }
 
+constexpr uint32_t DRIVE = 4u << 20;
+static bool room() {                                                 // the drive's memory, taken when it is first needed
+  if (!disk.mem && (disk.mem = (uint8_t*)heap_caps_calloc(1, DRIVE, MALLOC_CAP_SPIRAM))) disk.blocks = DRIVE / 512;
+  return disk.mem;
+}
 static String turn(bool want) {
-  if (want && !disk.mem) {
-    const uint32_t N = 4u << 20; disk.mem = (uint8_t*)heap_caps_calloc(1, N, MALLOC_CAP_SPIRAM);
-    if (!disk.mem) return "no room for the 4 MB drive\n";
-    disk.blocks = N / 512;
-  }
+  if (want && !room()) return "no room for the 4 MB drive\n";
   if (want && !worker) xTaskCreatePinnedToCore(work, "scsi", 4096, nullptr, 5, &worker, 1);
   on = want; return "";
 }

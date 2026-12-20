@@ -71,7 +71,7 @@ section{display:none}body[data-t=pads] #A,body[data-t=keys] #B,body[data-t=xy] #
 <div class="row r2"><button data-k=1>EDIT</button><button data-k=5>EXIT</button></div></div></div>
 <div class="row r4"><button data-k=8>LOAD</button><button data-k=25>SAVE</button><button data-k=17>MULTI</button><button data-k=12>EFFECTS</button></div>
 <div class="row r4"><button data-k=13>GLOBAL</button><button data-k=29 style="color:var(--rec)">&#9679; REC</button><button data-k=24 style="color:var(--play)">&#9654; PLAY</button><select id=ch aria-label="MIDI channel"></select></div>
-<div class="row r3"><select id=th aria-label="Theme"></select><button id=view>NEXT VIEW</button><button id=upd>UPDATE PANEL</button></div></section>
+<button id=snd style="width:100%;margin-bottom:10px;background:var(--hot);color:#fff">SOUNDS FROM THIS PHONE</button><div class="row r3"><select id=th aria-label="Theme"></select><button id=view>NEXT VIEW</button><button id=upd>UPDATE PANEL</button></div></section>
 <section id=C><div id=xy><div id=dot></div><span class=ax style="left:10px;bottom:8px" id=lx></span><span class=ax style="left:10px;top:8px" id=ly></span></div>
 <div class="row r2"><label><small>Sideways</small><select id=cx style="width:100%"></select></label><label><small>Up and down</small><select id=cy style="width:100%"></select></label></div></section>
 </div><script>
@@ -138,5 +138,5 @@ function pos(e){const r=xy.getBoundingClientRect(),x=Math.min(1,Math.max(0,(e.cl
  $('dot').style.left=x*100+'%';$('dot').style.top=y*100+'%';q[$('cx').value]=Math.round(x*127);q[$('cy').value]=Math.round((1-y)*127)}
 xy.onpointerdown=e=>{hold=e.pointerId;xy.setPointerCapture(hold);pos(e)};xy.onpointermove=e=>{if(e.pointerId===hold)pos(e)};xy.onpointerup=xy.onpointercancel=e=>{if(e.pointerId===hold)hold=null};
 setInterval(()=>{for(const k in q){if(last[k]!==q[k])tx(0xB0,+k,last[k]=q[k]);delete q[k]}},20);
-$('view').onclick=()=>{if(ws.readyState==1)ws.send('view')};$('upd').onclick=()=>location='/update';
+$('view').onclick=()=>{if(ws.readyState==1)ws.send('view')};$('upd').onclick=()=>location='/update';$('snd').onclick=()=>location='/sounds';
 </script></html>)HTML";
