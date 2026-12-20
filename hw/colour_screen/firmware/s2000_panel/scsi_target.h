@@ -20,6 +20,7 @@ template <class HW> struct Disk {
   uint8_t* mem = nullptr; uint32_t blocks = 0; uint8_t id = 5;
   Note notes[48]; volatile uint32_t count = 0; volatile uint32_t parityErrors = 0, gaveUp = 0;
   uint8_t sense = 0, asc = 0; bool dead = false, fast = true; uint32_t held = 0, began = 0, ended = 0;      // fast = false: the simple way, to compare
+  const uint8_t* (*volatile fetch)(uint32_t block, uint32_t& n) = nullptr; volatile uint32_t many = 0;      // set = a read-only disk of that many blocks that comes from elsewhere: block -> memory, n = how many are there in a row
   void (*wrote)(uint32_t at, uint32_t n) = nullptr;         // told after every write: which bytes are new
 
   bool until(uint32_t line, bool on) {                     // false = the Akai went away or reset the bus
@@ -69,6 +70,19 @@ template <class HW> struct Disk {
   }
   void to(Phase p) { HW::letGo(); HW::phase(p); HW::settle(); }
 
+  bool sendFetched(uint32_t at, uint32_t n, Note& note) {            // everything is there before the first byte goes out: until then we can still say no
+    const uint8_t* p[10]; uint32_t k[10]; int c = 0; auto f = fetch; note.in = n * BLOCK;
+    for (uint32_t a = at, left = n; left; c++) {
+      if (c == 10 || !f || !(p[c] = f(a, k[c]))) { note.in = 0; return fail(3, 0x11); }
+      if (k[c] > left) k[c] = left;
+      a += k[c]; left -= k[c];
+    }
+    if (!n) return true;
+    to(DATA_IN); uint32_t t = HW::us(); note.lead = t - began; note.held = 0;
+    for (int i = 0; i < c && !dead; i++) { held = 0; if (fast) giveFast(p[i], k[i] * BLOCK); else give(p[i], k[i] * BLOCK); note.held += held; }
+    note.data = HW::us() - t; return true;
+  }
+
   bool fail(uint8_t key, uint8_t code) { sense = key; asc = code; return false; }
 
   // true = GOOD, false = CHECK CONDITION with sense/asc set
@@ -86,17 +100,20 @@ template <class HW> struct Disk {
       return send(b, 36, c[4]);
     }
     if (lun) return fail(5, 0x25);
+    bool far = fetch != nullptr; uint32_t blocks = far ? this->many : this->blocks;
     uint32_t at = 0, many = 0;
     if (op == 0x08 || op == 0x0A || op == 0x0B) { at = (c[1] & 31u) << 16 | c[2] << 8 | c[3]; many = op == 0x0B ? 0 : c[4] ? c[4] : 256; }
     if (op == 0x28 || op == 0x2A || op == 0x2B || op == 0x2E || op == 0x2F) { at = (uint32_t)c[2] << 24 | c[3] << 16 | c[4] << 8 | c[5]; many = op == 0x2B ? 0 : c[7] << 8 | c[8]; }
     if (at > blocks || many > blocks - at) return fail(5, 0x21);
+    if (far && (op == 0x04 || op == 0x0A || op == 0x2A || op == 0x2E)) return fail(7, 0x27);                                          // write protected
+    if (far && (op == 0x08 || op == 0x28)) return sendFetched(at, many, n);
     switch (op) {
       case 0x00: case 0x01: case 0x0B: case 0x16: case 0x17: case 0x1B: case 0x1E: case 0x2B: case 0x2F: case 0x35: return true;   // nothing to do
       case 0x04: if (c[1] & 0x10) return fail(5, 0x24); return true;                                                                // FORMAT UNIT
       case 0x08: case 0x28: return send(mem + at * BLOCK, many * BLOCK, many * BLOCK);
       case 0x0A: case 0x2A: case 0x2E: n.out = many * BLOCK; if (many) { to(DATA_OUT); take(mem + at * BLOCK, many * BLOCK); if (wrote) wrote(at * BLOCK, many * BLOCK); } return true;
       case 0x15: { uint8_t x[255]; n.out = c[4]; if (c[4]) { to(DATA_OUT); take(x, c[4]); } return true; }                           // MODE SELECT
-      case 0x1A: b[0] = 11; b[3] = 8; b[5] = blocks >> 16; b[6] = blocks >> 8; b[7] = blocks; b[10] = BLOCK >> 8; b[11] = BLOCK & 255; return send(b, 12, c[4]);
+      case 0x1A: b[0] = 11; b[2] = far ? 0x80 : 0; b[3] = 8; b[5] = blocks >> 16; b[6] = blocks >> 8; b[7] = blocks; b[10] = BLOCK >> 8; b[11] = BLOCK & 255; return send(b, 12, c[4]);
       case 0x25: { uint32_t last = blocks - 1; b[0] = last >> 24; b[1] = last >> 16; b[2] = last >> 8; b[3] = last; b[6] = BLOCK >> 8; b[7] = BLOCK & 255; return send(b, 8, 8); }
     }
     return fail(5, 0x20);

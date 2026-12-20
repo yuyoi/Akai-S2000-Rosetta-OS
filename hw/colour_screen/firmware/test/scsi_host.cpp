@@ -88,6 +88,17 @@ int main() {
     g = talk(5, {0, 0, 0, 0, 0, 0}); CHECK(g.done && g.status == 0);
   }
   CHECK(disk.parityErrors == p);
+  static std::vector<uint8_t> far(100000 * 512); for (auto& x : far) x = rand(); static bool gone = false; static int asked = 0;      // a CD that comes from elsewhere, 64 blocks at a time
+  disk.many = 100000; disk.fetch = [](uint32_t b, uint32_t& n) -> const uint8_t* { asked++; if (gone) return nullptr; std::this_thread::sleep_for(std::chrono::milliseconds(30)); n = 64 - b % 64; return &far[b * 512]; };
+  for (int f = 0; f < 2; f++) { disk.fast = f;
+    g = talk(5, {0x08, 1, 0x86, 0x9F, 1, 0}); CHECK(g.status == 0 && g.in.size() == 512 && !memcmp(g.in.data(), &far[99999 * 512], 512));
+    g = talk(5, {0x08, 1, 0, 60, 16, 0}); CHECK(g.status == 0 && g.in.size() == 8192 && !memcmp(g.in.data(), &far[(65536 + 60) * 512], 8192));
+    g = talk(5, {0x08, 0, 1, 33, 0, 0}); CHECK(g.status == 0 && g.in.size() == 131072 && !memcmp(g.in.data(), &far[(256 + 33) * 512], 131072)); }
+  g = talk(5, {0x08, 1, 0x86, 0x9F, 2, 0}); CHECK(g.status == 2);
+  std::vector<uint8_t> was = mem; g = talk(5, {0x0A, 0, 1, 0, 1, 0}, std::vector<uint8_t>(512)); CHECK(g.status == 2 && !(g.phases & 1 << DATA_OUT) && mem == was);      // no writing
+  g = talk(5, {0x25, 0, 0, 0, 0, 0, 0, 0, 0, 0}); CHECK(g.in[1] == 1 && g.in[2] == 0x86 && g.in[3] == 0x9F);
+  gone = true; g = talk(5, {0x08, 0, 0, 0, 1, 0}); CHECK(g.done && g.status == 2 && g.in.empty()); g = talk(5, {3, 0, 0, 0, 18, 0}); CHECK(g.in[2] == 3);
+  disk.fetch = nullptr; g = talk(5, {0x08, 0, 1, 0, 1, 0}); CHECK(g.status == 0 && !memcmp(g.in.data(), &mem[256 * 512], 512));       // and the old drive is back
   quit = true; esp.join();
   printf("%u commands, %d wrong\n", (unsigned)disk.count, bad); return bad != 0;
 }
