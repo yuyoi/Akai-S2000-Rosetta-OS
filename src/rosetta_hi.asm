@@ -50,6 +50,7 @@ RETF_2345 equ 0x27CB          ; a retf in segment 2345 (near-call trick)
         jmp near syn_ui       ; +1E the SYNTH page (src/rosetta_synui.asm), MULTI
         jmp near kfx_send     ; +21 KEY FX (0.34, src/rosetta_kfx.asm): a voice's send, from the menu's send84
         jmp near kfx_ui       ; +24 KEY FX: the FX page's KEY field (draw / step)
+        jmp near ns_done      ; +27 from 0FE4:4C71 / 511F: a stretch / resample is done (src/rosetta_newsmp.asm)
 
 hi_init:
         pusha
@@ -154,6 +155,16 @@ patches:
         db 0x80, 0xFA, 0x7A, 0x72, 0x2D
         db 0x9A
         dw 0x0012, HI_SEG
+        dw 0x0FE4, 0x4C71     ; call far 2345:1E62 (stretch / resample done)  ->  ns_done
+        db 5
+        db 0x9A, 0x62, 0x1E, 0x45, 0x23
+        db 0x9A
+        dw 0x0027, HI_SEG
+        dw 0x0FE4, 0x511F     ; call far 2345:1E62 (stretch / resample done)  ->  ns_done
+        db 5
+        db 0x9A, 0x62, 0x1E, 0x45, 0x23
+        db 0x9A
+        dw 0x0027, HI_SEG
         dw 0
 
 ; ---------------------------------------------------------------------------------------------
@@ -263,6 +274,7 @@ hi_tick:
 .go:    call rv_fbsync
         call sy_fixrs         ; ROSETTA ROM programs: the filter env as the S2000 wants it
         call fx_ccrun         ; MIDI CC 102-107 -> the FX page
+        call ns_run           ; after a stretch / resample: the new sample is the selected one
         inc word [cs:npass]       ; lab: passes + the longest gap in OS ticks (how often the FX LFO runs)
         call 0x2345:0x0A47
         mov ah, al
@@ -757,6 +769,7 @@ msg_pf:   db "ROSETTA+ READY  PATCH MISMATCH! "
 %include "rosetta_rvui.asm"
 %include "rosetta_knobs.asm"
 %include "rosetta_synui.asm"
+%include "rosetta_newsmp.asm"
 %include "rosetta_kfx.asm"
 %include "hi_fx.inc"
 %include "lo_syms.inc"

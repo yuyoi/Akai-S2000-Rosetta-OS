@@ -4,7 +4,7 @@
 ;   (al = 1: went back a level, 0: let the menu code go HOME). Keys / steps draw through MENU_SEG:0027.
 ; Top: a mode menu with arrows (ANALOG, FAKE FM, WAVETABLE), F2 = GO. ANALOG = 4 pages x 4 knobs on the current
 ; program (every program with the selected number, every keygroup): wave (ROSETTA ROM programs), filter, envelopes,
-; the SYNTH layer's drift / detune / LFO. Keys as the REV menu: F1 / F2 knob, wheel / GROUP value, PAGE page,
+; the SYNTH layer's drift / detune / LFO; a 5th page has the program's MIDI channel (Looney Tuney). Keys as the REV menu: F1 / F2 knob, wheel / GROUP value, PAGE page,
 ; rocker = knob (half) / page (full), home = back to the mode menu, then HOME.
 SY_NM     equ 3                   ; modes
 KG_CUT    equ 7                   ; keygroup bytes in RAM (S1000 layout first; mapped in the emulator by nudging the
@@ -30,6 +30,8 @@ S_KG      equ 2                   ; keygroup byte (arg = offset), unsigned
 S_KGS     equ 3                   ; ... signed
 S_PAR     equ 4                   ; SYNTH layer CC value (arg = par index), 0-127
 S_FEN     equ 5                   ; filter env amount: MOD 3 amount + its source = Env2 + ENV2 peak levels
+S_CH      equ 6                   ; the program's MIDI channel: 0 = OMNI, 1-16 (this program only, as the stock page)
+HD_CH     equ 0x10                ; program header: MIDI channel 0-15, FFh = OMNI
 PROG_N    equ 0x74F4              ; programs in memory
 PROG_SEL  equ 0x758A              ; the selected program number
 FTAB      equ 0xB0D0              ; program segments, then sample segments
@@ -110,13 +112,13 @@ sy_key: cmp byte [cs:sy_lvl], 0
 .pg:    cmp byte [cs:sy_mode], 0  ; FAKE FM / WAVETABLE: nothing yet
         jne .r
         cmp al, 0
-        je .left
+        je sy_left
         cmp al, 1
-        je .right
+        je sy_right
         cmp al, 8
-        je .left
+        je sy_left
         cmp al, 9
-        je .right
+        je sy_right
         cmp al, 4
         je .pdn
         cmp al, 5
@@ -141,22 +143,29 @@ sy_key: cmp byte [cs:sy_lvl], 0
         jb .p
         xor al, al
 .p:     mov [cs:sy_page], al
-        ret
-.left:  mov al, [cs:sy_cur]       ; knobs straight over the pages
-        dec al
-        jns .c
-        mov al, 3
-        call .pdn
-        mov al, 3
-        jmp .c
-.right: mov al, [cs:sy_cur]
-        inc al
-        cmp al, 4
-        jb .c
-        call .pup
-        xor al, al
-.c:     mov [cs:sy_cur], al
-        ret
+sy_snap:                          ; the cursor never rests on an empty field
+        call sy_fld
+        cmp byte [cs:si + 1], S_NONE
+        jne .r
+        dec byte [cs:sy_cur]
+        jns sy_snap
+        mov byte [cs:sy_cur], 0
+.r:     ret
+sy_left:                          ; knobs straight over the pages
+        dec byte [cs:sy_cur]
+        jns .r
+        mov byte [cs:sy_cur], 3
+        jmp sy_key.pdn
+.r:     ret
+sy_right:
+        inc byte [cs:sy_cur]
+        cmp byte [cs:sy_cur], 4
+        jae .n
+        call sy_fld
+        cmp byte [cs:si + 1], S_NONE
+        jne sy_left.r
+.n:     mov byte [cs:sy_cur], 0
+        jmp sy_key.pup
 
 ; mode menu step al
 sy_mstep:
@@ -259,7 +268,13 @@ sy_get0:
 .k:     push es
         call sy_prog1
         jz .none
-        mov es, [es:HD_KG1]
+        cmp byte [cs:si + 1], S_CH
+        jne .kg
+        mov al, [es:HD_CH]
+        inc al                    ; (FFh = OMNI -> 0)
+        xor ah, ah
+        jmp .r
+.kg:    mov es, [es:HD_KG1]
         mov bx, [cs:si + 2]
         cmp byte [cs:si + 1], S_WAV
         je .w
@@ -315,7 +330,15 @@ sy_set: cmp bl, S_PAR
         ret
 .k:     mov [cs:sy_val], al
         push es
-        xor cx, cx
+        cmp bl, S_CH
+        jne .all
+        call sy_prog1
+        jz .done
+        mov al, [cs:sy_val]
+        dec al
+        mov [es:HD_CH], al
+        jmp .done
+.all:   xor cx, cx
 .p:     push si
         call sy_progn
         pop si
@@ -596,7 +619,14 @@ sy_one: push ax
         je .sg
         cmp bl, S_FEN
         je .sg
-        jmp sy_d3
+        cmp bl, S_CH
+        jne .d3
+        or ax, ax
+        jnz .d3
+        mov word [es:di], 'OM'
+        mov byte [es:di + 2], 'N'
+        ret
+.d3:    jmp sy_d3
 .na:    mov word [es:di], '--'
         mov byte [es:di + 2], '-'
 .r:     ret
@@ -644,7 +674,7 @@ sy_nopr:  db "NO PROGRAM"
 sy_wnames: db "SAWSQRPLSTRISIN"
 sy_waves: db 0x1D, 0x0B, 0x21, 0x1D, 0x1B, 0x1C, 0x1A, 0x16, 0x1D, 0x1E, 0x1C, 0x13, 0x1D, 0x13, 0x18 ; (Akai chars)
 sy_akai:  db "0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ#+-."
-SY_NP     equ 4
+SY_NP     equ 5
 sy_fields:
         FLD 0, S_WAV, 0, 0, 4, "WAV "
         FLD 8, S_KG, KG_CUT, 0, 99, "CUT "
@@ -662,3 +692,7 @@ sy_fields:
         FLD 8, S_PAR, 0, 0, 127, "DRF "
         FLD 16, S_PAR, 2, 0, 127, "DET "
         FLD 24, S_PAR, 3, 0, 127, "LFO "
+        FLD 0, S_CH, 0, 0, 16, "CHN "
+        FLD 8, S_NONE, 0, 0, 0, "    "
+        FLD 16, S_NONE, 0, 0, 0, "    "
+        FLD 24, S_NONE, 0, 0, 0, "    "

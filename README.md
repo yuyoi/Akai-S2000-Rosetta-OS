@@ -321,6 +321,8 @@ It boots, and the FX, menus, sampling and synth layer work on a real S2000. Expe
 - 0.34: **KEY FX**: every key gets its own effect amount. On the EFFECTS page, scroll past WILD to **KEY**: play a key, turn the wheel: **WET** (follows the page, every key starts here), **DRY** (no effect on that key) or its own level **1-99**. Kick dry, snare drenched, hats at 20: one program, one effect. Works on held notes too. One table for all programs. The next field, **SAVE KEYS** (turn the wheel), writes it to the floppy with the knobs, so it comes back at boot. Measured on hardware: DRY = no echo at all, the dry note untouched.
 - 0.34 fix: **WET above 50 made the effect quieter** (the chip's send level is a signed byte: WET 99 was almost silent). WET now rises all the way: 99 = the stock S2000 send, 50 = 6 dB less. The FX page starts at WET 99 (sounds as before at boot). Same fix for the REV feedback (FB past 50 faded and flipped).
 
+- 0.36C (`colour` branch): after a **TIMESTRETCH / RESAMPLE** the new sample is the selected one when you leave those pages (stock goes back to the old one, so the result looked lost). The **SYNTH** page got a 5th page: **CHN**, the program's MIDI channel (OMN, 1-16). Both reported by Looney Tuney. Emulator only so far.
+
 ### The colour screen + phone panel (`colour` branch): 🧪 partially tested
 
 An ESP32-S3 and a 2.79" colour screen in place of the old LCD, wired to the empty internal SCSI holes. It shows the

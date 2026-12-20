@@ -84,10 +84,10 @@ Discord (#general-offtopic + the IB-208P thread, read 2026-12-13 to 12-20):
 
 **Bugs (Looney Tuney, on 0.30; checked in the emulator 12-20 against the stock OS)**
 - **A time-stretched + renamed sample seems missing from sample memory.** Not lost in any path tried (home, LOAD, SAVE, MULTI,
-  REC, GLOBAL, FX): it is added at the END of the list, and the page stays on the original. Stock does the same. Fix: select the
-  new sample ([7639]) after a stretch / resample. Not proven that this is all he saw: ask him to turn the wheel to the end.
-- **MIDI channel on a ROSETTA ROM program**: works under EDIT PROGRAM > PROGRAM > second page. The SYNTH page (MULTI) has no
-  channel knob: add one.
+  REC, GLOBAL, FX): it is added at the END of the list, and the page stays on the original. Stock does the same. **Fixed in 0.36C** (emulator): the
+  new sample is selected when you leave the page. Not proven that this is all he saw: ask him to turn the wheel to the end.
+- **MIDI channel on a ROSETTA ROM program**: works under EDIT PROGRAM > PROGRAM > second page. The SYNTH page (MULTI) had no
+  channel knob: **added in 0.36C** (5th page, CHN; emulator).
 - **Stutter when browsing programs**: one wheel step blocks incoming notes for up to ~67 ticks (~35 ms; emulator, not cycle exact),
   stock 67, 0.30 69, 0.36 69. So it is Akai's own. Possible fix: let notes through while the page redraws.
 - Button changes confuse people, mostly MULTI = SYNTH. Picking effects needs a clearer page.
