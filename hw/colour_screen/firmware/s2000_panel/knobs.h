@@ -1,5 +1,6 @@
 // The page /knobs: the S2000's programs with their filter, envelopes, LFO and output as sliders. It speaks Akai's own SysEx (S1000 / S3000
-// style: F0 47 channel op 48 ... F7) through POST /sx (sx.h). Bytes and ranges: src/rosetta_synui.asm and the stock EDIT pages.
+// style: F0 47 channel op 48 ... F7) through POST /sx (sx.h). The Effect side is MIDI CC 102-108 and 20-29 over the pads' socket, read back by GET /fx.
+//  Bytes and ranges: src/rosetta_synui.asm and the stock EDIT pages.
 #pragma once
 static const char KNOBS[] PROGMEM = R"HTML(<!doctype html><html lang=en><meta charset=utf-8>
 <meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#15131f"><title>S2000 knobs</title>
@@ -7,11 +8,13 @@ static const char KNOBS[] PROGMEM = R"HTML(<!doctype html><html lang=en><meta ch
 h1{font-size:20px;margin:0;letter-spacing:-.4px}header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}a{color:#b9a5ff;padding:10px 0}
 button,select{font:inherit;color:inherit;border:0;border-radius:7px;background:#2c2841;padding:12px;min-height:48px}button:disabled,select:disabled{opacity:.4}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pick #p{grid-column:1/3}#w.x{color:#ff9b8a}h2{font-size:15px;margin:24px 0 4px;color:#b9a5ff}
-.f{display:grid;grid-template-columns:92px 1fr 44px;gap:10px;align-items:center;min-height:46px}.f output{text-align:right;font-variant-numeric:tabular-nums}.f.new output{color:#ffb86b}
-input[type=range]{width:100%;height:44px;margin:0;background:#0000;accent-color:#6b4be8;touch-action:pan-y}#s{min-height:22px;margin:10px 0 0;font-weight:500;color:#9d97b8}#s.bad{color:#ff9b8a}
+.f{display:grid;grid-template-columns:92px 1fr 44px;gap:10px;align-items:center;min-height:46px}.f output{text-align:right;font-variant-numeric:tabular-nums}.f.new output{color:#ffb86b}.f button{grid-column:2/4}button[aria-pressed=true]{background:#6b4be8;color:#fff}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}[hidden]{display:none!important}#xt{width:100%}
+input[type=range]{width:100%;height:44px;margin:0;background:#0000;accent-color:#6b4be8;touch-action:pan-y}#s,#xs{min-height:22px;margin:10px 0 0;font-weight:500;color:#9d97b8}#s.bad,#xs.bad{color:#ff9b8a}
 #k{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#0d0b15;touch-action:none;-webkit-user-select:none;user-select:none}#k button{flex:1;padding:0;min-height:62px;background:#eceaf6;color:#15131f;touch-action:none}#k button.d{background:#6b4be8;color:#fff}</style>
 <header><h1>Knobs</h1><a href="/">Pads</a></header>
-<div class=pick><select id=p aria-label=Program disabled></select><select id=g aria-label=Keygroup disabled></select><button id=u disabled>Undo all</button><select id=m aria-label="Saved sounds" disabled></select><button id=w disabled>Save sound</button></div><p id=s role=status>Asking the S2000...</p><div id=f></div><div id=k></div>
+<div class=tabs><button id=ts aria-pressed=true>Sound</button><button id=tx aria-pressed=false>Effect</button></div>
+<div id=fx hidden><select id=xt aria-label=Effect disabled></select><p id=xs role=status>Asking the S2000...</p><div id=xf></div></div>
+<div id=snd><div class=pick><select id=p aria-label=Program disabled></select><select id=g aria-label=Keygroup disabled></select><button id=u disabled>Undo all</button><select id=m aria-label="Saved sounds" disabled></select><button id=w disabled>Save sound</button></div><p id=s role=status>Asking the S2000...</p><div id=f></div></div><div id=k></div>
 <script>
 // ---- AKAI. No page in here: test/knobs_test.js runs this part on a PC.
 const AK='0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ#+-.',two=v=>[v&127,v>>7],nibs=b=>b.flatMap(v=>[v&15,v>>4]);
@@ -84,10 +87,31 @@ async function start(){try{let a;try{a=await ask([msg(ch,2)])}catch(e){throw/No 
   const l=names(a[0]);if(!l.length)throw Error('No programs in memory yet. Load a sound first.');const no=(await ask(l.map((_,i)=>part(ch,0x27,i,0,15,1)))).map(m=>piece(m,1)[0]+1);
   $('p').replaceChildren(...l.map((n,i)=>new Option(no[i]+'  '+n,i)));const k=[...$('p').options].findIndex(o=>o.text==keep('prog'));$('p').value=Math.max(0,k);$('p').disabled=0;open()}
  catch(e){say(e.message+' Trying again.',1);setTimeout(start,3000)}}
+// ---- the effect. group, label, CC, byte of /fx's answer, lowest, highest (none = the CC's own 0-127, 0 = a switch)
+const X=[['Effect','Wet',103,3,0,99],['Effect','Time',104,8,25,200],['Effect','Feedback',105,4,0,'fb'],['Effect','Speed',106,10,10,400],['Effect','Input',107,6,0,99],['Effect','Wild',108,7,0,0],
+['Backwards','Level',26,18],['Backwards','Length',27,19],['Backwards','Repeats',28,20],['Backwards','Octave up',29,21,0,0],
+['Analog drift','Drift',20,12],['Analog drift','Drift speed',21,13],['Analog drift','Detune',22,14],['Filter LFO','Depth',23,15],['Filter LFO','Speed',24,16],['Filter LFO','Spread',25,17]];
+let xst=null,xnames=null,hot=0,tab='s',xread=0;const cc={},xsay=(t,b)=>{$('xs').textContent=t;$('xs').className=b?'bad':''};
+const xhi=f=>f[5]=='fb'?(xst?xst[5]:0):f[5]===undefined?127:f[5],xlo=f=>f[4]||0,xraw=f=>f[2]==104||f[2]==106?xst[f[3]]|xst[f[3]+1]<<8:xst[f[3]];
+const xval=(f,p)=>xlo(f)+Math.floor(p*(xhi(f)-xlo(f))/127),xpos=(f,v)=>xhi(f)>xlo(f)?Math.min(127,Math.max(0,Math.ceil((v-xlo(f))*127/(xhi(f)-xlo(f))))):0;   // the OS's own rounding
+h='';X.forEach((f,i)=>{if(!i||X[i-1][0]!=f[0])h+=`<h2>${f[0]}</h2>`;h+=f[5]===0?`<div class=f><span>${f[1]}</span><button id=x${i} aria-pressed=false aria-label="${f[1]}" disabled>Off</button></div>`:`<div class=f><label for=x${i}>${f[1]}</label><input type=range id=x${i} min=0 max=127 disabled><output></output></div>`});$('xf').innerHTML=h;
+const xon=(i,v)=>{$('x'+i).setAttribute('aria-pressed',!!v);$('x'+i).textContent=v?'On':'Off'};
+function xshow(){X.forEach((f,i)=>{const e=$('x'+i),v=xraw(f);if(f[5]===0){e.disabled=0;return xon(i,f[2]==108?v:v>63)}e.disabled=xhi(f)==0;e.value=xpos(f,v);e.nextSibling.value=xhi(f)?v:'none'});$('xt').value=xst[1]}
+async function xget(n){const r=await fetch('/fx?n='+n),t=await r.text();if(!r.ok)throw Error(t);const b=fromHex(t);if(b[0]!=70)throw Error(b[0]?'The effect needs Rosetta 0.37 on the S2000.':'The S2000 is still starting.');return b}
+async function xload(){if(xread)return;xread=1;try{if(!xnames){const b=await xget('all'),l=[];for(let i=0;i<b.length;i+=36)l.push(String.fromCharCode(...b.slice(i+23,i+31)).trim());if(l.length!=b[2])throw Error('The answer was cut short');xnames=l;$('xt').replaceChildren(...l.map((n,i)=>new Option(i?n:'No effect',i)));$('xt').disabled=0}
+  const b=await xget(0);if(Date.now()-hot>600&&!Object.keys(cc).length){xst=b;xshow();xsay('You hear it right away, on every program.')}}
+ catch(e){xnames=xst=null;$('xt').disabled=1;X.forEach((f,i)=>$('x'+i).disabled=1);xsay(e.message+' Trying again.',1)}finally{xread=0}}
+setInterval(()=>{if(tab=='x'&&!document.hidden)xload()},1200);
+setInterval(()=>{for(const c of Object.keys(cc)){if(!ws||ws.readyState!=1)return xsay('Not connected to the panel.',1);tx(0xB0,+c,cc[c]);delete cc[c]}},30);   // a fast swipe sends only where it is now
+X.forEach((f,i)=>{const e=$('x'+i),go=p=>{hot=Date.now();cc[f[2]]=p};if(f[5]===0)e.onclick=()=>{const v=e.getAttribute('aria-pressed')!='true';xon(i,v);go(v?127:0)};else e.oninput=()=>{e.nextSibling.value=xval(f,+e.value);go(+e.value)}});
+$('xt').onchange=()=>{hot=Date.now();cc[102]=Math.ceil($('xt').value*128/xnames.length)};
+function show2(t){tab=t;keep('tab',t);$('snd').hidden=t!='s';$('fx').hidden=t!='x';$('ts').setAttribute('aria-pressed',t=='s');$('tx').setAttribute('aria-pressed',t=='x');if(t=='x')xload()}
+$('ts').onclick=()=>show2('s');$('tx').onclick=()=>show2('x');
 // ---- one octave, so you can hear it
 let ws;const held={},mc=()=>Math.max(0,Math.min(15,+(keep('ch')||0))),tx=(s,n,v)=>{if(ws&&ws.readyState==1)ws.send(new Uint8Array([s|mc(),n,v]))};
 (function go(){try{ws=new WebSocket('ws://'+location.hostname+':81/');ws.onclose=()=>setTimeout(go,1500)}catch(e){}})();
 ['C','D','E','F','G','A','B','C'].forEach((t,i)=>{const b=document.createElement('button'),n=60+[0,2,4,5,7,9,11,12][i];b.textContent=t;$('k').append(b);const off=()=>{if(held[i]){held[i]=0;tx(0x80,n,0);b.classList.remove('d')}};
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held[i]=1;tx(0x90,n,100);b.classList.add('d')};b.onpointerup=b.onpointercancel=off;addEventListener('blur',off)});$('k').oncontextmenu=e=>e.preventDefault();
+if(keep('tab')=='x')show2('x');
 start();
 </script></html>)HTML";

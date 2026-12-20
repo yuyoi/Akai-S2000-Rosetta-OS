@@ -390,3 +390,9 @@ with an ESP32-S3 as initiator (ID 7, no ATN, no messages out); a call takes 1.5-
 - The panel (`sx.h`) switches off and on again between messages every 15 ms, so a long batch does not fill the buffer.
 - Tests: `tools/lab/midiin_check.py` (SysEx after every byte of a phrase, 0-11 bytes during it): 0 of 125 wrong, 0.36C 115 of 125.
   `tools/lab/midiin_race.py` (a byte forced in at every instruction of the switch): 93 possible places, 0 wrong.
+
+## The effect on the phone (0.37, emulator-checked 2026-12-20, NOT on hardware yet)
+- INQUIRY `12 12 04 N 24 00` = the effect's settings and the name of effect N, 36 bytes (layout: `src/rosetta_fxpage.asm`). First byte 0 = the hi code
+  is not in yet; 0.36C answers with the text page ('R').
+- Setting: MIDI CC 102-108 and 20-29 through the pads' mailbox, so MIDI IN and SysEx are not touched. CC 102 for effect t of n = ceil(t * 128 / n).
+- Phone: `/knobs`, Effect side (knobs.h), panel `GET /fx?n=N|all` (sx.h). Tested with test/knobs_test.js against the emulated S2000: all 22 effects, 16 controls.

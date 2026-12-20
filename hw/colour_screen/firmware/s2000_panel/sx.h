@@ -64,6 +64,20 @@ static const char* talk(uint32_t n, uint32_t& have) {
 
 static void page(WebServer& http) {
   http.on("/knobs", [&http] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", KNOBS); });
+  // The effect's settings, 36 bytes in hex (src/rosetta_fxpage.asm): ?n=N with the name of effect N, ?n=all = one after the other for all.
+  http.on("/fx", [&http] {
+    if (akai::state == akai::AWAY) { http.send(503, "text/plain", "The S2000 is off or still starting."); return; }
+    if (scsi::driveActive(1000)) { http.send(503, "text/plain", "The S2000 is loading."); return; }
+    bool all = http.arg("n") == "all"; int n = all ? 0 : http.arg("n").toInt(), last = n; String s; static const char X[] = "0123456789abcdef";
+    for (; n <= last && n < 64; n++) {
+      const uint8_t cdb[6] = {0x12, 0x12, 4, (uint8_t)n, 36, 0}; uint8_t b[36]; uint32_t g;
+      bool ok = false; for (int t = 0; t < 10 && !ok; t++) { ok = once(cdb, nullptr, 0, b, 36, g) == scsi::OK && g == 36; if (!ok) vTaskDelay(2); }
+      if (!ok) { http.send(502, "text/plain", "The S2000 doesn't answer."); return; }
+      for (uint8_t v : b) { s += X[v >> 4]; s += X[v & 15]; }
+      if (all && b[0] == 'F') last = b[2] - 1;
+    }
+    http.send(200, "text/plain", s);
+  });
   http.on("/sx", HTTP_POST, [&http] {
     if (!in) { in = (uint8_t*)heap_caps_malloc(IN, MALLOC_CAP_SPIRAM); back = (uint8_t*)heap_caps_malloc(OUT, MALLOC_CAP_SPIRAM); }
     if (!in || !back) { http.send(500, "text/plain", "No memory"); return; }

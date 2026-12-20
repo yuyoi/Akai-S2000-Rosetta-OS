@@ -55,6 +55,7 @@ RETF_2345 equ 0x27CB          ; a retf in segment 2345 (near-call trick)
         jmp near st_begin     ; +2D the still taps: fx_apply starts a list (al = 1: the same taps as before),
         jmp near st_set       ; +30 ... and says where the next one goes
         jmp near tap_fade     ; +33 another effect was picked: fade this one out
+        jmp near fx_page      ; +36 the effect's settings for the phone (src/rosetta_fxpage.asm), from the panel code
 
 hi_init:
         pusha
@@ -776,6 +777,7 @@ msg_pf:   db "ROSETTA+ READY  PATCH MISMATCH! "
 %include "rosetta_newsmp.asm"
 %include "rosetta_kfx.asm"
 %include "rosetta_tap.asm"
+%include "rosetta_fxpage.asm"
 %include "hi_fx.inc"
 %include "lo_syms.inc"
 %include "hi_tables.inc"      ; hsin (256 x Q14), dtab (32 x signed detune spread), from mkbaby.py

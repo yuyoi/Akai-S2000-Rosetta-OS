@@ -11,7 +11,7 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));let bad=0;const check=(ok,t)=>{
  const cdp=(method,params={})=>new Promise(r=>{wait[++id]=r;ws.send(JSON.stringify({id,method,params}))});
  const js=async x=>{const m=await cdp('Runtime.evaluate',{expression:x,awaitPromise:true,returnByValue:true});if(m.result.exceptionDetails)throw Error(m.result.exceptionDetails.exception?.description);return m.result.result.value};
  const until=async(x,ms=60000)=>{const a=Date.now();while(Date.now()-a<ms){if(await js(x))return true;await sleep(100)}console.log('   gave up on',x,'| status:',await js("$('s').textContent"));return false};
- await cdp('Runtime.enable');await cdp('Page.enable');await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:2,mobile:true});await cdp('Page.navigate',{url:URL_});await sleep(800);
+ await cdp('Runtime.enable');await cdp('Page.enable');await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:2,mobile:true});await cdp('Page.addScriptToEvaluateOnNewDocument',{source:"window.midi=[];window.WebSocket=class{constructor(){this.readyState=1}send(b){midi.push([...b]);this.p=(this.p||Promise.resolve()).then(()=>fetch('/midi',{method:'POST',body:b}))}}"});await cdp('Page.navigate',{url:URL_});await sleep(800);
  const idle="!busy&&!Object.keys(want).length&&now&&!$('r0').disabled",fresh="read(item).then(s=>JSON.stringify(s))";
  check(await until(idle),'the page reads the S2000: '+await js("$('p').options.length+' programs, '+$('p').selectedOptions[0].text+', '+now.k.length+' keygroups'"));
  const first=await js(fresh);check(first==await js('JSON.stringify(was)'),'what it shows is what the S2000 has');
@@ -32,4 +32,17 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));let bad=0;const check=(ok,t)=>{
  check(s.h[42]==o.h[42]&&s.h[66]==o.h[66]&&s.k.length==o.k.length,'its tuning and keygroups stay');await js("$('u').onclick()");await sleep(300);await until(idle);check(await js(fresh)==b4,'Undo all takes it back');
  await js("localStorage.sounds='{\"bad\":{\"h\":{},\"k\":[{}]}}';picked('');$('m').value='bad';$('m').onchange()");await sleep(200);check(/damaged/.test(await js("$('s').textContent"))&&await js(fresh)==b4,'a damaged one is refused');await js("$('w').onclick()");check(await js("Object.keys(saved()).length")==0,'and deleted');
  if(PIC)fs.writeFileSync(PIC,Buffer.from((await cdp('Page.captureScreenshot',{captureBeyondViewport:false})).result.data,'base64'));
+ // the effect side
+ const st=async()=>JSON.parse(await js("ws.p?ws.p.then(()=>xget(0)).then(JSON.stringify):xget(0).then(JSON.stringify)")),quiet=async()=>{await sleep(120);await js('ws.p||0')};
+ await js("$('tx').onclick()");check(await until('xst&&!xread'),'the effect side: '+await js("xnames.length+' effects, '+xnames[xst[1]]"));check(await js("$('snd').hidden&&!$('fx').hidden"),'the sound side is away');
+ const N=await js('xnames.length');let wrong=[];for(let t=0;t<N;t++){await js(`$('xt').value=${t};$('xt').onchange()`);await quiet();if((await st())[1]!=t)wrong.push(t)}check(!wrong.length,'every effect on the list is the one that comes on '+wrong);
+ await js("$('xt').value=4;$('xt').onchange()");await quiet();await sleep(700);await until('!xread&&xst[1]==4');
+ for(const [i,f] of (await js('X.map(f=>f.slice(0,4).concat(f[5]===0))')).entries()){const r=async()=>{const s=await st();return f[2]==104||f[2]==106?s[f[3]]|s[f[3]+1]<<8:s[f[3]]};
+  if(f[4]){const a=await r();await js(`$('x${i}').onclick()`);await quiet();const b=await r(),t=await js(`$('x${i}').textContent`);check(a!=b&&t==(b?'On':'Off'),`${f[0]} / ${f[1]}: ${t}`);await js(`$('x${i}').onclick()`);await quiet();continue}
+  let ok=1,said;for(const v of [0,1,37,90,126,127,61]){await js(`$('x${i}').value=${v};$('x${i}').oninput()`);said=+await js(`$('x${i}').nextSibling.value`);await quiet();const g=await r();if(g!=said){ok=0;console.log('   slider',v,'says',said,'S2000 has',g)}}check(ok,`${f[0]} / ${f[1]}: what it says is what the S2000 has (${said})`)}
+ await sleep(700);await js('xload()');await until('!xread');const same=await js("JSON.stringify(X.map((f,i)=>f[5]===0||xval(f,+$('x'+i).value)==xraw(f)))");check(!/false/.test(same),'reading it back does not move a slider off its value '+same);
+ const m0=await js('midi.length');await js("for(let v=0;v<=100;v++){$('x0').value=v;$('x0').oninput()}");await quiet();check(await js('midi.length')-m0<=2&&(await st())[3]==Math.floor(100*99/127),'a fast swipe: '+(await js('midi.length')-m0)+' message, and it ends right');
+ await js("$('xt').value=6;$('xt').onchange()");await quiet();await sleep(700);await js('xload()');check(await until("!xread&&$('x2').disabled&&$('x2').nextSibling.value=='none'"),'CHORUS has no feedback: that slider rests');
+ if(PIC){await js('scrollTo(0,0)');fs.writeFileSync(PIC.replace('.png','_fx.png'),Buffer.from((await cdp('Page.captureScreenshot',{captureBeyondViewport:false})).result.data,'base64'))}
+ await js("$('ts').onclick()");check(await js("!$('snd').hidden&&$('fx').hidden"),'and back to the sound');
  check(!errs.length,'no script errors '+errs.join(' | '));console.log(bad?bad+' WRONG':'ALL OK');ws.close();br.kill();await sleep(500);try{fs.rmSync(dir,{recursive:true,force:true})}catch(e){}process.exit(bad?1:0)})();

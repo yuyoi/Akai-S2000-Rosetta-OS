@@ -9,6 +9,7 @@
 ;  - 0FE4:BE58, INQUIRY's copy of 36 bytes to 0:81CA: +9. CDB byte 1 = 12h (an INQUIRY never has that) asks for ours:
 ;      byte 2 = 0: 'R', change counter, cursor (bit 7 on, 6 blink, 4 second line, 3-0 column), 32 characters, MIDI queue used
 ;      byte 2 = 1: the 8 custom characters, 1-4 / = 2: 5-8 (32 bytes each, 8 rows per character)
+;      byte 2 = 4: the effect's settings (src/rosetta_fxpage.asm); first byte 0 = not loaded yet
 ;      byte 2 = 3: mode, page, [762D], [762E], Rosetta's version (2 bytes), its letter
 ;  - 0FE4:BEFE, remote command 20h after its 5 data bytes: +C. CDB byte 1 = 13h = two MIDI messages, 3 bytes each,
 ;      CDB 2-4 and data 0-2 (first byte 0 = none).
@@ -153,6 +154,8 @@ inq:    mov di, BUF
         rep movsb
         retf
 .ours:  mov al, [CDB + 2]
+        cmp al, 4
+        je .fx
         push ds
         cmp al, 3
         je .st
@@ -197,6 +200,16 @@ inq:    mov di, BUF
         stosb
         pop ds
         retf
+
+.fx:    push LOAD_SEG
+        pop ds
+        cmp byte [3], 1       ; is the hi code in and running? (src/rosetta_load.asm)
+        mov cx, 0             ; like a finished rep movsb
+        mov ds, cx
+        mov [BUF], cl
+        jne .fr
+        call 0x4000:0x0036    ; fx_page, src/rosetta_fxpage.asm
+.fr:    retf
 
 ; remote command 20h: DS = ES = 0, its data is at 0:81CA. Stock: mov si,81CA / lodsb / test al,40h.
 box:    cmp byte [CDB + 1], 0x13
