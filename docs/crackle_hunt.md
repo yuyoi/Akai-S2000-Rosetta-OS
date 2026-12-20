@@ -78,6 +78,10 @@ CPU cost on hardware: not measured. A/B on a running 0.36C over Wi-Fi: tools/lab
 - Later the same day: "still a little bit present when it moves".
 - **Found (0.38): late steps.** While the OS is busy with notes a step comes 2-13 ticks late, and the LFO then caught up in ONE jump. Emulator, chords
   hammering (tools/lab/tapbusy.py): CHORUS 10.96 samples at once (calm: 0.84), FLANGER 3.01, JUNO 6.09, TAPE 3.41. Simulated: 5 % late steps bring JUNO
-  from kurtosis 89 to 545. Now it never catches up, the LFO only runs a little slower for a moment: 0.85 / 0.26 / 0.51 / 0.27. Not heard yet.
+  from kurtosis 89 to 545. Now it never catches up, the LFO only runs a little slower for a moment: 0.85 / 0.26 / 0.51 / 0.27. Heard on hardware the same day
+  (nocatchup.py on a running 0.37C): "literally almost unhearable on the flanger", a tiny bit left on JUNO, and when TIME or WET moves.
 - A/B on a running 0.37C over Wi-Fi: tools/lab/nocatchup.py PANEL_ADDRESS on | off.
 - Next if some is left: the speed. Simulated step noise at JUNO's designed 0.5 Hz (Speed 25 today) is 12 dB lower than at 2 Hz.
+- **0.38C, WET and TIME glide** (tools/lab/glidecheck.py, emulator, a chord held). WET jumped the voices' send level to its new place: up to 124 of 128
+  at once; now 1 of 128, 122 steps a second. TIME moved the taps a whole sample a tick: up to 4.48 samples at once; now 1/8 sample a tick, 1.00 at
+  most (that is JUNO's own movement at double depth). WILD still jumps. Not heard yet.

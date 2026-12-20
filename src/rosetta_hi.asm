@@ -292,6 +292,7 @@ hi_tick:
 .go:    call rv_fbsync
         call sy_fixrs         ; ROSETTA ROM programs: the filter env as the S2000 wants it
         call fx_ccrun         ; MIDI CC 102-107 -> the FX page
+        call wet_slew         ; WET on its way
         call ns_run           ; after a stretch / resample: the new sample is the selected one
         inc word [cs:npass]       ; lab: passes + the longest gap in OS ticks (how often the FX LFO runs)
         call 0x2345:0x0A47
@@ -797,5 +798,6 @@ msg_pf:   db "ROSETTA+ READY  PATCH MISMATCH! "
 %include "hi_tables.inc"      ; hsin (256 x Q14), dtab (32 x signed detune spread), from mkbaby.py
 %include "rosetta_trap.asm"    ; debug 12-18: the crash reporter, at the end
 
+st_list:  times 30 * 10 db 0  ; the still taps' list (src/rosetta_tap.asm)
         align 1024, db 0
 kn_blk:   times 1024 db 0     ; the saved knobs: its own floppy block, loaded with the code (rosetta_knobs.asm)

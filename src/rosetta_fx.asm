@@ -279,10 +279,7 @@ setsend:
         mul dx
         mov bx, 99
         div bx
-        neg al
-        mov ah, al
-        mov al, 0x0F
-        mov [cs:fxsendv], ax
+        mov [cs:fxsendt], al  ; the hi code takes fxsendv there step by step (wet_slew, src/rosetta_tap.asm)
         mov ax, [cs:iwet]
         or ax, ax
         jz .i
@@ -801,6 +798,7 @@ fx_apply:
         mov ax, [cs:si + 7]
         mov bx, [cs:ptime]
         call scaleu
+        shl ax, 4             ; 1/16 samples
         mov [cs:di + M_TDEPTH], ax
         mov ax, [cs:si + 9]   ; phase increment * RATE
         mov bx, [cs:prate]
@@ -810,6 +808,7 @@ fx_apply:
         je .ed
         mov ax, [cs:di + M_TCENTER]
         mov [cs:di + M_CENTER], ax
+        mov byte [cs:di + M_CFRAC], 0
         mov ax, [cs:di + M_TDEPTH]
         mov [cs:di + M_DEPTH], ax
         xor ax, ax                ; a new effect fades in; WILD is there at once
@@ -882,6 +881,7 @@ fxpend:   db 0                ; 1 = the old effect fades out, 2 = it has (set by
 fxhave:   db 0                ; the effect on now has taps
 fresh:    db 0                ; fx_apply: 1 = start over, 0 = the same taps, new values
 lasttick: db 0
+fxsendt:  db 128              ; WET as a send level, 0-128: where fxsendv is going
 pwet:     dw 99                ; 99 = send 80h, the same as stock (0.34)
 iwet:     dw 0                ; MFX IN (0-99): input into the FX, 0 = stock
 isendv:   dw 0                ; its reg7 word1 for the input monitor voices (hi code reads it)

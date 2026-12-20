@@ -91,13 +91,15 @@ tap_run:
         mov ah, dl
         add ax, bp
 .sin:   imul word [si + M_DEPTH]    ; dx:ax = sin (Q14) * depth (samples)
-        mov bx, ax
-        shr bx, 6
-        and bx, 0xFF                ; f = 1/256 sample
-        shl dx, 2
-        shr ax, 14
-        or dx, ax
-        add dx, [si + M_CENTER]
+        mov bl, ah                  ; (the depth is in 1/16 samples: 18 bits behind the point)
+        shr bl, 2
+        mov bh, dl
+        shl bh, 6
+        or bl, bh
+        xor bh, bh
+        sar dx, 2
+        add bl, [si + M_CFRAC]      ; f = 1/256 sample
+        adc dx, [si + M_CENTER]
         mov cx, dx                  ; n
         mov ax, 256
         sub ax, bx
@@ -186,17 +188,18 @@ slew:   sub bx, ax
         add ax, bx
         ret
 
-; one moving pair (ds:si): a near target = its center and depth glide there, one sample a tick (tape does that too); a far one =
+; one moving pair (ds:si): a near target = its center and depth glide there, 1/8 sample a tick (tape does that too); a far one =
 ; it fades out, jumps and fades in. Keeps cx.
 slot_slew:
         mov ax, [si + M_GAIN]
         mov bx, [si + M_TCENTER]
         sub bx, [si + M_CENTER]
-        cmp bx, 1024
+        cmp bx, 512
         jg .far
-        cmp bx, -1024
+        cmp bx, -512
         jl .far
-        or bx, bx
+        or bl, bh
+        or bl, [si + M_CFRAC]
         jnz .go
         cmp ax, [si + M_TGAIN]
         jne .go
@@ -207,11 +210,21 @@ slot_slew:
         mov bx, [si + M_TGAIN]
         call slew
         mov [si + M_GAIN], ax
-        mov dx, [cs:tap_n]
-        mov ax, [si + M_CENTER]
-        mov bx, [si + M_TCENTER]
-        call slew
-        mov [si + M_CENTER], ax
+        mov dx, [cs:tap_n]          ; 0 or 1
+        mov al, dl
+        shl al, 5                   ; 32/256: a whole sample is 8 of them, so it always ends right on the target
+        mov bx, [si + M_CENTER]
+        cmp bx, [si + M_TCENTER]
+        jl .up
+        jg .down
+        cmp byte [si + M_CFRAC], 0
+        je .there
+.down:  sub [si + M_CFRAC], al
+        sbb word [si + M_CENTER], 0
+        jmp .there
+.up:    add [si + M_CFRAC], al
+        adc word [si + M_CENTER], 0
+.there: add dx, dx                  ; 2/16
         mov ax, [si + M_DEPTH]
         mov bx, [si + M_TDEPTH]
         call slew
@@ -225,12 +238,57 @@ slot_slew:
         jnz .r
         mov ax, [si + M_TCENTER]
         mov [si + M_CENTER], ax
+        mov byte [si + M_CFRAC], 0
         mov ax, [si + M_TDEPTH]
         mov [si + M_DEPTH], ax
         ret
 
-; The still taps: a list of where each one is and where it should be, in free RAM above the hi code.
-ST_LIST   equ 0x3C00
+; every main-loop pass: the voices' send level goes to WET's new place 1/128 at a time, 122 a second (all the way in a second), by the OS
+; tick, so a busy OS does not slow it down. The OS takes it to each voice in its ~15 ms round. Up to 0.37 it jumped there. Clobbers ax
+wet_slew:
+        push ds
+        push cx
+        xor ax, ax
+        mov ds, ax
+        mov cl, [0x73DA]
+        shr cl, 4
+        mov ch, cl
+        sub cl, [cs:ws_last]
+        mov [cs:ws_last], ch
+        and cl, 15                  ; steps due
+        mov ax, MENU_SEG
+        mov ds, ax
+        mov al, [LO_fxsendv + 1]    ; a negative byte: -level
+        neg al
+        mov ah, [LO_fxsendt]
+        cmp al, ah
+        je .r
+        cmp byte [LO_wild], 0
+        jne .set
+        or cl, cl
+        jz .r
+        cmp cl, 3                   ; after a long wait it carries on, it does not catch up
+        jbe .s
+        mov cl, 3
+.s:     cmp al, ah
+        je .w
+        jb .up
+        dec al
+        jmp .n
+.up:    inc al
+.n:     dec cl
+        jnz .s
+        jmp .w
+.set:   mov al, ah
+.w:     neg al
+        mov [LO_fxsendv + 1], al
+.r:     pop cx
+        pop ds
+        ret
+ws_last: db 0
+
+; The still taps: a list of where each one is and where it should be.
+ST_LIST   equ st_list
 S_FN      equ 0
 S_ROUTE   equ 1
 S_GAIN    equ 2
