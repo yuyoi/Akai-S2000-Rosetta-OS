@@ -4,11 +4,11 @@
 ; even-delay tap and the odd-delay tap get g * (1-f) and g * f, so a tap only moves (by 2) while its gain is ~0.
 ; Three things made it click up to 0.36 (docs/crackle_hunt.md):
 ;  - a sample of the chip fell between the two gain writes of a pair (3.4 us apart, a sample is 22.7 us): one new gain, one
-;    old. Now both are written right after the chip's sample clock moved.
+;    old. Now both gains and both lengths are written right after the chip's sample clock moved.
 ;  - it ran once per pass of the OS's wait loop (2-4 ms). Now it also gets a turn between the OS's small jobs in that loop
 ;    (0FE4:019C, 31 times a pass), so every 0.511 ms tick. Still main loop: nothing else talks to the chip meanwhile.
 ;  - the sine table has 256 steps, up to 2 samples apart at JUNO's depth. Now the values between them are filled in.
-; Lab: CC 31 = 1-126 waits that many short steps after the sample clock (0 = none), 127 = written like 0.36 was, steps and all;
+; Lab: CC 31 = 1-126 waits that many short steps after the sample clock (0 = none), 127 = written at once, no waiting, with the coarse steps;
 ; CC 30 = n: at least n ticks between two moves (0 = every tick).
 %include "rosetta_tapdefs.inc"
 
@@ -27,6 +27,20 @@ tap_run:
         push ds
         mov ax, MENU_SEG
         mov ds, ax
+        mov al, cl                  ; how far things may go this time: gains 1/32 a tick, delays 1 sample
+        xor ah, ah
+        mov [cs:tap_n], ax
+        cmp al, 31
+        jbe .s
+        mov al, 31
+.s:     shl ax, 10
+        mov [cs:tap_step], ax
+        cmp byte [LO_fxbusy], 0
+        je .ns
+        push cx
+        call st_run
+        pop cx
+.ns:
         mov ch, [LO_nmods]
         mov si, LO_mslots
 .sl:    or ch, ch
@@ -34,6 +48,7 @@ tap_run:
         pop ds
         retf
 .go:    push cx
+        call slot_slew
         mov al, cl
         xor ah, ah
         mul word [si + M_INC]
@@ -84,24 +99,16 @@ tap_run:
         test cl, 1
         jz .even
         xchg dl, dh                 ; n odd: the odd tap takes delay n
-.even:  mov bx, 2                   ; lengths first: 2 - delay
-        sub bx, cx
-        mov ah, 0x0A
-        mov al, dl
-        out 0x80, ax
-        mov ax, bx
-        out 0x84, ax
-        dec bx
-        mov ah, 0x0A
-        mov al, dh
-        out 0x80, ax
-        mov ax, bx
-        out 0x84, ax
-        pushf
-        cli
+.even:  mov ax, 2                   ; lengths = 2 - delay
+        sub ax, cx
+        mov [cs:tap_len], ax
         mov cl, [cs:par + 11]
         cmp cl, 127
-        je .wr
+        jne .sync
+        call .four                  ; like 0.36
+        jmp .done
+.sync:  pushf
+        cli
         mov ch, 40                  ; at most 40 looks (the emulator's clock can stand still)
         call tap_pos
         mov bh, ah
@@ -115,21 +122,29 @@ tap_run:
         jz .wr
 .w:     dec cl
         jnz .w
-.wr:    mov al, dl
+.wr:    call .four
+        popf
+.done:  pop cx
+        add si, MSLOT
+        dec ch
+        jmp .sl
+; both taps, length and gain, as close together as it goes (one select, then its two values, as the stock OS does it)
+.four:  mov al, dl
         mov ah, 0x0A
         out 0x80, ax
+        mov ax, [cs:tap_len]
+        out 0x84, ax
         mov ax, di
         out 0x82, ax
         mov al, dh
         mov ah, 0x0A
         out 0x80, ax
+        mov ax, [cs:tap_len]
+        dec ax
+        out 0x84, ax
         mov ax, bp
         out 0x82, ax
-        popf
-        pop cx
-        add si, MSLOT
-        dec ch
-        jmp .sl
+        ret
 
 ; the delay line's write position (reg A fn 0) moves once per sample; its low 4 bits -> ah bits 7-4
 tap_pos: mov ax, 0x0A00
@@ -137,4 +152,174 @@ tap_pos: mov ax, 0x0A00
         in ax, 0x82
         ret
 
+; ---- TIME and FEEDBACK without clicks (0.37). Up to 0.36 every wheel step put all the taps somewhere else at full volume.
+
+; ax on its way to bx, at most dx (>= 0) at a time
+slew:   sub bx, ax
+        cmp bx, dx
+        jle .a
+        mov bx, dx
+.a:     neg dx
+        cmp bx, dx
+        jge .b
+        mov bx, dx
+.b:     neg dx
+        add ax, bx
+        ret
+
+; one moving pair (ds:si): a near target = its center and depth glide there, one sample a tick (tape does that too); a far one =
+; it fades out, jumps and fades in. Keeps cx.
+slot_slew:
+        mov ax, [si + M_GAIN]
+        mov bx, [si + M_TCENTER]
+        sub bx, [si + M_CENTER]
+        cmp bx, 1024
+        jg .far
+        cmp bx, -1024
+        jl .far
+        or bx, bx
+        jnz .go
+        cmp ax, [si + M_TGAIN]
+        jne .go
+        mov bx, [si + M_TDEPTH]
+        cmp bx, [si + M_DEPTH]
+        je .r
+.go:    mov dx, [cs:tap_step]
+        mov bx, [si + M_TGAIN]
+        call slew
+        mov [si + M_GAIN], ax
+        mov dx, [cs:tap_n]
+        mov ax, [si + M_CENTER]
+        mov bx, [si + M_TCENTER]
+        call slew
+        mov [si + M_CENTER], ax
+        mov ax, [si + M_DEPTH]
+        mov bx, [si + M_TDEPTH]
+        call slew
+        mov [si + M_DEPTH], ax
+.r:     ret
+.far:   mov dx, [cs:tap_step]
+        xor bx, bx
+        call slew
+        mov [si + M_GAIN], ax
+        or ax, ax
+        jnz .r
+        mov ax, [si + M_TCENTER]
+        mov [si + M_CENTER], ax
+        mov ax, [si + M_TDEPTH]
+        mov [si + M_DEPTH], ax
+        ret
+
+; The still taps: a list of where each one is and where it should be, in free RAM above the hi code.
+ST_LIST   equ 0x3C00
+S_FN      equ 0
+S_ROUTE   equ 1
+S_GAIN    equ 2
+S_TGAIN   equ 4
+S_DLY     equ 6
+S_TDLY    equ 8
+STAP      equ 10
+ST_MOVERS equ 8                   ; this many on their way at once, the rest play on: a reverb has 30
+
+; far; al = 1: the taps are the ones in the list, 0: a new effect
+st_begin:
+        mov word [cs:st_at], ST_LIST
+        or al, al
+        jnz .r
+        mov word [cs:st_end], ST_LIST
+.r:     retf
+
+; far; the next tap: al = fn, bx = gain word (route in its low 2 bits), cx = delay. Keeps all registers.
+st_set: pusha
+        push ds
+        push cs
+        pop ds
+        mov si, [st_at]
+        mov dl, bl
+        and dl, 3
+        and bl, 0xFC
+        mov [si + S_TGAIN], bx
+        mov [si + S_TDLY], cx
+        cmp si, [st_end]
+        jb .r
+        add word [st_end], STAP     ; new: it is silent already (fx_apply), so it goes to its place and fades in
+        mov [si + S_FN], al
+        mov [si + S_ROUTE], dl
+        mov [si + S_DLY], cx
+        xor ax, ax
+        push ds
+        mov dx, MENU_SEG
+        mov ds, dx
+        cmp byte [LO_wild], 0       ; WILD: no manners
+        pop ds
+        je .f
+        mov ax, bx
+.f:     mov [si + S_GAIN], ax
+        call st_len
+        call st_vol
+.r:     add word [st_at], STAP
+        pop ds
+        popa
+        retf
+
+; cs:si -> the chip. Clobbers ax
+st_len: call st_sel
+        mov ax, 2
+        sub ax, [cs:si + S_DLY]
+        out 0x84, ax
+        ret
+st_vol: call st_sel
+        mov ax, [cs:si + S_GAIN]
+        or al, [cs:si + S_ROUTE]
+        out 0x82, ax
+        ret
+st_sel: mov al, [cs:si + S_FN]
+        mov ah, 0x0A
+        out 0x80, ax
+        ret
+
+; every tick while LO_fxbusy (ds = MENU_SEG): clobbers all but ds
+st_run: mov si, ST_LIST
+        mov cx, ST_MOVERS
+        xor di, di                  ; somebody isn't there yet
+.l:     cmp si, [cs:st_end]
+        jae .end
+        mov bx, [cs:si + S_TGAIN]
+        mov bp, [cs:si + S_TDLY]
+        sub bp, [cs:si + S_DLY]     ; 0 = it is in the right place
+        jz .g
+        xor bx, bx                  ; it isn't: fade out first
+.g:     mov ax, [cs:si + S_GAIN]
+        cmp ax, bx
+        jne .mv
+        or bp, bp
+        jz .nx
+.mv:    inc di
+        jcxz .nx
+        dec cx
+        mov dx, [cs:tap_step]
+        call slew
+        mov [cs:si + S_GAIN], ax
+        push ax
+        call st_vol
+        pop ax
+        or ax, ax
+        jnz .nx
+        or bp, bp
+        jz .nx
+        mov ax, [cs:si + S_TDLY]
+        mov [cs:si + S_DLY], ax
+        call st_len
+.nx:    add si, STAP
+        jmp .l
+.end:   or di, di
+        jnz .r
+        mov byte [LO_fxbusy], 0
+.r:     ret
+
 tap_acc: db 0                 ; ticks not used yet
+tap_n:   dw 0
+tap_len: dw 0
+tap_step: dw 0
+st_at:   dw ST_LIST
+st_end:  dw ST_LIST

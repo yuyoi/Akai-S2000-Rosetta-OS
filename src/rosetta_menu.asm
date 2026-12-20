@@ -245,7 +245,7 @@ sx_exec:
         call tx_w
         jmp tx_end
 .fxprog:
-        mov byte [cs:nmods], 0  ; lab table load: stop the LFO so it doesn't fight the table
+        mov word [cs:nmods], 0  ; (and fxbusy) lab table load: stop the LFO so it doesn't fight the table
         xor ax, ax
         mov es, ax
         call 0x2345:0x818F    ; stock: program reg A functions 1-31 from the DS:6D00 shadow

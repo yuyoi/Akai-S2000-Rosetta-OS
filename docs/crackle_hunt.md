@@ -62,3 +62,12 @@ in one chip sample and the values between the 256 sine steps filled in. tools/la
 Measured on the hardware (idle, read only): one pass = 2.2 ms (460/s); OS tick = 1953/s. So TICK_HZ in tools/fxbank.py (489) is 4x too low and
 every LFO has run 4x faster than designed (JUNO 2 Hz, not 0.5). Not changed: whether to slow them is a choice of sound.
 CPU cost on hardware: not measured. A/B on a running 0.36C over Wi-Fi: tools/lab/taplive.py IP new | old (needs build/lo_syms_036C.inc).
+
+## 2026-12-20, third round: turning TIME / FB (Looney Tuney's "steppy" crackle), emulator only
+- Cause: every step put all the taps at a new delay at full volume. Now the still taps fade out (1/32 of full scale a tick), move, and fade
+  back in, at most 8 at a time; moving pairs glide 1 sample a tick, or fade and jump when the way is over 1024 samples. A new effect fades in. WILD still stutters.
+- tools/lab/timecheck.py: tap jump x volume 45-60 -> 0 on reverbs / echoes; all effects with still taps end exactly where 0.36C does.
+- Moving pairs: the new lengths were written BEFORE the wait for the sample clock, so a sample could get new lengths with old gains. Now lengths
+  and gains go out together (simulated JUNO 127 -> 95).
+- Left: changing the effect TYPE still cuts the old effect off at once.
+- tools/lab/tap036/ = a frozen copy for the live test on a running 0.36C (taplive.py); it has no TIME glide.

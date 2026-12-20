@@ -52,6 +52,8 @@ RETF_2345 equ 0x27CB          ; a retf in segment 2345 (near-call trick)
         jmp near kfx_ui       ; +24 KEY FX: the FX page's KEY field (draw / step)
         jmp near ns_done      ; +27 from 0FE4:4C71 / 511F: a stretch / resample is done (src/rosetta_newsmp.asm)
         jmp near tap_run      ; +2A the moving taps (src/rosetta_tap.asm), from the menu code's fx_tick / fx_apply
+        jmp near st_begin     ; +2D the still taps: fx_apply starts a list (al = 1: the same taps as before),
+        jmp near st_set       ; +30 ... and says where the next one goes
 
 hi_init:
         pusha

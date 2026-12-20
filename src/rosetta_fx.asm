@@ -703,11 +703,14 @@ scales: imul bx
 ; per wheel click, the "steppy crackle" on PLATE, hw report 0.28)
 fx_apply:
         pusha
-        mov byte [cs:nmods], 0
+        mov word [cs:nmods], 0    ; and fxbusy
+        mov byte [cs:fresh], 1
         cmp byte [cs:keepph], 0
         je .mute
         cmp byte [cs:wild], 0     ; WILD: edits mute + rewrite like 0.28 (the stutter)
-        je .nz
+        jne .mute
+        mov byte [cs:fresh], 0
+        jmp .nz2
 .mute:  mov al, 1
         xor bx, bx
         mov cx, 2
@@ -717,10 +720,16 @@ fx_apply:
 .zn:    inc al
         cmp al, 32
         jb .z
-.nz:    call presetptr
+.nz2:   call presetptr
         mov dl, [cs:si + P_NST]
         mov dh, [cs:si + P_NMOD]
         add si, P_TAPS
+        or dl, dl                 ; (still taps too: only the hi code's presets have them)
+        jz .md
+        mov al, [cs:fresh]
+        xor al, 1
+        call HI_SEG:0x002D        ; src/rosetta_tap.asm: they dip, move and come back instead of jumping
+        mov byte [cs:fxbusy], 1
 .st:    or dl, dl
         jz .md
         push dx
@@ -743,7 +752,7 @@ fx_apply:
         or al, 3
 .g:     mov bx, ax
         mov al, [cs:si]
-        call wtap
+        call HI_SEG:0x0030
         pop dx
         add si, 5
         dec dl
@@ -763,20 +772,31 @@ fx_apply:
         jne .mg
         mov bx, [cs:pfb]
         call scales
-.mg:    mov [cs:di + M_GAIN], ax
+.mg:    mov [cs:di + M_TGAIN], ax
         mov ax, [cs:si + 5]   ; center, depth * TIME
         mov bx, [cs:ptime]
         call scaleu
-        mov [cs:di + M_CENTER], ax
+        mov [cs:di + M_TCENTER], ax
         mov ax, [cs:si + 7]
         mov bx, [cs:ptime]
         call scaleu
-        mov [cs:di + M_DEPTH], ax
+        mov [cs:di + M_TDEPTH], ax
         mov ax, [cs:si + 9]   ; phase increment * RATE
         mov bx, [cs:prate]
         call scaleu
         mov [cs:di + M_INC], ax
-        cmp byte [cs:keepph], 0
+        cmp byte [cs:fresh], 0    ; an edit: slot_slew takes it there
+        je .ed
+        mov ax, [cs:di + M_TCENTER]
+        mov [cs:di + M_CENTER], ax
+        mov ax, [cs:di + M_TDEPTH]
+        mov [cs:di + M_DEPTH], ax
+        xor ax, ax                ; a new effect fades in; WILD is there at once
+        cmp byte [cs:wild], 0
+        je .fi
+        mov ax, [cs:di + M_TGAIN]
+.fi:    mov [cs:di + M_GAIN], ax
+.ed:    cmp byte [cs:keepph], 0
         jne .kp
         mov ax, [cs:si + 11]
         mov [cs:di + M_PHASE], ax
@@ -810,7 +830,7 @@ lfo_hook:
 
 ; 0FE4:019C, in the wait loop, 31 times a pass (was `lcall 2345:7FE7`): the moving taps get their turn on every OS tick
 fx_tick:
-        cmp byte [cs:nmods], 0
+        cmp word [cs:nmods], 0    ; (+ fxbusy)
         je .o
         push ax
         mov al, [TICK]
@@ -832,7 +852,9 @@ onfx:     db 0                ; FX page is showing (cleared by page0_hook on any
 wasfx:    db 0                ; ... and was showing when this mode entry started
 keepph:   db 0
 wild:     db 0                ; WILD on the FX page: TIME / FB / RATE edits stutter (0.28 style)
-nmods:    db 0
+nmods:    db 0                ; moving taps running (pairs)
+fxbusy:   db 0                ; ... right after it: still taps on their way to a new TIME / FB
+fresh:    db 0                ; fx_apply: 1 = start over, 0 = the same taps, new values
 lasttick: db 0
 pwet:     dw 99                ; 99 = send 80h, the same as stock (0.34)
 iwet:     dw 0                ; MFX IN (0-99): input into the FX, 0 = stock

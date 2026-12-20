@@ -8,4 +8,7 @@ M_CENTER  equ 5
 M_DEPTH   equ 7
 M_INC     equ 9
 M_PHASE   equ 11
-MSLOT     equ 16
+M_TGAIN   equ 13              ; where gain, center and depth are on their way to (slot_slew)
+M_TCENTER equ 15
+M_TDEPTH  equ 17
+MSLOT     equ 20

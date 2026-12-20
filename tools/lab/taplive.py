@@ -53,7 +53,7 @@ stub:   push ax
 %include "rosetta_tap.asm"
 sintab: dw {tab}
 """)
-    subprocess.run([mkbaby.NASM, "-f", "bin", "-o", os.path.join(d, "t.bin"), "-i", os.path.join(ROOT, "src") + os.sep,
+    subprocess.run([mkbaby.NASM, "-f", "bin", "-o", os.path.join(d, "t.bin"), "-i", os.path.join(HERE, "tap036") + os.sep,
                     "-i", os.path.join(ROOT, "build") + os.sep, os.path.join(d, "t.asm")], check=True)
     b = open(os.path.join(d, "t.bin"), "rb").read()
     assert len(b) <= END - AT, len(b)
