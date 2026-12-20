@@ -24,6 +24,7 @@ def talk(b):
         m, b = b[:b.index(0xF7) + 1], b[b.index(0xF7) + 1:]
         if m[0] != 0xF0 or len(m) > 200: return None, "Not a whole SysEx message"
         sent.clear(); ui.emu.midi_in(m)
+        if m[1:4] == b"\x7D\x53\x03": continue                          # sx.h: a lab write has no answer, the next message goes right behind it
         for _ in range(400):
             ui.ticks(1)
             if sent[-1:] == b"\xF7": break

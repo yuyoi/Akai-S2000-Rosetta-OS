@@ -3,7 +3,7 @@
 import os, sys
 P = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tapcheck.py"); src = open(P).read(); __file__ = P
 exec(compile(src[:src.index('if "live" in sys.argv')], P, "exec"))
-N = 22; REG = {}; sel = None; log = []
+N = 30; REG = {}; sel = None; log = []
 def go(n, ticks):
     """CC 102 -> effect n"""
     global log, sel
@@ -14,7 +14,7 @@ def go(n, ticks):
         elif sel and p in (0x82, 0x84): REG[sel, p] = v
     log = []; return tuple(sorted((REG[f, 0x82], (2 - REG.get((f, 0x84), 0)) & 0xFFFF) for f, p in list(REG) if p == 0x82 and REG[f, p] >> 2))
 pick = lambda n: (102, -(-n * 128 // N)); names = {}; bad = 0
-still = [1, 2, 3, 4, 5, 10, 11, 21]                                         # the ones with still taps only; before them: a reverb, an echo, a moving one, a combo
+still = [1, 2, 3, 4, 5, 10, 11, 21, 22, 24, 25, 26]                                         # the ones with still taps only; before them: a reverb, an echo, a moving one, a combo
 for n in still:
     ends = {}
     for before in (q for q in (0, 2, 4, 8, 13, 11, 5) if q != n):       # (picking the one that is on changes nothing)

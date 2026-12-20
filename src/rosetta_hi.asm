@@ -62,6 +62,8 @@ RETF_2345 equ 0x27CB          ; a retf in segment 2345 (near-call trick)
         jmp near k_res1       ; +42 2345:4FB9 resonance at the note-on,
         jmp near k_res2       ; +45 2345:572E ... and in the voice update,
         jmp near k_dec        ; +48 2345:5E78 the decay
+        dw guest              ; +4B the guest effects (0.47, tools/fxbank.py): the panel writes an effect there, then picks it
+        db NGUEST, GUEST_LEN  ; +4D how many, bytes each
 
 hi_init:
         pusha
@@ -343,16 +345,7 @@ hi_tick:
 .g:     cmp byte [cs:mbox], 0
         je .nomb
         call lab_cmd
-.nomb:  cmp word [cs:hammer], 0
-        je .noh
-        dec word [cs:hammer]      ; lab: one 256-word sample-RAM read per main-loop pass (voice glitch test)
-        mov word [0x78E4], 0
-        mov word [0x78E6], 0
-        mov cx, 256
-        mov dx, LABBUF
-        xor di, di
-        call 0x2345:0x1AA0
-.noh:   cmp byte [0x762B], 4      ; SAMPLE page (incl. armed / recording): the OS records through the same
+.nomb:  cmp byte [0x762B], 4      ; SAMPLE page (incl. armed / recording): the OS records through the same
         jne .dma                  ; sample-RAM DMA, so reverse + live stop here (they hung it on hw 0.23)
         cmp byte [cs:rv_act], 0
         je .nr
@@ -479,105 +472,17 @@ hi_tick:
         retf
 
 ; ---------------------------------------------------------------------------------------------
-; lab mailbox (poked over SysEx, run here in the main loop): cmd 1 = read [count] words of sample RAM from
-; [addr] into LABBUF:0000, 2 = write them back from there, 3 = delay-line write position -> result.
-; t0/t1 = OS tick before/after (0.511 ms each).
+; lab mailbox (poked over SysEx, run here in the main loop): cmd 3 = delay-line write position, 6 / 7 = a chip register.
+; (Up to 0.46 there were more: sample RAM read / write / peaks, a test tone, a DMA look. Effects live there now.)
 LABBUF    equ 0x4800          ; lab / reverse scratch (4 KB at 0x48000): above the code + tables (0.24 fix: at 0x4100
                               ; it overlapped sintab / hsin / dtab once the blob passed 4 KB, so REV slices wrote audio
                               ; into the chorus sine table). mkbaby.py checks the blob stays below it.
-SCANBUF   equ 0x4900          ; lab cmd 4 peaks
-TONE_V    equ 25              ; lab test tone voice (odd: see rosetta_rev.asm)
 lab_cmd:
-        call 0x2345:0x0A47
-        mov [cs:mb_t0], al
         mov al, [cs:mbox]
-        cmp byte [0x762B], 4      ; SAMPLE page: the sample-RAM DMA (cmds 1, 2, 4, 5) borrows voice 0 = the
-        jne .ok                   ; input writer and breaks the OS's input mode (hw 0.24): refused, res = FFFF
-        cmp al, 6
-        jae .ok
-        cmp al, 3
-        je .ok
-        mov word [cs:mb_res], 0xFFFF
-        jmp .done
-.ok:
         cmp al, 3
         je .pos
-        cmp al, 4
-        je .scan
-        cmp al, 5
-        jne .c6
-        mov ax, [cs:mb_count]     ; cmd 5: hammer for [count] main-loop passes
-        mov [cs:hammer], ax
-        jmp .done
-.c6:    cmp al, 9                 ; cmd 9: DMA channel [count] current address + count -> res, res2
-        jne .c8                   ; (V53 DMAU: channel select C001, address C004, count C002)
-        pushf
-        cli
-        mov dx, 0xC001
-        in al, dx
-        push ax
-        mov al, [cs:mb_count]
-        out dx, al
-        mov dx, 0xC004
-        in ax, dx
-        mov [cs:mb_res], ax
-        mov dx, 0xC001
-        mov al, [cs:mb_count + 1]
-        out dx, al
-        mov dx, 0xC004
-        in ax, dx
-        mov [cs:mb_res2], ax
-        pop ax
-        mov dx, 0xC001
-        out dx, al
-        popf
-        jmp .done
-.c8:    cmp al, 8                 ; cmd 8: test tone on voice 25 (count = loop words at sample RAM word
-        jne .c67                  ; addr, a whole chunk looping, FX send = the FX page WET) / count 0 = off
-        mov bl, TONE_V
-        mov ax, [cs:mb_count]
-        or ax, ax
-        jz .toff
-        mov [cs:vs_len], ax
-        mov [cs:vs_loop], ax
-        mov al, [cs:mb_addr + 2]
-        mov [cs:vs_hi], al
-        mov word [cs:vs_off], 0
-        mov word [cs:vs_rate], 0x1000
-        mov word [cs:vs_lvl], 0x3F80
-        mov word [cs:vs_lr], 0x6060
-        push es
-        mov ax, MENU_SEG
-        mov es, ax
-        mov ax, [es:LO_fxsendv]
-        mov [cs:vs_send], ax
-        mov ax, 0x2D95
-        mov es, ax
-        or byte [es:VOICES + TONE_V * 0x1BC + 0x14D], 1
-        pop es
-        pushf
-        cli
-        call vstart
-        popf
-        jmp .done
-.toff:  mov word [cs:vs_lvl], 0x3F80
-        pushf
-        cli
-        call vfade
-        popf
-        push es
-        mov ax, 0x2D95
-        mov es, ax
-        and byte [es:VOICES + TONE_V * 0x1BC + 0x14D], 0xFE
-        pop es
-        jmp .done
-.c67:   cmp al, 6                 ; cmd 6 / 7: chip register write / read, atomic: select = addr low word
-        jb .rw                    ; (reg << 8 | voice), port = addr high word, value = count / -> res
-        cmp al, 7
-        ja .rw
-        mov dx, [cs:mb_addr + 2]
-        mov bx, [cs:mb_count]
-        pushf
+        mov dx, [cs:mb_addr + 2]  ; cmd 6 / 7: chip register write / read, atomic: select = addr low word
+        pushf                     ; (reg << 8 | voice), port = addr high word, value = count / -> res
         cli
         push ax
         mov ax, [cs:mb_addr]
@@ -585,65 +490,16 @@ lab_cmd:
         pop ax
         cmp al, 6
         jne .cr
-        mov ax, bx
+        mov ax, [cs:mb_count]
         out dx, ax
         jmp .cw
 .cr:    in ax, dx
         mov [cs:mb_res], ax
 .cw:    popf
         jmp .done
-.rw:    mov ax, [cs:mb_addr]
-        mov [0x78E4], ax          ; OS sample-RAM DMA pointer (DS = 0 here)
-        mov ax, [cs:mb_addr + 2]
-        mov [0x78E6], ax
-        mov cx, [cs:mb_count]
-        mov dx, LABBUF
-        xor di, di
-        xor si, si
-        cmp byte [cs:mbox], 1
-        jne .wr
-        call 0x2345:0x1AA0        ; sample RAM -> DX:DI, cx words
-        jmp .done
-.wr:    call 0x2345:0x1AC8        ; DX:SI -> sample RAM
-        jmp .done
 .pos:   call 0x2345:0x3294        ; ax = delay line write position (reg A fn 0)
         mov [cs:mb_res], ax
-        jmp .done
-.scan:  ; cmd 4: [count] chunks of 2048 words from [addr]: peak |sample| >> 8 of each -> SCANBUF:0000.. (1 byte each)
-        mov ax, [cs:mb_addr]
-        mov [0x78E4], ax
-        mov ax, [cs:mb_addr + 2]
-        mov [0x78E6], ax
-        xor bp, bp
-.sc:    cmp bp, [cs:mb_count]
-        jae .done
-        mov cx, 2048
-        mov dx, LABBUF
-        xor di, di
-        call 0x2345:0x1AA0        ; advances [78E4]:[78E6]
-        push ds
-        mov ax, LABBUF
-        mov ds, ax
-        xor si, si
-        mov cx, 2048
-        xor bx, bx
-.pk:    lodsw
-        or ax, ax
-        jns .p1
-        neg ax
-.p1:    cmp ax, bx
-        jbe .p2
-        mov bx, ax
-.p2:    loop .pk
-        pop ds
-        mov ax, SCANBUF
-        mov es, ax
-        mov [es:bp], bh
-        inc bp
-        jmp .sc
-.done:  call 0x2345:0x0A47
-        mov [cs:mb_t1], al
-        mov byte [cs:mbox], 0
+.done:  mov byte [cs:mbox], 0
         ret
 
 ; sampling screen (mode 4): the OS's input monitor voices 15h / 17h (2345:3078, templates 2D95:3894 / 38C0,
@@ -790,13 +646,9 @@ popup:  push es
 
 ticks:    dw 0
 mbox:     db 0                ; command (0 = idle)
-mb_t0:    db 0
 mb_addr:  dd 0
 mb_count: dw 0
-mb_t1:    db 0
 mb_res:   dw 0
-mb_res2:  dw 0
-hammer:   dw 0
 pfail:    db 0
 inited:   db 0
 lasttick: db 0

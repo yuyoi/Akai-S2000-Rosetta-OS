@@ -32,5 +32,5 @@ ui = U.UI(open(sys.argv[1], "rb").read())
 ui.emu._block_impl = None
 for _ in range(45):
     ui.run_blocks(1_000_000)
-got = bytes(ui.emu.mu.mem_read(0x40000, 0x600))
-print(os.path.basename(new), "state", ui.emu.mu.mem_read(0x3E023, 1)[0], "| runs its OWN code:", got == hi(new)[:0x600], "| runs the OLD code:", got == hi(sys.argv[2])[:0x600], "|", ui.screen())
+got = bytes(ui.emu.mu.mem_read(0x40000, 0x400))
+print(os.path.basename(new), "state", ui.emu.mu.mem_read(0x3E023, 1)[0], "| runs its OWN code:", got == hi(new)[:0x400], "| runs the OLD code:", got == hi(sys.argv[2])[:0x400], "|", ui.screen())

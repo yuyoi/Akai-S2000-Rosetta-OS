@@ -10,10 +10,10 @@ button,select{font:inherit;color:inherit;border:0;border-radius:7px;background:#
 .pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pick #p{grid-column:1/3}#w.x{color:#ff9b8a}h2{font-size:15px;margin:24px 0 4px;color:#b9a5ff}
 .f{display:grid;grid-template-columns:92px 1fr 44px;gap:10px;align-items:center;min-height:46px}.f output{text-align:right;font-variant-numeric:tabular-nums}.f.new output{color:#ffb86b}.f button{grid-column:2/4}button[aria-pressed=true]{background:#6b4be8;color:#fff}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}[hidden]{display:none!important}#xt{width:100%}
 input[type=range]{width:100%;height:44px;margin:0;background:#0000;accent-color:#6b4be8;touch-action:pan-y}#s,#xs{min-height:22px;margin:10px 0 0;font-weight:500;color:#9d97b8}#s.bad,#xs.bad{color:#ff9b8a}
-#k{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#0d0b15;touch-action:none;-webkit-user-select:none;user-select:none}#k button{flex:1;padding:0;min-height:62px;background:#eceaf6;color:#15131f;touch-action:none}#k button.d{background:#6b4be8;color:#fff}</style>
+#k{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#0d0b15;touch-action:none;-webkit-user-select:none;user-select:none}#k button{flex:1;padding:0;min-height:62px;background:#eceaf6;color:#15131f;touch-action:none}#k button.d{background:#6b4be8;color:#fff}summary{cursor:pointer;background:#2c2841;border-radius:7px;padding:13px 12px;margin-top:10px}details[open] summary{background:#6b4be8}</style>
 <header><h1>Knobs</h1><a href="/">Pads</a></header>
 <div class=tabs><button id=ts aria-pressed=true>Sound</button><button id=tx aria-pressed=false>Effect</button></div>
-<div id=fx hidden><select id=xt aria-label=Effect disabled></select><p id=xs role=status>Asking the S2000...</p><div id=xf></div></div>
+<div id=fx hidden><select id=xt aria-label=Effect disabled></select><p id=xs role=status>Asking the S2000...</p><details id=gd><summary>More effects</summary><p id=gs role=status>They come from this panel and stay in the S2000 until it is switched off.</p><div id=gl></div></details><div id=xf></div></div>
 <div id=snd><div class=pick><select id=p aria-label=Program disabled></select><select id=g aria-label=Keygroup disabled></select><button id=u disabled>Undo all</button><select id=m aria-label="Saved sounds" disabled></select><button id=w disabled>Save sound</button></div><p id=s role=status>Asking the S2000...</p><div id=f></div></div><div id=k></div>
 <script>
 // ---- AKAI. No page in here: test/knobs_test.js runs this part on a PC.
@@ -48,6 +48,28 @@ const KEEP=HR.filter(([o])=>o!=42&&o!=66),grab=s=>({h:Object.fromEntries(KEEP.fl
 // ... onto another program: keygroup by keygroup; if that one has more, the last one goes on
 const recall=(ch,item,now,p)=>[...KEEP.flatMap(r=>same(ch,0x28,item,0,now.h,p.h,r)),...now.k.flatMap((o,i)=>KR.flatMap(r=>same(ch,0x2A,item,i,o,p.k[Math.min(i,p.k.length-1)],r)))];
 const fits=p=>!!p&&!!p.h&&Array.isArray(p.k)&&p.k.length>0&&KEEP.every(([o,n])=>Array.from({length:n},(_,i)=>p.h[o+i]).every(Number.isInteger))&&p.k.every(k=>KR.every(([o,n])=>Array.from({length:n},(_,i)=>k[o+i]).every(Number.isInteger)));
+// ---- guest effects (Rosetta 0.47): an effect is a list of taps on one delay line (tools/fxbank.py says how), so the panel can bring any number of them.
+// still taps [gain, route, delay ms], moving ones [gain, route, middle ms, depth ms, Hz, degrees]; route L, R or B = back into the line
+const SM=v=>Math.round(44.1*v),le=v=>[v&255,v>>8&255],gq=g=>Math.round(g*32767)&0xFFFF,RT={L:1,R:0,B:3};
+function record(name,st,mv=[]){const fb=[...st,...mv].filter(t=>t[1]=='B').map(t=>Math.abs(t[0])),lim=fb.length?Math.floor(Math.min(250,97/fb.reduce((a,b)=>a+b),99.9/Math.max(...fb))+1e-9):0;
+ if(st.length>27||mv.length>4||(st.length>6&&mv.length))throw Error(name+' does not fit');
+ const many=[1,2,3,4,5,6,7,8,9,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29],o=[...(name+'        ').slice(0,8)].map(x=>x.charCodeAt());o.push(lim,st.length,mv.length);
+ st.forEach(([g,r,d],i)=>{d=SM(d);if(d<2||d>65535)throw Error(name+': delay');o.push(st.length>6?many[i]:12+2*i,...le(gq(g)&0xFFFC|RT[r]),...le(d))});
+ mv.forEach(([g,r,m,d,hz,ph],i)=>o.push(1+2*i,2+2*i,RT[r],...le(gq(g)),...le(SM(m)),...le(SM(d)),...le(Math.round(65536*hz/(2e6/4087))),...le(Math.trunc(ph/360*65536)&0xFFFF)));return o}
+// a chord that rings: the loop is the time all its notes share, n taps a loop let only every n-th overtone out
+const ring=(l,r,ms,v0=.5)=>{const f=(ns,s)=>{const g={};for(const n of ns)for(let k=1;k<=n;k++){const d=SM(ms*k/n);g[d]=(g[d]||0)+v0/n}return Object.entries(g).map(([d,v])=>[v,s,d/44.1])},T=SM(ms);return[...f(l,'L'),...f(r,'R'),[.23,'B',(T-1)/44.1],[.46,'B',T/44.1],[.23,'B',(T+1)/44.1]]};
+// many echoes with some luck in them, always the same luck: how many, from, to (ms), gain at x = 0..1
+const spray=(n,a,b,g,seed)=>{const u=()=>(seed=(seed*1103515245+12345)%2147483648)/2147483648,o=[];for(let i=0;i<n;i++){const x=(i+.1+.8*u())/n;o.push([g(x)*(u()<.35?-1:1),i%2?'R':'L',a+(b-a)*x])}return o};
+const C3=1000/130.81;
+const LIB=[['MINOR','Rings C and E flat',ring([10],[12],10*C3,.85)],['SEVENTH','Rings a C7 chord',ring([4,6],[5,7],4*C3)],['SUS4','Rings C, F and G',ring([6,8],[9],6*C3,.85)],['POWER','Rings C and G, for riffs',ring([2,4],[3],2*C3)],
+['TUNNEL','A low C that hums on',[[.45,'L',4*C3],[.45,'R',4*C3+.4],[.94,'B',4*C3]]],['METAL','Clangs like a pipe',[[.45,'L',3.1],[.45,'R',4.3],[.31,'B',3.1],[-.31,'B',4.3],[.32,'B',5.9]]],
+['DOTTED','Echo between the beats',[[.6,'L',375],[.6,'R',500],[.45,'B',375]]],['TRIPLET','Three to a beat',[[.6,'L',167],[.5,'R',333],[.42,'L',500],[.5,'B',500]]],
+['SCATTER','Echoes thrown around the room',spray(26,60,1150,x=>.62*Math.exp(-2.2*x),7)],['INHALE','Swells up, then stops',spray(26,15,420,x=>.06+.42*x*x,3)],
+['CAVE','Big, dark and slow',[...spray(24,40,700,x=>.34*Math.exp(-1.6*x),11),[.16,'B',561],[.32,'B',561.03],[.16,'B',561.05]]],['DOUBLER','Two of you, left and right',[],[[.65,'L',14,.35,.31,0],[.65,'R',23,.35,.23,140]]],
+['SEASICK','Slow and very out of tune',[],[[.7,'L',20,8,.12,0],[.7,'R',24,8,.1,120]]],['WARBLE','A fast shake, like a bad tape',[],[[.7,'L',6,.5,1.6,0],[-.7,'R',6,.5,1.6,90]]]].map(([n,t,st,mv])=>({n,t,st,mv:mv||[]}));
+const nib=(v,n)=>Array.from({length:n},(_,k)=>v>>4*(n-1-k)&15),lab=(...a)=>[0xF0,0x7D,0x53,...a,0xF7];
+const poke=(at,b)=>{const o=[];for(let i=0;i<b.length;i+=48){const p=b.slice(i,i+48);o.push(lab(3,...nib(0x4000,4),...nib(at+i,4),...nib(p.length,2),...p.flatMap(x=>nib(x,2))),peek(at+i,p.length))}return o},peek=(at,n)=>lab(4,...nib(0x4000,4),...nib(at,4),...nib(n,2));
+const heard=(m,code)=>{if(m[1]!=0x7D||m[3]!=code)throw Error('A wrong answer');const d=m.slice(4,-1);return Array.from({length:d.length>>1},(_,i)=>d[2*i]<<4|d[2*i+1])};
 // ---- END OF AKAI
 const $=i=>document.getElementById(i),say=(t,bad)=>{$('s').textContent=t;$('s').className=bad?'bad':''};let ch=0,was,now,item=0,busy=0,want={},gen=0;
 const copy=o=>JSON.parse(JSON.stringify(o));
@@ -105,6 +127,17 @@ setInterval(()=>{if(tab=='x'&&!document.hidden)xload()},1200);
 setInterval(()=>{for(const c of Object.keys(cc)){if(!ws||ws.readyState!=1)return xsay('Not connected to the panel.',1);tx(0xB0,+c,cc[c]);delete cc[c]}},30);   // a fast swipe sends only where it is now
 X.forEach((f,i)=>{const e=$('x'+i),go=p=>{hot=Date.now();cc[f[2]]=p};if(f[5]===0)e.onclick=()=>{const v=e.getAttribute('aria-pressed')!='true';xon(i,v);go(v?127:0)};else e.oninput=()=>{e.nextSibling.value=xval(f,+e.value);go(+e.value)}});
 $('xt').onchange=()=>{hot=Date.now();cc[102]=Math.ceil($('xt').value*128/xnames.length)};
+// ---- guests: into the slot that is not playing, read back, and only then picked
+$('gl').style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';const gsay=(t,b)=>{$('gs').textContent=t;$('gs').style.color=b?'#ff9b8a':'#9d97b8'};
+async function labs(ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);let a,x;try{a=await fetch('/sx',{method:'POST',headers:{'Content-Type':'text/plain'},body:toHex(ms.flat()),signal:c.signal});x=await a.text()}catch(e){throw Error('The panel is gone')}finally{clearTimeout(t)}if(!a.ok)throw Error(x);return split(fromHex(x))}
+const put2=async(at,b)=>{const g=(await labs(poke(at,b))).flatMap(m=>heard(m,0x44).slice(4));if(g.length!=b.length||g.some((v,i)=>v!=b[i]))throw Error('It did not arrive whole. Try again.')};
+async function guest(e){const all=[...$('gl').children];all.forEach(b=>b.disabled=1);try{gsay('Sending '+e.n+'...');const v=heard((await labs([lab(5)]))[0],0x45);if((v[0]<<8|v[1])<0x47)throw Error('This needs Rosetta 0.47 on the S2000.');
+  const h=heard((await labs([peek(0x4B,4)]))[0],0x44).slice(4),base=h[0]|h[1]<<8,ng=h[2],len=h[3],st=await xget(0),N=st[2],on=st[1],r=record(e.n,e.st,e.mv);if(ng<1||ng>8||r.length>len)throw Error('No room for it.');
+  let last=+(keep('slot')||0),s=(last+1)%ng;if(N-ng+s==on)s=(s+1)%ng;if(N-ng+s==on)throw Error('Pick another effect first.');const at=base+5*ng+s*len;
+  await put2(at+9,[0,0]);await put2(at+11,r.slice(11));await put2(at,r.slice(0,9));await put2(base+5*s,[...(e.n+'     ').slice(0,5)].map(x=>x.charCodeAt()));await put2(at+9,r.slice(9,11));
+  keep('slot',s);hot=Date.now();cc[102]=Math.ceil((N-ng+s)*128/N);xnames=null;gsay(e.n+' is on. It stays in the list until the S2000 is switched off.');setTimeout(xload,700)}
+ catch(x){gsay(x.message,1)}finally{all.forEach(b=>b.disabled=0)}}
+LIB.forEach(e=>{const b=document.createElement('button');b.innerHTML=`${e.n}<br><small style="font-weight:500;color:#9d97b8">${e.t}</small>`;b.onclick=()=>guest(e);$('gl').append(b)});
 function show2(t){tab=t;keep('tab',t);$('snd').hidden=t!='s';$('fx').hidden=t!='x';$('ts').setAttribute('aria-pressed',t=='s');$('tx').setAttribute('aria-pressed',t=='x');if(t=='x')xload()}
 $('ts').onclick=()=>show2('s');$('tx').onclick=()=>show2('x');
 // ---- one octave, so you can hear it

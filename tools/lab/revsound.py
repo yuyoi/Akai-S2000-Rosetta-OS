@@ -5,7 +5,7 @@ P = os.path.join(os.path.dirname(os.path.abspath(__file__)), "tapcheck.py"); src
 exec(compile(src[:src.index('if "live" in sys.argv')], P, "exec"))
 from unicorn import UC_HOOK_CODE
 from unicorn.x86_const import UC_X86_REG_CX, UC_X86_REG_DX
-K = 327; line = lambda a: np.round(12000 * np.sin(2 * np.pi * K * a / 65536)).astype(np.int16)
+sys.path.insert(0, 'tools'); import fxbank; NFX = len(fxbank.bank()) + fxbank.NGUEST; K = 327; line = lambda a: np.round(12000 * np.sin(2 * np.pi * K * a / 65536)).astype(np.int16)
 W = lambda a: int.from_bytes(mu.mem_read(a, 2), "little"); BUF = np.zeros(0x20000, np.int16); pend = []
 def rd(uc, ad, s, u): pend.append((W(0x78E4), uc.reg_read(UC_X86_REG_CX), uc.reg_read(UC_X86_REG_DX))) if W(0x78E6) == 0 else None
 def back(uc, ad, s, u):                                                  # the read is done (its caller is in the hi code): the sine instead of what the emulator has
@@ -17,7 +17,7 @@ import re; MAP = open(os.path.join(os.path.dirname(img), "rosetta_hi.map")).read
 code = bytes(mu.mem_read(0x40000, 0x3C00)); at = code.find(bytes([0x9A, 0xA0, 0x1A, 0x45, 0x23]), Y("rev_copy") - 0x40000); assert at > 0
 mu.hook_add(UC_HOOK_CODE, rd, None, 0x23450 + 0x1AA0, 0x23450 + 0x1AA0); mu.hook_add(UC_HOOK_CODE, wr, None, 0x23450 + 0x1AC8, 0x23450 + 0x1AC8); mu.hook_add(UC_HOOK_CODE, back, None, 0x40000 + at + 5, 0x40000 + at + 5)
 LATE = 170                                                               # samples the fade starts late on the real one (3.6 ms passes + a bit)
-mu.ctl_flush_tb(); ui.emu.midi_in(bytes([0xB0, 102, 117])); ui.ticks(300)
+mu.ctl_flush_tb(); ui.emu.midi_in(bytes([0xB0, 102, -(-20 * 128 // NFX)])); ui.ticks(300)
 if len(sys.argv) > 2: mu.mem_write(Y("lr_oct"), bytes([int(sys.argv[2])])); ui.ticks(2500)
 regs, sel, out = {}, None, []
 def voice(v):

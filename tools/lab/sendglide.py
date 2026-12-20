@@ -14,7 +14,8 @@ def i2(self, uc, port, size, ud):
 E.S2K._out, E.S2K._in = o2, i2
 ui = U.UI(open(os.path.splitext(img)[0] + ".bin", "rb").read()); ui.emu._block_impl = None; mu = ui.emu.mu
 while mu.mem_read(0x3E023, 1)[0] != 1: ui.run_blocks(1_000_000)
-ui.ticks(300); pick = lambda n: -(-n * 128 // 22); cc = lambda c, v: ui.emu.midi_in(bytes([0xB0, c, v]))
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import fxbank; NFX = len(fxbank.bank()) + fxbank.NGUEST   # (the build in tools/)
+ui.ticks(300); pick = lambda n: -(-n * 128 // NFX); cc = lambda c, v: ui.emu.midi_in(bytes([0xB0, c, v]))
 lev = lambda w: -(s16(w) >> 4) / 16 if w & 15 == 15 else 0.        # not to the delay line = nothing sent
 def test(nm, moves, gap=60, tail=2500):
     ui.emu.midi_in(bytes([0x90, 48, 110, 55, 110, 60, 110, 64, 110])); ui.ticks(80); on = {v: x[-1][1] for v, x in hist.items()}; hist.clear(); n = ui.emu.nblocks

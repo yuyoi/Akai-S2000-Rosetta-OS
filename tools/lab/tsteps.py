@@ -3,7 +3,8 @@
 import os, sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from listen import *
 from scipy.signal import butter, sosfiltfilt
-pick = lambda n: -(-n * 128 // 22)
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")); import fxbank; NFX = len(fxbank.bank()) + fxbank.NGUEST   # (the build in tools/)
+pick = lambda n: -(-n * 128 // NFX)
 OUT = os.environ.get("OUT", "")
 def parse(h): b = bytes.fromhex(h); return b[28 - 5:36].split(b"\0")[0]
 def resid(r):

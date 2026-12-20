@@ -81,7 +81,61 @@ def bank():
         # MFX REV menu, src/rosetta_rvui.asm) + REV HALL
         ("REVERSE", [], [], (34, None, 0)),       # 0.39 s
         ("REV HALL", hall, [], (40, None, 0)),    # the hall's tail flipped: swells into the note
+    ] + [p + (None,) for p in new047()]
+
+
+def dense(taps):
+    """more than 6 still taps: (gain, route, delay) onto the numbers a reverb may have (not 10: noise; 30 and 31: the spares)"""
+    assert len(taps) <= 27
+    return [(fn, *t) for fn, t in zip([f for f in FNS if f != 10], taps)]
+
+
+def chord(notes_l, notes_r, period, wet=0.5, ring=(0.23, 0.46, 0.23)):
+    """A resonator that rings as a chord. One delay line has one feedback sum, so three RESOs on it would fight. Instead the loop is the period that all
+    the notes share (4:5:6 = a major chord: the note two octaves below the root), which lets every harmonic of it ring, and the output picks the notes out:
+    n taps, one every 1/n of the period, let only every n-th harmonic through. The three loop taps make the highs die first."""
+    def out(notes, route):
+        g = {}
+        for n in notes:
+            for k in range(1, n + 1):
+                d = round(period * k / n)
+                g[d] = g.get(d, 0) + wet / n
+        return [(v, route, d) for d, v in sorted(g.items())]
+    return dense(out(notes_l, L) + out(notes_r, R) + [(g, FB, period + k - 1) for k, g in enumerate(ring)])
+
+
+def gated(n=26, length=230, seed=1984):
+    """The 80s drum reverb: many echoes, all equally loud, then nothing. Delays spread evenly with some luck, signs mixed, left and right different."""
+    import random
+    rnd = random.Random(seed)
+    out = []
+    for r in (L, R):
+        m = n // 2
+        for k in range(m):
+            d = 8 + (length - 8) * (k + rnd.uniform(0.1, 0.9)) / m
+            out.append((0.27 * rnd.choice((1, 1, -1)), r, ms(d)))
+    return dense(out)
+
+
+def new047():
+    """0.47. All of them are only numbers: no new code."""
+    S, N = ms(90), ms(1000 / 130.81)
+    return [
+        ("CHORD", chord((4, 6), (4, 5), ms(4000 / 130.81)), []),     # C major at TIME 100, root = RESO's note
+        # the string machine: slow and fast wobble, each line somewhere else in both
+        ("ENSEMBLE", [], [mod(1, 2, L, 0.5, 9, 1.6, 0.55, 0), mod(3, 4, R, 0.5, 10.5, 1.6, 0.55, 120),
+                          mod(5, 6, L, 0.45, 13, 0.25, 5.6, 240), mod(7, 8, R, 0.45, 14.5, 0.25, 5.6, 60)]),
+        ("GATED", gated(), []),
+        ("SLAPBACK", [(1, 0.6, L, ms(95)), (2, 0.6, R, ms(112)), (3, 0.18, FB, ms(95))], []),
+        # 3 + 3 + 2 sixteenths, left, right, both; then the bar comes round again
+        ("RHYTHM", [(1, 0.6, L, 3 * S), (2, 0.6, R, 6 * S), (3, 0.42, L, 8 * S), (4, 0.42, R, 8 * S), (5, 0.45, FB, 8 * S)], []),
+        # RESO + JUNO (the user's favourite, untouched) pushed on: the wobble is inside the loop, so the pitch itself drifts like a badly tuned station
+        ("RADIO", [(1, 0.4, L, N), (2, 0.4, R, N + 3), (3, 0.6, FB, N)],
+         [mod(1, 2, L, 0.55, 3.5, 2.0, 0.8, 0), mod(3, 4, R, -0.55, 3.5, 2.0, 0.8, 0), mod(5, 6, FB, 0.33, 7.64, 0.12, 0.31, 0)]),
     ]
+
+
+NGUEST, GUEST_LEN = 2, 11 + 27 * 5   # guest effects: the panel writes them (name, taps, as below), so there can be any number of them outside
 
 
 def sp404():
@@ -133,7 +187,9 @@ def fbmax(static, mods):
 
 
 def nasm(presets):
-    out = [f"NPRESETS equ {len(presets)}",
+    presets = presets + [(f"GUEST {k + 1}", [], [], None) for k in range(NGUEST)]
+    first = {}                 # taps that are there already (REV HALL has the hall's): nstatic bit 7, then where
+    out = [f"NPRESETS equ {len(presets)}", f"NGUEST equ {NGUEST}", f"GUEST_LEN equ {GUEST_LEN}",
            "hifx:   dw preset_ptrs + LOREL, fx_short + LOREL, hsin + LOREL",   # (hsin: hi_tables.inc, the same table as ours was)
            "        db NPRESETS",
            "rev_tab:"]
@@ -145,6 +201,8 @@ def nasm(presets):
     out.append("preset_ptrs:")
     out += [f"        dw fxp{i} + LOREL" for i in range(len(presets))]
     for i, (name, static, mods, rev) in enumerate(presets):
+        if i >= len(presets) - NGUEST:
+            continue
         assert len(name) <= 8, name
         if len(static) <= 6:       # src/rosetta_tap.asm: moving pairs on 1-8 (never 10: noise in the left output), still ones on 12, 14 .. and their partners on 13, 15 ..
             static = [(12 + 2 * k, *s[1:]) for k, s in enumerate(static)]; mods = [dict(m, fne=1 + 2 * k, fno=2 + 2 * k) for k, m in enumerate(mods)]
@@ -152,6 +210,10 @@ def nasm(presets):
         assert len(used) == len(set(used)) and all(f in FNS for f in used), name
         assert len(mods) <= 4
         fbm = rev[1] if rev and rev[1] else fbmax(static, mods)   # REV ECHO: FEEDBACK = reverse repeats
+        same = first.setdefault(repr(static), i) if len(static) > 6 else i
+        if same != i:
+            out.append(f"fxp{i}:   db '{name:<8}', {fbm}, {len(static) | 0x80}, 0\n        dw fxp{same} + 11 + LOREL")
+            continue
         out.append(f"fxp{i}:   db '{name:<8}', {fbm}, {len(static)}, {len(mods)}")
         if len(static) > 6:        # a reverb: TIME moves its taps a few at a time from the top, so left, right and feedback take turns
             by = [[s for s in static if s[2] == r] for r in sorted({s[2] for s in static})]
@@ -166,11 +228,16 @@ def nasm(presets):
     short = {"PINGPONG": "PING", "CHORUS": "CHORS", "FLANGER": "FLANG", "REVERSE": "REV", "REV SHRT": "RVSHT",
              "REV LONG": "RVLNG", "REV ECHO": "RVECH", "REV OCT": "RVOCT", "REV HALL": "RVHAL", "REV PING": "RVPNG",
              "ECHO+CHO": "E+CHO", "PING+CHO": "P+CHO", "ECHO+FLG": "E+FLG", "DUB+JUNO": "D+JNO",
-             "DUB+FLG": "D+FLG", "PING+JNO": "P+JNO", "RESO+JNO": "R+JNO", "TAPE+RES": "T+RES"}
+             "DUB+FLG": "D+FLG", "PING+JNO": "P+JNO", "RESO+JNO": "R+JNO", "TAPE+RES": "T+RES", "ENSEMBLE": "ENSMB", "SLAPBACK": "SLAP", "RHYTHM": "RHYTM",
+             "GUEST 1": "GST 1", "GUEST 2": "GST 2"}
     out.append("fx_short:                      ; 5-char names for HOME line 2")
     for name, *_ in presets:
         sn = short.get(name, name)[:5]
+        if name == "GUEST 1":
+            out.append("guest:                         ; the guests' 5-char names, then the effects themselves")
         out.append(f"        db '{sn.center(5)}'")
+    for k in range(NGUEST):
+        out.append(f"fxp{len(presets) - NGUEST + k}:   db '{presets[k - NGUEST][0]:<8}', 0, 0, 0\n        times {GUEST_LEN - 11} db 0")
     return "\n".join(out) + "\n"
 
 

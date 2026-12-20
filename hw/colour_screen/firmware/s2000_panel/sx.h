@@ -43,16 +43,17 @@ static bool fetch(uint32_t& have, int& ends) {
 static const char* talk(uint32_t n, uint32_t& have) {
   have = 0; uint32_t g;
   if (!turn(true)) { turn(false); return "The S2000 doesn't answer"; }
-  const char* why = nullptr; int ends = 0, want = 0; uint32_t on = millis();
+  const char* why = nullptr; int ends = 0, want = 0; uint32_t on = millis(); bool quiet = false;
   for (uint32_t i = 0; !why && i < n;) {
-    if (millis() - on >= BREATH) {                                   // every answer is in: nothing of ours is under way
+    if (!quiet && millis() - on >= BREATH) {                         // every answer is in: nothing of ours is under way
       if (!turn(false) || !turn(true)) { why = "Lost it halfway"; break; }
       on = millis();
     }
     uint32_t e = i; while (e < n && in[e] != 0xF7) e++;
     if (e == n || in[i] != 0xF0 || e + 1 - i > 200) { why = "Not a whole SysEx message"; break; }
     if (!cmd(0x0C, 0, e + 1 - i, in + i, nullptr, 0, g)) { why = "Lost it halfway"; break; }
-    i = e + 1; want++;
+    quiet = in[i + 1] == 0x7D && in[i + 2] == 0x53 && in[i + 3] == 3;   // Rosetta's "write this" has no answer: the look at it that follows has one
+    i = e + 1; if (quiet) continue; want++;
     for (uint32_t t = millis(); ends < want;) {
       if (!fetch(have, ends)) { why = "Lost it halfway"; break; }
       if (ends < want && millis() - t > 400) { why = "No answer to a message"; break; }

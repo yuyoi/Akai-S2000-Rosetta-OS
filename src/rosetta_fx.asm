@@ -742,6 +742,10 @@ fx_apply:
         or al, dh
         mov [cs:fxhave], al
         add si, P_TAPS
+        shl dl, 1                 ; bit 7: it has another effect's taps (REV HALL: the hall's)
+        jnc .own
+        mov si, [cs:si]
+.own:   shr dl, 1
         or dl, dl                 ; (still taps too: only the hi code's presets have them)
         jz .md
         mov al, [cs:fresh]
