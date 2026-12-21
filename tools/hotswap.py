@@ -92,7 +92,7 @@ def main():
     was = fx(ip)
     with Wifi(ip) as lab:
         ver = lab.ping()
-        want = int(re.search(r"_0(\d\d)C", sys.argv[2])[1])
+        want = int(re.search(r"_0(\d\d)[A-Z]", sys.argv[2])[1])
         print(f"the S2000 runs {ver:#06x}, effect now {was}")
         assert ver == int(str(want), 16), "not the old build you named"
         for a in (MENU + 0x60, MENU + ret_at(old) - 24, HI + 0x10, HI + 0x1000, HI + 0x2000, LOADER + 6):      # (a few variables may lie in between)

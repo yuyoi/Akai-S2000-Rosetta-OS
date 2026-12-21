@@ -81,7 +81,7 @@ def bank():
         # MFX REV menu, src/rosetta_rvui.asm) + REV HALL
         ("REVERSE", [], [], (34, None, 0)),       # 0.39 s
         ("REV HALL", hall, [], (40, None, 0)),    # the hall's tail flipped: swells into the note
-    ] + [p + (None,) for p in new047()]
+    ] + [p + (None,) for p in new047()] + [p + (None,) for p in drive()]
 
 
 def dense(taps):
@@ -155,6 +155,19 @@ def sp404():
     ]
 
 
+def drive():
+    """DRIVE (0.49, hw lab 12-21): the delay line hard-clips at full scale (flat tops, no wrap). A feedback tap 2 samples
+    long is a boost into that clip (gain 1 / (1 - fb): FEEDBACK 0-100 % = 0 to +20 dB, most in the lows, so it stays warm),
+    read back 2 samples later. The voices' own sound can't be taken out of the mix: so it is a PARALLEL drive, clean +
+    clipped. WET = how hard the send hits the clip, FEEDBACK = gain, RATE = BLEND (the outputs' level, 10-400 %: no LFO
+    here), TIME = tone (the boost's comb, 2-4 samples). The line holds the send inverted: the outputs flip it back.
+    hw, one note: harmonics -46 dB (no boost) .. -18 dB (FB 0.9)."""
+    return [("DRIVE", [(1, 0.9, FB, 2), (2, -0.08, L, 2), (3, -0.08, R, 2)], [])]
+
+
+BLEND = "DRIVE"        # RATE scales its output taps (src/rosetta_tap.asm st_set: the menu code is full)
+
+
 # Effect slots: two effects in one preset, on the one delay line (30 taps): echo-type + mod-type pairs fit, the
 # reverbs use all 30 taps alone. Both halves share the line's input and feedback (parallel, not series), so the
 # echo's repeats get the chorus too. Each half's outputs at 80 % so the pair isn't louder than one effect.
@@ -189,7 +202,7 @@ def fbmax(static, mods):
 def nasm(presets):
     presets = presets + [(f"GUEST {k + 1}", [], [], None) for k in range(NGUEST)]
     first = {}                 # taps that are there already (REV HALL has the hall's): nstatic bit 7, then where
-    out = [f"NPRESETS equ {len(presets)}", f"NGUEST equ {NGUEST}", f"GUEST_LEN equ {GUEST_LEN}",
+    out = [f"NPRESETS equ {len(presets)}", f"DRIVE_FX equ {[p[0] for p in presets].index(BLEND)}", f"NGUEST equ {NGUEST}", f"GUEST_LEN equ {GUEST_LEN}",
            "hifx:   dw preset_ptrs + LOREL, fx_short + LOREL, hsin + LOREL",   # (hsin: hi_tables.inc, the same table as ours was)
            "        db NPRESETS",
            "rev_tab:"]

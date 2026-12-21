@@ -408,7 +408,33 @@ st_begin:
 ; far; the next tap: al = fn, bx = gain word (route in its low 2 bits), cx = delay. Keeps all registers.
 st_set: pusha
         push ds
-        push cs
+        mov dx, MENU_SEG            ; DRIVE (0.49): RATE = BLEND, its output taps * RATE % (10-400; the menu code is full)
+        mov ds, dx
+        cmp byte [LO_fxon], DRIVE_FX
+        jne .nb
+        mov si, bx
+        and si, 3                   ; the route
+        cmp si, 3
+        je .nb                      ; (feedback: FEEDBACK has it)
+        push ax
+        mov ax, bx
+        and al, 0xFC
+        imul word [LO_prate]
+        cmp dx, 0x31
+        jg .bp
+        cmp dx, -0x32
+        jl .bn
+        mov bx, 100
+        idiv bx
+        jmp .bs
+.bp:    mov ax, 32767
+        jmp .bs
+.bn:    mov ax, -32767
+.bs:    and al, 0xFC
+        or ax, si
+        mov bx, ax
+        pop ax
+.nb:    push cs
         pop ds
         mov si, [st_at]
         mov dl, bl
