@@ -181,5 +181,5 @@ function draw(){requestAnimationFrame(draw);const c=$('scope'),W=c.nx,H=c.ny;if(
  const D=new Uint8Array(W*H);text(D,c,1,1,'P'+(S.pat+1));const q=''+bpm(S.k.bpm);text(D,c,W-q.length*6,1,q);for(let x=0;x<W;x++){let a=1e9,z=-1;for(let k=Math.floor(x*320/W);k<=Math.ceil((x+1)*320/W);k++){const y=Math.min(H-2,Math.max(10,Math.round(10+(H-12)*(.5-Math.tanh(b[Math.min(959,600+k)]*.7)*.5))));a=Math.min(a,y);z=Math.max(z,y)}for(let k=a;k<=z;k++)D[k*W+x]=1}paint(c,D)}
 for(const t of['gesturestart','contextmenu','touchmove'])document.addEventListener(t,e=>{if(t!='touchmove'||!$('list').contains(e.target))e.preventDefault()},{passive:false});
 addEventListener('resize',size);COL=LCDS[0];waves();outs();size();theme(+(keep('th')||0));draw();
-</script></html>
+</script><script src=/rs.js></script></html>
 )P303";
