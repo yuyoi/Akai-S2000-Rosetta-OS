@@ -7,7 +7,7 @@ static const char SPACE[] PROGMEM = R"HTML(<!doctype html><html lang=en><meta ch
 <meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#101418"><title>S2000 space</title>
 <style>*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0 auto;padding:12px 12px 60px;background:#101418;color:#e8eef2;font:600 15px/1.35 "Helvetica Neue",Arial,sans-serif;max-width:560px}
-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}h1{font-size:20px;margin:0}a{color:#8fd3b6;padding:10px 0}
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}#rsb{margin:0 14px 0 auto}h1{font-size:20px;margin:0}a{color:#8fd3b6;padding:10px 0}
 button,select{font:inherit;color:inherit;border:0;border-radius:7px;background:#243038;padding:10px 6px;min-height:46px}button.l{background:#2f9e74;color:#fff}button.rec.l{background:#d94b3d}
 button:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .row{display:grid;gap:6px;margin-bottom:8px}.r5{grid-template-columns:repeat(5,1fr)}.r4{grid-template-columns:repeat(4,1fr)}.r3{grid-template-columns:repeat(3,1fr)}.r2{grid-template-columns:1fr 1fr}.r6{grid-template-columns:repeat(6,1fr)}
@@ -17,7 +17,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:
 .f{display:grid;grid-template-columns:86px 1fr 40px;gap:8px;align-items:center;min-height:40px}.f output{text-align:right}input[type=range]{width:100%;accent-color:#2f9e74}
 #say{color:#9fb3bf;min-height:22px;margin:4px 0 8px}#say.bad{color:#ff9b8a}small{color:#9fb3bf;font-weight:500}
 </style>
-<header><h1>SPACE</h1><a href="/">Back to the pads</a></header>
+<header><h1>SPACE</h1><span id=rsslot></span><a href="/">Back to the pads</a></header>
 <p id=say role=status>Pick an animal, then tap the circle to put it there.</p>
 <div class="row r5 zoo" role=group aria-label="Animals"><button data-a=cricket>&#x1F997;<small>CRICKET</small></button><button data-a=frog>&#x1F438;<small>FROG</small></button><button data-a=owl>&#x1F989;<small>OWL</small></button><button data-a=bird>&#x1F426;<small>BIRD</small></button><button data-a=drip>&#x1F4A7;<small>DRIP</small></button></div>
 <div class="row r6 zoo" role=group aria-label="Things that move"><button data-a=car>&#x1F697;<small>CAR</small></button><button data-a=train>&#x1F682;<small>TRAIN</small></button><button data-a=plane>&#x2708;&#xFE0F;<small>PLANE</small></button><button data-a=dragon>&#x1F409;<small>DRAGON</small></button><button data-a=whale>&#x1F40B;<small>WHALE</small></button><button data-a=saw>&#x1FA9A;<small>CHAINSAW</small></button></div>

@@ -30,7 +30,9 @@ const st=document.createElement('style');st.textContent=`#rsb:not(.bar){position
  #rsb i{width:20px;height:20px;border-radius:50%;background:#e0453a;display:block}#rsb.on:not(.bar){background:#e0453a}#rsb.on i{background:#fff;border-radius:3px;width:16px;height:16px}
  #rsb.on:not(.bar){animation:rsp 1.2s ease-in-out infinite}#rsb.bar{--on:#e0453a}@keyframes rsp{50%{box-shadow:0 0 0 10px #e0453a33}}#rsb:disabled{opacity:.6}
  #rss{position:fixed;right:96px;bottom:22px;z-index:99;max-width:min(60vw,320px);background:#000c;color:#fff;font:600 13px/1.3 "Helvetica Neue",Arial,sans-serif;padding:8px 10px;border-radius:8px;display:none}
- #rsb:focus-visible{outline:2px solid #fff;outline-offset:3px}`;document.head.appendChild(st);
+ #rsb:focus-visible{outline:2px solid #fff;outline-offset:3px}
+ :where(#rsb.bar){display:inline-flex;align-items:center;gap:6px;font:700 12px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.5px;padding:9px 12px;border-radius:6px;border:1.5px solid #d23b2e;background:none;color:#d23b2e;cursor:pointer}
+ :where(#rsb.bar .led){width:9px;height:9px;border-radius:50%;background:#d23b2e}:where(#rsb.bar.on){background:#d23b2e;color:#fff}:where(#rsb.bar.on .led){background:#fff;border-radius:2px}`;document.head.appendChild(st);
 const b=document.createElement('button');b.id='rsb';b.setAttribute('aria-label','Resample: the S2000 records what it plays into a new sample');b.innerHTML='<i></i><span class=t>RESAMPLE</span>';
 const s=document.createElement('div');s.id='rss';s.setAttribute('role','status');
 // a page with <span id=rsslot> gets a key in its own bar (its own button look + lamp); the others get the round button in the corner

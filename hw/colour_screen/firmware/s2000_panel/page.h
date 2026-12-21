@@ -39,7 +39,9 @@ button,select{font:inherit;color:var(--keyink);border:0;border-radius:5px;backgr
 button.d,button:active{transform:translateY(2px);box-shadow:0 0 0 var(--edge)}
 button.l{background:var(--hot);color:#fff}#glass,#pads{background-size:cover}option{background:var(--key);color:var(--keyink)}
 button:focus-visible,select:focus-visible{outline:2px solid #2258c7;outline-offset:2px}
-#tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#rsb.bar{display:flex;align-items:center;justify-content:center;gap:5px;color:var(--rec,#d23b2e);padding:11px 2px}#rsb.bar .led{width:9px;height:9px;border-radius:50%;background:var(--rec,#d23b2e);flex:none}
+#rsb.bar.on{background:#d23b2e;color:#fff}#rsb.bar.on .led{background:#fff;border-radius:2px}
 #tabs .l{background:var(--ink);color:var(--key)}
 #pads{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;touch-action:none;background:var(--tray-bg);padding:10px;border-radius:10px;box-shadow:inset 0 1px 4px #0005}
 .p{aspect-ratio:1;border-radius:7px;background:var(--pad-bg);box-shadow:0 3px 0 #0009,0 5px 7px #0005,inset 0 1px 0 #fff3;color:var(--padink);display:flex;flex-direction:column;justify-content:space-between;padding:7px;font-size:11px}
@@ -56,7 +58,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #2258c7;outline-offs
 .ax{position:absolute;color:#c9c6bb;pointer-events:none}
 small{display:block;color:var(--soft);font-weight:500;margin:0 0 5px}
 #show{margin:0}section{display:none}body[data-t=pads] #A,body[data-t=keys] #B,body[data-t=xy] #C{display:block}
-@media(min-width:860px){#box{grid-template-columns:1fr 1fr;column-gap:26px}header{grid-column:1/3}#glass{grid-column:1}#tabs{grid-column:1;grid-template-columns:1fr 1fr}#tabs [data-t=pads]{display:none}
+@media(min-width:860px){#box{grid-template-columns:1fr 1fr;column-gap:26px}header{grid-column:1/3}#glass{grid-column:1}#tabs{grid-column:1;grid-template-columns:1fr 1fr 1fr}#tabs [data-t=pads]{display:none}
  #A{display:block!important;grid-column:2;grid-row:2/6}#B,#C,#show{grid-column:1}body[data-t=pads] #B{display:block}body[data-t=pads] #tabs [data-t=keys]{background:var(--ink);color:var(--key)}}
 @media(max-width:859px) and (orientation:landscape){#box{grid-template-columns:1fr 1fr}header{display:none}#tabs{grid-column:1}#glass{grid-column:1}#show{grid-column:1;grid-row:3}section{grid-column:2;grid-row:1/5}#pads{width:min(100%,calc(100vh - 80px))}}
 </style>
@@ -64,7 +66,7 @@ small{display:block;color:var(--soft);font-weight:500;margin:0 0 5px}
 <header><b>S2000</b><i>Rosetta OS</i><span id=st>Connecting</span></header>
 <div id=glass><canvas id=lcd width=856 height=200 aria-label="The S2000's screen"></canvas>
 <div id=soft><button data-k=9 aria-label="Left soft key">&#9650;</button><button id=col aria-label="Next colour"><i></i>COLOUR</button><button data-k=21 aria-label="Right soft key">&#9650;</button></div></div>
-<div id=tabs><button data-t=pads>PADS</button><button data-t=keys>MENU</button><button data-t=xy>XY PAD</button></div>
+<div id=tabs><button data-t=pads>PADS</button><button data-t=keys>MENU</button><button data-t=xy>XY PAD</button><span id=rsslot></span></div>
 <section id=A><div class="row r6"><button data-b=0>A</button><button data-b=1>B</button><button data-b=2>C</button><button data-b=3>D</button><button id=full>FULL LEVEL</button><button id=lev>16 LEVELS</button><button id=hold aria-pressed=false>HOLD</button></div><div id=pads></div></section>
 <section id=B><div id=deck><div id=wheel role=slider aria-label="Data wheel" tabindex=0><div id=dent></div></div>
 <div id=nav><div class="row r2"><button data-k=4 aria-label="Page back">&#9664; PAGE</button><button data-k=0 aria-label="Next page">PAGE &#9654;</button></div>
