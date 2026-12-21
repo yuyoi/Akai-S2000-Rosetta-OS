@@ -239,3 +239,9 @@ clip, bit mask, sample-and-hold). **EB** = needs real per-sample DSP (smart EB b
 - **A big screen** like the S-50's monitor out: first as a full-size page in any browser (TV, PC) over Wi-Fi. A real VGA plug is hard on the ESP32-S3 (no video DAC, 8-14 pins, memory).
 - **Keyboard + mouse**: parked. Wi-Fi first (type on the phone or PC page); a Bluetooth LE keyboard straight to the panel maybe, if the memory fits (about 70 KB free). No OTG adapter.
 - **Animal garden** (his idea 2026-12-21): a phone page with a circle, you in the middle; drag crickets, frogs, owls, birds around you. The panel plays each animal's calls as MIDI notes and moves its voice: left/right level (the chip has it per voice), loudness and reverb for distance, a few ms of delay between the sides for width. Ambient music out of it. Real surround later on the 8 individual outs (IB-208 clone). Sounds: made by us (crickets are easy to synthesise), no downloads.
+- **SPACE grows** (his list 2026-12-21: "the best sound design tool ever"): room size, damping, acoustic damping, underwater, mountains, valleys, rooms; footsteps, chainsaw, dragon, whale, car, train, plane; a human for scale; surround.
+  - Places = effect + its knobs from the page (CC 102-106): works now. Only one effect at a time for every sound: the cricket can't be dry while the whale is underwater.
+  - Damping / far away / underwater = darker: the program's filter (Akai SysEx, as /knobs) or velocity to cutoff in the program, so far calls are darker by themselves.
+  - Things that pass (car, train, plane, dragon) need a HELD note to move and bend (Doppler): the stock OS fixes pan at note-on. OS work: live pan (+ pitch) on held voices. Hi code has about 180 B free.
+  - Sounds: made by us on the PC (engines, chainsaw, footsteps, whale glides, wings), or his own through SOUNDS FROM THIS PHONE. No downloads.
+  - Real surround: the 8 individual outs (IB-208 clone).
