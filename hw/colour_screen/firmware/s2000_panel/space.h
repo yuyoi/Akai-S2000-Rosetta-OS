@@ -1,6 +1,6 @@
 // The page /space: you in the middle of a circle, animals around you. Drag them; each call is a note on the S2000, and right
 // before it the panel sends CC 10 (pan) on that channel: the stock S2000 sets a voice's left/right at its note-on (emulator,
-// 2026-12-21), so every short call lands where its animal is. Distance = velocity. A held note does not move (the stock OS).
+// 2026-12-21), so every short call lands where its animal is. Distance = velocity. Held notes DO follow live pan, bend and CC 7 (hw 12-21): the moving things use that.
 // REC + drag = that animal walks the same way again and again; four scenes are kept on the phone. Timing runs on the phone.
 #pragma once
 static const char SPACE[] PROGMEM = R"HTML(<!doctype html><html lang=en><meta charset=utf-8>
@@ -10,7 +10,7 @@ body{margin:0 auto;padding:12px 12px 60px;background:#101418;color:#e8eef2;font:
 header{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}h1{font-size:20px;margin:0}a{color:#8fd3b6;padding:10px 0}
 button,select{font:inherit;color:inherit;border:0;border-radius:7px;background:#243038;padding:10px 6px;min-height:46px}button.l{background:#2f9e74;color:#fff}button.rec.l{background:#d94b3d}
 button:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.row{display:grid;gap:6px;margin-bottom:8px}.r5{grid-template-columns:repeat(5,1fr)}.r4{grid-template-columns:repeat(4,1fr)}.r3{grid-template-columns:repeat(3,1fr)}
+.row{display:grid;gap:6px;margin-bottom:8px}.r5{grid-template-columns:repeat(5,1fr)}.r4{grid-template-columns:repeat(4,1fr)}.r3{grid-template-columns:repeat(3,1fr)}.r2{grid-template-columns:1fr 1fr}.r6{grid-template-columns:repeat(6,1fr)}
 #sp{display:block;width:100%;aspect-ratio:1;border-radius:50%;touch-action:none;background:radial-gradient(circle,#1b2a24 0,#121c19 60%,#0c1210 100%);margin:4px 0 10px}
 .zoo button{font-size:24px;padding:4px}.places button{font-size:11px;padding:4px 2px;letter-spacing:.3px}.zoo button small{display:block;font-size:10px;letter-spacing:.5px}
 #ed{background:#18222a;border-radius:9px;padding:10px;margin-bottom:8px}#ed[hidden]{display:none}#ed h2{font-size:15px;margin:0 0 6px}
@@ -20,6 +20,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:
 <header><h1>SPACE</h1><a href="/">Back to the pads</a></header>
 <p id=say role=status>Pick an animal, then tap the circle to put it there.</p>
 <div class="row r5 zoo" role=group aria-label="Animals"><button data-a=cricket>&#x1F997;<small>CRICKET</small></button><button data-a=frog>&#x1F438;<small>FROG</small></button><button data-a=owl>&#x1F989;<small>OWL</small></button><button data-a=bird>&#x1F426;<small>BIRD</small></button><button data-a=drip>&#x1F4A7;<small>DRIP</small></button></div>
+<div class="row r6 zoo" role=group aria-label="Things that move"><button data-a=car>&#x1F697;<small>CAR</small></button><button data-a=train>&#x1F682;<small>TRAIN</small></button><button data-a=plane>&#x2708;&#xFE0F;<small>PLANE</small></button><button data-a=dragon>&#x1F409;<small>DRAGON</small></button><button data-a=whale>&#x1F40B;<small>WHALE</small></button><button data-a=saw>&#x1FA9A;<small>CHAINSAW</small></button></div>
 <canvas id=sp width=600 height=600 aria-label="You in the middle, the animals around you. Up is in front of you."></canvas>
 <h2 style="font-size:15px;margin:6px 0">WHERE YOU ARE</h2>
 <div class="row r5 places" id=pl role=group aria-label=Places></div>
@@ -30,11 +31,15 @@ button:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:
  <div class=f><span>Channel</span><select id=ech aria-label=Channel></select><span></span></div>
  <div class=f><span>Pitch</span><input type=range id=ep min=-24 max=24 aria-label=Pitch><output id=epo></output></div>
  <div class=f><span>Loud</span><input type=range id=ev min=10 max=127 aria-label=Loudness><output id=evo></output></div>
- <div class=f><span>Busy</span><input type=range id=eb min=10 max=300 aria-label="How often it calls"><output id=ebo></output></div>
- <div class="row r3" style="margin:6px 0 0"><button id=ew aria-pressed=false>WANDER</button><button id=ec>STOP PATH</button><button id=ex>REMOVE</button></div></div>
+ <div class=f><span id=ebl>Busy</span><input type=range id=eb min=10 max=300 aria-label="How often it calls, or how fast it goes"><output id=ebo></output></div>
+ <div class=f id=mrow><span>Sound</span><select id=mpg aria-label="Its sound on the S2000"></select><span></span></div>
+ <div class="row r4" style="margin:6px 0 0"><button id=ew aria-pressed=false>WANDER</button><button id=ef aria-pressed=false>FLY BY</button><button id=ec>STOP PATH</button><button id=ex>REMOVE</button></div></div>
 <div class="row r4" role=group aria-label=Scenes><button data-s=0>SCENE 1</button><button data-s=1>SCENE 2</button><button data-s=2>SCENE 3</button><button data-s=3>SCENE 4</button></div>
-<div class="row r3"><button id=sv>SAVE TO SCENE</button><select id=pg aria-label="Program for channel"><option value="">Program: as it is</option></select><button id=help>HOW</button></div>
-<p><small>Each animal plays the program on its channel: RS SINE (program 5) makes good crickets and birds, RS SQUARE frogs, RS PAD owls. Up is in front of you;
+<div class="row r2"><button id=sv>SAVE TO SCENE</button><button id=help>HOW</button></div>
+<h2 style="font-size:15px;margin:10px 0 6px">SOUNDS ON THE S2000</h2>
+<div class=f><span>Animals</span><select id=apg aria-label="The animals' sound"><option>Asking the S2000...</option></select><span></span></div>
+<div class="row r2"><button id=setup>SET UP SOUNDS</button><button id=give>GIVE MY SOUNDS BACK</button></div>
+<p><small>The animals share one sound (RS SINE: crickets, birds, drips). Each thing that moves gets its own channel and sound (car RS SAW, dragon WILD GROWL...): SET UP SOUNDS puts them together on the S2000 as program 100, GIVE MY SOUNDS BACK undoes it (a power-off does too). Moving things glide left and right, get quieter far away and bend as they pass (Doppler). Up is in front of you;
 behind you is only quieter, stereo can't do more (headphones help). It plays while this page is open and the phone is awake.<br>
 A place sets the S2000's effect for everything it plays, and stays after you leave. Damping darkens the animals' channels; STOP and ALL QUIET give them their own filter back.</small></p>
 <script>
@@ -43,13 +48,18 @@ const $=i=>document.getElementById(i),all=s=>[...document.querySelectorAll(s)],R
 let ws,up=0;(function go(){try{ws=new WebSocket('ws://'+location.hostname+':81/');ws.binaryType='arraybuffer';ws.onopen=()=>{up=1;say(playing?'Playing.':'Connected. Press PLAY.')};ws.onclose=()=>{up=0;say('Not connected to the panel. Trying again.',1);setTimeout(go,1500)}}catch(e){}})();
 const tx=(a,b,c)=>{if(ws&&ws.readyState==1)ws.send(new Uint8Array([a,b,c]))};
 function say(t,bad){$('say').textContent=t;$('say').classList.toggle('bad',!!bad)}
+// Moving things hold their notes: the stock S2000 glides a held voice to the live CC 10 pan and follows bend + CC 7 (hw 2026-12-21)
 // ---- animals: a call = notes [ms from now, note, velocity 0-1, length ms]; every = ms between calls (with Busy 100)
 const KIND={
  cricket:{e:'\u{1F997}',note:100,vel:.7,every:1100,call:()=>{const n=3+(R()*3|0),o=[];for(let i=0;i<n;i++)o.push([i*55,0,1-i*.08,28]);return o}},
  frog:{e:'\u{1F438}',note:45,vel:.9,every:2600,call:()=>{const o=[];for(let i=0;i<4;i++)o.push([i*42,0,.9,22]);if(R()<.5)for(let i=0;i<3;i++)o.push([380+i*42,-2,.8,22]);return o}},
  owl:{e:'\u{1F989}',note:67,vel:.8,every:7000,call:()=>[[0,0,.9,420],[900,-1,.7,170],[1150,-1,.75,260]]},
  bird:{e:'\u{1F426}',note:91,vel:.75,every:3400,call:()=>{const sc=[0,2,4,7,9,12,14],n=3+(R()*6|0),o=[];let t=0;for(let i=0;i<n;i++){const d=45+R()*50;o.push([t,sc[R()*sc.length|0],.7+R()*.3,d*.8]);t+=d}if(R()<.3)for(let i=0;i<6;i++)o.push([t+i*35,12+(i&1)*2,.7,28]);return o}},
- drip:{e:'\u{1F4A7}',note:86,vel:.75,every:1500,call:()=>[[0,(R()*12|0)-6,.6+R()*.4,40]]}};
+ drip:{e:'\u{1F4A7}',note:86,vel:.75,every:1500,call:()=>[[0,(R()*12|0)-6,.6+R()*.4,40]]},
+ car:{e:'\u{1F697}',m:1,notes:[36,43],vel:.85,hint:'RS SAW',dur:4},train:{e:'\u{1F682}',m:1,notes:[31,38,43],vel:.9,hint:'RS SQUARE',dur:9,horn:[67,71]},
+ plane:{e:'\u2708\uFE0F',m:1,notes:[40,47,52,59],vel:.8,hint:'RS SUPERSAW',dur:10},dragon:{e:'\u{1F409}',m:1,notes:[36],vel:1,hint:'WILD GROWL',dur:5,roar:[31,34]},
+ whale:{e:'\u{1F40B}',m:1,notes:[52],vel:.8,hint:'RS SINE',dur:0,song:[48,52,55,57,59,62,64]},saw:{e:'\u{1FA9A}',m:1,notes:[50],vel:.9,hint:'RS SAW',dur:0,revs:1}};
+const SCALE=60,SOUND=343;                                             // the circle's edge is 60 m away; speed of sound
 let A=JSON.parse(keep('space')||'[]');A.forEach(a=>{a.t0=0;a.next=0});let sel=-1,pick=null,playing=0,on=0,drag=null;
 const save=()=>keep('space',JSON.stringify(A.map(a=>({...a,next:0}))));
 const cv=$('sp'),g=cv.getContext('2d'),W=600,C=300,RAD=280;
@@ -64,7 +74,31 @@ function play(a){const k=KIND[a.k],ch=a.ch&15;for(const[t,n,v,len]of k.call())se
  const[x,y]=at(a,performance.now()),d=Math.min(1,Math.hypot(x,y)),pan=Math.max(0,Math.min(127,Math.round(64+63*x))),
   vel=Math.max(1,Math.min(127,Math.round(a.v*v*k.vel*(1-.5*d)*(y>0?1-.2*y:1)))),note=Math.max(0,Math.min(127,k.note+n+a.p+pitch));
  tx(0xB0|ch,10,pan);tx(0x90|ch,note,vel);voices++;a.lit=performance.now();setTimeout(()=>{tx(0x80|ch,note,0);voices--},len)},t)}
-function tick(){const now=performance.now();if(playing)for(const a of A){if(!a.next)a.next=now+R()*KIND[a.k].every;if(now>=a.next){play(a);a.next=now+KIND[a.k].every*(.6+R()*.8)*100/a.b}
+// a fly-by: through the point you tapped, at a random angle, from 1.6 out to 1.6 out, then a pause off stage
+function flyPath(a){const k=KIND[a.k],th=R()*Math.PI,ux=Math.cos(th),uy=Math.sin(th),pu=a.x*ux+a.y*uy,q=Math.sqrt(pu*pu-(a.x*a.x+a.y*a.y)+2.56),t1=-pu-q,t2=-pu+q,
+ dur=k.dur*1000*100/a.b;return[[0,a.x+t1*ux,a.y+t1*uy],[dur,a.x+t2*ux,a.y+t2*uy],[dur*1.6+1500,a.x+t2*ux,a.y+t2*uy]]}
+function moverOff(a){const ch=a.ch&15;for(const n of a.held||[])tx(0x80|ch,n,0);a.held=[];a.on=0;tx(0xB0|ch,10,64);tx(0xB0|ch,7,127);tx(0xE0|ch,0,64);a.sp=a.sv=a.sb=-99}
+const nt=(a,n)=>Math.max(0,Math.min(127,n+a.p+pitch));
+function moverTick(a,now){const k=KIND[a.k],ch=a.ch&15,[x,y]=at(a,now),d=Math.hypot(x,y);
+ if(!playing||d>1.5){if(a.on)moverOff(a);a.ld=undefined;return}
+ const dt=a.lt?(now-a.lt)/1000:0,v=dt>0&&a.ld!==undefined?(d-a.ld)/dt*SCALE:0;a.ld=d;a.lt=now;
+ a.dop=(a.dop||0)*.6+.4*12*Math.log2(SOUND/(SOUND+Math.max(-300,Math.min(300,v))));
+ if(k.revs){if(!(now<a.nr)){a.rt=(R()*2.4-1.2);a.nr=now+250+R()*700}a.rv=(a.rv||0)*.7+.3*a.rt}
+ const extra=(k.revs?a.rv:0)+(a.k=='whale'?.25*Math.sin(now/900):0);
+ const pan=Math.max(0,Math.min(127,Math.round(64+63*(d>1?x/d:x)))),vol=Math.max(0,Math.round(d<=1?127*(1-.55*d)*(y>0?1-.15*y:1):127*.45*Math.max(0,1-(d-1)/.5))),
+  bend=Math.max(0,Math.min(16383,8192+Math.round((a.dop+extra)/2*8191)));
+ if(!a.on){tx(0xB0|ch,10,pan);tx(0xB0|ch,7,vol);tx(0xE0|ch,bend&127,bend>>7);a.sp=pan;a.sv=vol;a.sb=bend;a.held=k.notes.map(n=>nt(a,n));
+  for(const n of a.held)tx(0x90|ch,n,Math.max(1,Math.min(127,Math.round(a.v*k.vel))));a.on=1;a.lit=now;
+  if(k.horn){const h=k.horn.map(n=>nt(a,n));setTimeout(()=>{if(!a.on)return;h.forEach(n=>tx(0x90|ch,n,110));setTimeout(()=>h.forEach(n=>tx(0x80|ch,n,0)),900)},300+R()*800)}
+  a.nr2=now+800+R()*1500;return}
+ if(Math.abs(pan-a.sp)>=1){tx(0xB0|ch,10,pan);a.sp=pan}if(Math.abs(vol-a.sv)>=2){tx(0xB0|ch,7,vol);a.sv=vol}if(Math.abs(bend-a.sb)>=40){tx(0xE0|ch,bend&127,bend>>7);a.sb=bend}
+ if(now>=a.nr2){a.nr2=now+1500+R()*2500;a.lit=now;
+  if(k.roar){const n=nt(a,k.roar[R()*k.roar.length|0]);tx(0x90|ch,n,127);setTimeout(()=>tx(0x80|ch,n,0),700)}
+  if(k.song){const o=a.held[0],n=nt(a,k.song[R()*k.song.length|0]);tx(0x80|ch,o,0);tx(0x90|ch,n,Math.round(a.v*k.vel));a.held=[n]}}}
+let mt=0;
+function tick(){const now=performance.now();if(now-mt>=50){mt=now;for(const a of A)if(KIND[a.k].m)moverTick(a,now)}
+ if(playing)for(const a of A){if(KIND[a.k].m){if(a.w&&!a.path&&drag?.a!==a){a.dx=(a.dx||0)*.98+(R()-.5)*.0016;a.dy=(a.dy||0)*.98+(R()-.5)*.0016;[a.x,a.y]=clamp(a.x+a.dx,a.y+a.dy)}continue}
+  if(!a.next)a.next=now+R()*KIND[a.k].every;if(now>=a.next){play(a);a.next=now+KIND[a.k].every*(.6+R()*.8)*100/a.b}
   if(a.w&&!a.path&&drag?.a!==a){a.dx=(a.dx||0)*.98+(R()-.5)*.0016;a.dy=(a.dy||0)*.98+(R()-.5)*.0016;[a.x,a.y]=clamp(a.x+a.dx,a.y+a.dy)}}
  draw(now);requestAnimationFrame(tick)}
 function draw(now){g.clearRect(0,0,W,W);g.strokeStyle='#ffffff14';g.lineWidth=2;for(const r of[1/3,2/3,1]){g.beginPath();g.arc(C,C,RAD*r,0,7);g.stroke()}
@@ -77,19 +111,26 @@ function draw(now){g.clearRect(0,0,W,W);g.strokeStyle='#ffffff14';g.lineWidth=2;
 // ---- touch: tap an animal to pick it, drag to move it (REC: the way you drag is its path), tap empty space to put the chosen kind there
 cv.onpointerdown=e=>{const[x,y]=xy(e),now=performance.now();let hit=-1,best=.12;A.forEach((a,i)=>{const[u,v]=at(a,now),d=Math.hypot(u-x,v-y);if(d<best){best=d;hit=i}});
  if(hit<0){if(!pick)return say('Pick an animal above first.');if(A.length>=16)return say('16 animals is the most.',1);const[cx,cy]=clamp(x,y);
-  A.push({k:pick,ch:+(keep('sch')||0),x:cx,y:cy,p:0,v:127,b:100,w:0,path:null,t0:0});sel=A.length-1;save();editor();return}
+  const mv=!!KIND[pick].m,o={k:pick,ch:mv?freeCh():+(keep('sch')||0),x:cx,y:cy,p:0,v:127,b:100,w:pick=='whale'?1:0,path:null,t0:performance.now(),prog:mv?freeProg(KIND[pick].hint):undefined};
+  if(mv&&o.ch<0)return say('No free MIDI channel left.',1);if(mv&&KIND[pick].dur)o.path=flyPath(o);A.push(o);sel=A.length-1;save();editor();
+  if(mv)say(KIND[pick].dur?'It flies through where you tapped, again and again. SET UP SOUNDS once, then PLAY.':'It stays near where you tapped. SET UP SOUNDS once, then PLAY.');return}
  sel=hit;editor();cv.setPointerCapture(e.pointerId);const a=A[hit];const rec=on;if(!rec)a.path=null;drag={a,id:e.pointerId,rec,t0:now,pts:[[0,...at(a,now)]]}};
 cv.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;const[x,y]=clamp(...xy(e));drag.a.x=x;drag.a.y=y;if(drag.rec)drag.pts.push([performance.now()-drag.t0,x,y])};
 cv.onpointerup=cv.onpointercancel=e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;
  if(d.rec&&d.pts.length>4&&d.pts[d.pts.length-1][0]>400){d.pts.push([d.pts[d.pts.length-1][0]+300,...d.pts[0].slice(1)]);d.a.path=d.pts;d.a.t0=performance.now();say('Path kept: it walks that way again and again. REC again for another animal.')}save();editor()};
 // ---- the editor of the chosen one
 for(let c=0;c<16;c++)$('ech').add(new Option('MIDI '+(c+1),c));
-function editor(){const a=A[sel];$('ed').hidden=!a;if(!a)return;$('en').textContent=KIND[a.k].e+' '+a.k.toUpperCase()+(a.path?' (walks its path)':'');$('ech').value=a.ch;
+function freeCh(){const u=new Set(A.map(a=>a.ch&15));u.add(+(keep('sch')||0));for(let c=1;c<16;c++)if(!u.has(c))return c;return -1}
+function freeProg(h){if(!progs)return undefined;const u=new Set(A.map(a=>a.prog));u.add(+$('apg').value);let i=progs.findIndex(p=>p.name==h);if(i>=0&&!u.has(i))return i;i=progs.findIndex((p,j)=>!u.has(j));return i<0?undefined:i}
+function editor(){const a=A[sel];$('ed').hidden=!a;if(!a)return;const mv=!!KIND[a.k].m;$('mrow').hidden=!mv;$('ef').hidden=!mv||!KIND[a.k].dur;$('ebl').textContent=mv?'Speed':'Busy';
+ $('ef').classList.toggle('l',!!(mv&&a.path));if(mv&&progs){if(a.prog===undefined)a.prog=freeProg(KIND[a.k].hint);$('mpg').value=a.prog??''}$('en').textContent=KIND[a.k].e+' '+a.k.toUpperCase()+(a.path?' (walks its path)':'');$('ech').value=a.ch;
  [['ep','p'],['ev','v'],['eb','b']].forEach(([id,f])=>{$(id).value=a[f];$(id+'o').value=a[f]});$('ew').classList.toggle('l',!!a.w);$('ew').setAttribute('aria-pressed',!!a.w);$('ec').disabled=!a.path}
-[['ep','p'],['ev','v'],['eb','b']].forEach(([id,f])=>$(id).oninput=()=>{const a=A[sel];if(!a)return;a[f]=+$(id).value;$(id+'o').value=a[f];save()});
-$('ech').onchange=()=>{const a=A[sel];if(!a)return;a.ch=+$('ech').value;keep('sch',a.ch);save()};
+[['ep','p'],['ev','v'],['eb','b']].forEach(([id,f])=>$(id).oninput=()=>{const a=A[sel];if(!a)return;a[f]=+$(id).value;$(id+'o').value=a[f];if(f=='b'&&KIND[a.k].m&&KIND[a.k].dur&&a.path){a.path=flyPath(a);a.t0=performance.now()}if(f=='p'&&a.on)moverOff(a);save()});
+$('ef').onclick=()=>{const a=A[sel];if(!a)return;if(a.path)a.path=null;else{a.path=flyPath(a);a.t0=performance.now()}save();editor()};
+$('mpg').onchange=()=>{const a=A[sel];if(!a)return;a.prog=+$('mpg').value;save();say('SET UP SOUNDS to hear the new sound.')};
+$('ech').onchange=()=>{const a=A[sel];if(!a)return;if(a.on)moverOff(a);a.ch=+$('ech').value;if(!KIND[a.k].m)keep('sch',a.ch);save()};
 $('ew').onclick=()=>{const a=A[sel];if(!a)return;a.w=a.w?0:1;save();editor()};$('ec').onclick=()=>{const a=A[sel];if(!a)return;a.path=null;save();editor()};
-$('ex').onclick=()=>{if(sel<0)return;A.splice(sel,1);sel=-1;save();editor()};
+$('ex').onclick=()=>{if(sel<0)return;if(A[sel].on)moverOff(A[sel]);A.splice(sel,1);sel=-1;save();editor()};
 all('.zoo button').forEach(b=>b.onclick=()=>{pick=b.dataset.a;all('.zoo button').forEach(x=>x.classList.toggle('l',x==b));say('Tap the circle to put a '+pick+' there. Up is in front of you.')});
 // ---- places: the effect by its name (GET /fx), WET/TIME/FB/RATE = CC 103-106 (0-127), damp 0-100 = CC 74 64..14 on the animals' channels, pitch for the calls
 const PL=[['FIELD','OFF',0,0,0,0,0,0],['SMALL ROOM','ROOM',55,22,0,0,10,0],['BIG ROOM','ROOM',70,75,0,0,10,0],['HALL','HALL',75,85,0,0,15,0],['CAVE','HALL',110,127,0,0,40,0],
@@ -109,8 +150,8 @@ $('rs').oninput=()=>{size=+$('rs').value;$('rso').value=size;keep('size',size);c
 $('rd').oninput=()=>{damp=+$('rd').value;$('rdo').value=damp;keep('damp',damp);if(playing)dampNow()};
 showPlace();pitch=PL[place][7];
 // ---- play, record, quiet
-function quiet(){const chs=new Set(A.map(a=>a.ch&15));for(const c of chs){tx(0xB0|c,123,0);tx(0xB0|c,10,64);tx(0xB0|c,121,0)}voices=0}
-$('go').onclick=()=>{playing=!playing;$('go').textContent=playing?'STOP':'PLAY';$('go').classList.toggle('l',!!playing);if(!playing)quiet();else{A.forEach(a=>a.next=0);dampNow();say(up?'Playing.':'Not connected to the panel yet.',!up)}};
+function quiet(){for(const a of A)if(a.on)moverOff(a);const chs=new Set(A.map(a=>a.ch&15));for(const c of chs){tx(0xB0|c,123,0);tx(0xB0|c,10,64);tx(0xB0|c,121,0);tx(0xB0|c,7,127);tx(0xE0|c,0,64)}voices=0}
+$('go').onclick=()=>{playing=!playing;if(playing&&A.some(a=>KIND[a.k].m)&&!keep('orig'))say('Moving things need SET UP SOUNDS first.',1);$('go').textContent=playing?'STOP':'PLAY';$('go').classList.toggle('l',!!playing);if(!playing)quiet();else{A.forEach(a=>a.next=0);dampNow();say(up?'Playing.':'Not connected to the panel yet.',!up)}};
 $('rec').onclick=()=>{on=!on;$('rec').classList.toggle('l',!!on);$('rec').setAttribute('aria-pressed',!!on);say(on?'REC: drag an animal the way it should walk, then let go.':'REC off: dragging moves an animal and stops its path.')};
 $('hush').onclick=()=>{if(playing)$('go').onclick();quiet();say('All quiet.')};
 // ---- scenes: four on this phone
@@ -118,8 +159,39 @@ let scene=+(keep('scene')||0);const sc=()=>all('[data-s]').forEach(b=>b.classLis
 all('[data-s]').forEach(b=>b.onclick=()=>{const s=keep('scene'+b.dataset.s);scene=+b.dataset.s;keep('scene',scene);sc();if(!s)return say('Scene '+(scene+1)+' is empty: build one, then SAVE TO SCENE.');
  quiet();const o=JSON.parse(s);A=Array.isArray(o)?o:o.A;A.forEach(a=>{a.next=0;a.t0=performance.now()});if(!Array.isArray(o)){size=o.size;damp=o.damp;keep('size',size);goPlace(o.place,0);if(playing)dampNow()}sel=-1;editor();save();say('Scene '+(scene+1)+'.')});
 $('sv').onclick=()=>{keep('scene'+scene,JSON.stringify({A:A.map(a=>({...a,next:0})),place,size,damp}));say('Saved to scene '+(scene+1)+'.')};
-for(let p=0;p<16;p++)$('pg').add(new Option('Program '+(p+1)+' on the chosen channel',p));
-$('pg').onchange=()=>{const a=A[sel];if($('pg').value===''||!a)return;tx(0xC0|(a.ch&15),+$('pg').value,0);say('Program '+(+$('pg').value+1)+' on MIDI '+((a.ch&15)+1)+'. That changes what the S2000 plays there.');$('pg').value=''};
-$('help').onclick=()=>say('Tap an animal kind, tap the circle. Drag to move. REC + drag = it walks that path. PLAY starts them all.');
+// ---- the S2000's programs, over Akai's own SysEx (as /knobs). SET UP SOUNDS: the animals' program and one per moving thing get program number SN
+// (shown as 100) and their channel, then a program change to SN plays them together (the S2000's own multi). In RAM only; the old numbers are kept here.
+const AK='0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ#+-.',two=v=>[v&127,v>>7],nibs=b=>b.flatMap(v=>[v&15,v>>4]);
+const toHex=b=>b.map(x=>x.toString(16).padStart(2,0)).join(''),fromHex=s=>(s.match(/../g)||[]).map(x=>parseInt(x,16));
+const msg=(ch,op,...a)=>[0xF0,0x47,ch,op,0x48,...a,0xF7],split=b=>{const r=[];let m=null;for(const x of b){if(x==0xF0)m=[];if(m)m.push(x);if(x==0xF7&&m){r.push(m);m=null}}return r};
+const part=(ch,op,item,kg,at,n)=>msg(ch,op,...two(item),kg,...two(at),...two(n)),put=(ch,op,item,kg,at,b)=>msg(ch,op,...two(item),kg,...two(at),...two(b.length),...nibs(b));
+const piece=(m,n)=>{const d=m.slice(12,-1);if(d.length!=2*n)throw Error('The answer was cut short');return Array.from({length:n},(_,i)=>d[2*i]|d[2*i+1]<<4)};
+const pnames=m=>Array.from({length:m[5]|m[6]<<7},(_,k)=>m.slice(7+12*k,19+12*k).map(c=>AK[c]||' ').join('').trim());
+let line=Promise.resolve();
+const ask=ms=>line=line.catch(()=>0).then(async()=>{const r=[];for(let i=0;i<ms.length;i+=24){const p=ms.slice(i,i+24);
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);let a,x;try{a=await fetch('/sx',{method:'POST',headers:{'Content-Type':'text/plain'},body:toHex(p.flat()),signal:c.signal});x=await a.text()}catch(e){throw Error('The panel is gone')}finally{clearTimeout(t)}
+ if(!a.ok)throw Error(x);const s=split(fromHex(x));if(s.length!=p.length)throw Error('An answer is missing');r.push(...s)}
+ for(const m of r)if(m[3]==0x16&&m[5])throw Error('The S2000 said no. Reload the page.');return r});
+const nib=(v,n)=>Array.from({length:n},(_,k)=>v>>4*(n-1-k)&15),peekMsg=(seg,at,n)=>[0xF0,0x7D,0x53,4,...nib(seg,4),...nib(at,4),...nib(n,2),0xF7];
+async function selected(){const[m]=await ask([peekMsg(0,0x758A,1)]);if(m[1]!=0x7D||m[3]!=0x44)throw Error('A wrong answer');const d=m.slice(4,-1);return d[8]<<4|d[9]}   // [758A] = the selected program (Rosetta lab peek)
+const SN=99;let progs=null;
+async function loadProgs(){try{const[m]=await ask([msg(0,2)]),nm=pnames(m),r=await ask(nm.map((_,i)=>part(0,0x27,i,0,0x0F,2)));progs=nm.map((n,i)=>{const p=piece(r[i],2);return{name:n,no:p[0],ch:p[1]}});
+ const opts=()=>progs.map((p,i)=>new Option(p.name,i));$('apg').replaceChildren(...opts());$('mpg').replaceChildren(...opts());
+ const k=keep('apg'),d=progs.findIndex(p=>p.name=='RS SINE');$('apg').value=k!==undefined&&progs[+k]?k:Math.max(0,d);editor()}
+ catch(e){$('apg').replaceChildren(new Option('No answer: '+e.message));setTimeout(loadProgs,4000)}}
+$('apg').onchange=()=>keep('apg',$('apg').value);
+$('setup').onclick=async()=>{if(!progs)return say('Still asking the S2000 for its programs.',1);
+ const ach=+(keep('sch')||0),plan=[[+$('apg').value,ach]];for(const a of A)if(KIND[a.k].m){if(a.prog===undefined)return say('Pick a sound for the '+a.k+'.',1);plan.push([a.prog,a.ch&15])}
+ const seen=new Set();for(const[i]of plan){if(seen.has(i))return say(progs[i].name+' is used twice: each moving thing needs its own sound.',1);seen.add(i)}
+ const orig=JSON.parse(keep('orig')||'{}');if(keep('orignum')===undefined){try{const n=await selected();keep('orignum',n==SN?progs[plan[0][0]].no:n)}catch(e){keep('orignum',progs[plan[0][0]].no)}}for(const[i]of plan)if(!(i in orig))orig[i]=[progs[i].no,progs[i].ch];
+ for(const i in orig)if(!seen.has(+i)){plan.push([+i,orig[i][1]]);}                // dropped from the plan: back to its own
+ try{keep('orig',JSON.stringify(orig));await ask(plan.map(([i,c])=>put(0,0x28,i,0,0x0F,seen.has(i)?[SN,c]:orig[i])));for(const[i,c]of plan){progs[i].no=seen.has(i)?SN:orig[i][0];progs[i].ch=c}
+  for(const i in orig)if(!seen.has(+i))delete orig[i];keep('orig',JSON.stringify(orig));tx(0xC0,SN,0);say('Set up: '+[...seen].map(i=>progs[i].name).join(', ')+' play together (program 100).')}
+ catch(e){say('Could not set up: '+e.message,1)}};
+$('give').onclick=async()=>{const orig=JSON.parse(keep('orig')||'{}'),ks=Object.keys(orig);if($('go').textContent=='STOP')$('go').onclick();quiet();if(!ks.length)return say('Nothing to give back.');
+ try{await ask(ks.map(i=>put(0,0x28,+i,0,0x0F,orig[i])));if(progs)for(const i of ks){progs[i].no=orig[i][0];progs[i].ch=orig[i][1]}const n=+keep('orignum');tx(0xC0,isNaN(n)?0:n,0);
+  keep('orig','');try{localStorage.removeItem('orig');localStorage.removeItem('orignum')}catch(e){}say('Your sounds are back as they were.')}catch(e){say('Could not give them back: '+e.message,1)}};
+loadProgs();
+$('help').onclick=()=>say('Tap a kind, tap the circle. Drag to move. REC + drag = it walks that path. Moving things: SET UP SOUNDS once. PLAY starts them all.');
 editor();requestAnimationFrame(tick);
 </script></html>)HTML";
