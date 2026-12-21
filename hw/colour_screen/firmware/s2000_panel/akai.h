@@ -38,7 +38,7 @@ static void readFx() {
   xSemaphoreTake(look, portMAX_DELAY); memcpy(fx, in, 36); if (rename) { memcpy(fxName, nm, 9); named = in[1]; } fxSeen = millis() | 1; xSemaphoreGive(look);
 }
 static bool takeFx(uint8_t out[36], char name[9]) {                   // main loop: false = not known (lately)
-  if (!fxSeen || millis() - fxSeen > 2000) return false;
+  if (!fxSeen || millis() - fxSeen > 20000) return false;      // a look that fails or reads wrong now and then keeps the last one: no blinking. Gone 20 s = blank
   xSemaphoreTake(look, portMAX_DELAY); memcpy(out, fx, 36); memcpy(name, fxName, 9); xSemaphoreGive(look); return true;
 }
 static uint8_t used = 0;                                              // bytes waiting in the Akai's mailbox (48 fit), from page 0
