@@ -72,8 +72,8 @@ small{display:block;color:var(--soft);font-weight:500;margin:0 0 5px}
 <div class="row r2"><button data-k=1>EDIT</button><button data-k=5>EXIT</button></div></div></div>
 <div class="row r4"><button data-k=8>LOAD</button><button data-k=25>SAVE</button><button data-k=17>MULTI</button><button data-k=12>EFFECTS</button></div>
 <div class="row r4"><button data-k=13>GLOBAL</button><button data-k=29 style="color:var(--rec)">&#9679; REC</button><button data-k=24 style="color:var(--play)">&#9654; PLAY</button><select id=ch aria-label="MIDI channel"></select></div>
-<button id=snd style="width:100%;margin-bottom:10px;background:var(--hot);color:#fff">SOUNDS FROM THIS PHONE</button><button id=knb style="width:100%;margin-bottom:10px">KNOBS: FILTER, ENVELOPES</button><button id=b303 style="width:100%;margin-bottom:10px">303 BASS LINE</button><div class="row r3"><select id=th aria-label="Theme"></select><button id=view>NEXT VIEW</button><button id=upd>UPDATE PANEL</button></div></section>
-<section id=C><div id=xy><div id=dot></div><span class=ax style="left:10px;bottom:8px" id=lx></span><span class=ax style="left:10px;top:8px" id=ly></span></div>
+<button id=snd style="width:100%;margin-bottom:10px;background:var(--hot);color:#fff">SOUNDS FROM THIS PHONE</button><button id=knb style="width:100%;margin-bottom:10px">KNOBS: FILTER, ENVELOPES</button><button id=b303 style="width:100%;margin-bottom:10px">303 BASS LINE</button><button id=bsp style="width:100%;margin-bottom:10px">SPACE: ANIMALS AROUND YOU</button><div class="row r3"><select id=th aria-label="Theme"></select><button id=view>NEXT VIEW</button><button id=upd>UPDATE PANEL</button></div></section>
+<section id=C><div class=row id=xfx style="grid-template-columns:1fr 92px"><select id=xe aria-label=Effect disabled><option>Asking the S2000...</option></select><button id=xo aria-pressed=false disabled>OFF</button></div><div id=xy><div id=dot></div><span class=ax style="left:10px;bottom:8px" id=lx></span><span class=ax style="left:10px;top:8px" id=ly></span></div>
 <div class="row r2"><label><small>Sideways</small><select id=cx style="width:100%"></select></label><label><small>Up and down</small><select id=cy style="width:100%"></select></label></div></section>
 <div class="row r5" id=show role=group aria-label="On the S2000's screen"><button data-s=0>16 x 2</button><button data-s=1>LISTS</button><button data-s=3>HOME</button><button data-s=2>DANCE</button><button id=tap>TAP BEAT</button></div>
 </div><script>
@@ -146,5 +146,15 @@ function pos(e){const r=xy.getBoundingClientRect(),x=Math.min(1,Math.max(0,(e.cl
  $('dot').style.left=x*100+'%';$('dot').style.top=y*100+'%';q[$('cx').value]=Math.round(x*127);q[$('cy').value]=Math.round((1-y)*127)}
 xy.onpointerdown=e=>{hold=e.pointerId;xy.setPointerCapture(hold);pos(e)};xy.onpointermove=e=>{if(e.pointerId===hold)pos(e)};xy.onpointerup=xy.onpointercancel=e=>{if(e.pointerId===hold)hold=null};
 setInterval(()=>{for(const k in q){if(last[k]!==q[k])tx(0xB0,+k,last[k]=q[k]);delete q[k]}},20);
-$('view').onclick=()=>{if(ws.readyState==1)ws.send('view')};$('upd').onclick=()=>location='/update';$('snd').onclick=()=>location='/sounds';$('knb').onclick=()=>location='/knobs';$('b303').onclick=()=>location='/303';
+// ---- the effect above the XY pad: the list and the one that plays from GET /fx, a pick = CC 102 (as on /knobs)
+let xn=null,xcur=0,xlast=+(keep('xlast')||0),xhot=0,xbusy=0;
+async function xget(n){const r=await fetch('/fx?n='+n),t=await r.text();if(!r.ok)throw Error(t);const b=(t.match(/../g)||[]).map(v=>parseInt(v,16));if(b[0]!=70)throw Error('not yet');return b}
+function xon(){const on=xcur>0;$('xo').textContent=on?'ON':'OFF';$('xo').setAttribute('aria-pressed',on);$('xo').classList.toggle('l',on)}
+async function xload(){if(xbusy)return;xbusy=1;try{if(!xn){const b=await xget('all'),l=[];for(let i=0;i<b.length;i+=36)l.push(String.fromCharCode(...b.slice(i+23,i+31)).trim());if(l.length!=b[2])throw Error('cut short');xn=l;$('xe').replaceChildren(...l.map((n,i)=>new Option(i?n:'No effect',i)))}
+ const b=await xget(0);if(Date.now()-xhot>1500){xcur=b[1];if(b[1])xlast=b[1];$('xe').value=b[1]}$('xe').disabled=$('xo').disabled=0;xon()}
+ catch(e){xn=null;$('xe').replaceChildren(new Option('Effect: waiting for the S2000'));$('xe').disabled=$('xo').disabled=1}finally{xbusy=0}}
+function xset(n){if(!xn)return;xhot=Date.now();xcur=n;if(n){xlast=n;keep('xlast',n)}$('xe').value=n;xon();tx(0xB0,102,Math.ceil(n*128/xn.length))}
+$('xe').onchange=()=>xset(+$('xe').value);$('xo').onclick=()=>xset(xcur?0:(xlast||1));
+setInterval(()=>{if(document.body.dataset.t=='xy'&&!document.hidden)xload()},1500);
+$('view').onclick=()=>{if(ws.readyState==1)ws.send('view')};$('upd').onclick=()=>location='/update';$('snd').onclick=()=>location='/sounds';$('knb').onclick=()=>location='/knobs';$('b303').onclick=()=>location='/303';$('bsp').onclick=()=>location='/space';
 </script></html>)HTML";
