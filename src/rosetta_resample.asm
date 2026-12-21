@@ -148,115 +148,263 @@ rs_stop:  db 0
 rs_chain: times 32 db 0
 
 ; ---------------------------------------------------------------------------------------------
-; On-board resample, lab test (12-21): no cable. The voices' FX sends land in the chip's delay line (sample RAM
-; words 0-FFFF, written where reg A fn 0 says); REV already copies it out in 512-word slices with the OS's
-; sample-RAM DMA while notes play (clean on hw). Here the slices go one after another to a destination.
-; Lab mailbox: cmd 8 = start (addr = destination word address, count = slices of 512), cmd 9 = stop,
-; cmd 1 = read sample RAM (addr, count <= 2048 words) into LABBUF:0. Runs from the hi tick off the SAMPLE page
-; only (the OS's own recording uses the same DMA). res after 8 / 9 = slices left; rsc_err / rsc_lag for the lab.
+; ON-BOARD RESAMPLE (12-21, no cable): the S2000 records itself. The voices' FX sends land in the chip's delay line
+; (sample RAM words 0-FFFF, written where reg A fn 0 says); every 512 new words are copied (REV's sample-RAM DMA,
+; clean under notes on hw) one after another into free sample memory, from its start ([753D]) on. At the end the
+; stock make-a-sample routine (0FE4:3089, the same one a take ends with) files a header there: a mono, unlooped
+; sample "RESAMPLE nn". On hw (049T lab, 2 s under a 6-note chord): worst lag 858 words of the 65536, seamless joins.
+; What it records: the send mix before the effect (taps' feedback included), mono. The line hard-clips (flat at
+; +-32767), so the send is held at rsm_lvl (half = -6 dB) while it records, then given back.
+; The panel finds rsm_blk through the hi header's +5E and talks to it with lab pokes / peeks:
+;   +0 cmd    1 = start, 2 = stop (the hi code takes it and writes 0)
+;   +1 state  0 idle, 1 recording, 2 made, 3 too short / failed (nothing made), 4 can't start
+;   +2 level  send while recording, 0-128 (128 = the stock S2000 send, hot: it clips with a few notes stacked)
+;   +3 why    4: 1 SAMPLE page, 2 REV on, 3 no room / too many samples; 3: 1 lapped, 2 3089 refused
+;   +4 dd     words recorded
+;   +8 dd     at most (0 = all the free memory, up to 5 min)
+;   +C db     the new sample's index (state 2)
+;   +D db     its number in the name (RESAMPLE nn), counts up
+; Runs from the hi tick, never on the SAMPLE page (the OS's own recording uses the same DMA).
 RSC_SL    equ 512
+RSM_MIN   equ 0x3000              ; at least 0.28 s, or nothing is made
+RSM_HDR   equ 0x87A0              ; the stock new-sample header (3089 files it)
 
-rsc_cmd:
+rsm_blk:
+rsm_cmd:   db 0
+rsm_state: db 0
+rsm_lvl:   db 64
+rsm_why:   db 0
+rsm_words: dd 0
+rsm_max:   dd 0
+rsm_new:   db 0
+rsm_num:   db 1
+
+rsm_run:
+        mov al, [cs:rsm_cmd]
+        or al, al
+        jz .run
+        mov byte [cs:rsm_cmd], 0
+        cmp al, 1
+        jne .c2
+        cmp byte [cs:rsm_state], 1
+        je .run
+        call rsm_start
+        jmp .run
+.c2:    cmp al, 2
+        jne .run
+        cmp byte [cs:rsm_state], 1
+        jne .run
+        jmp rsm_end
+.run:   cmp byte [cs:rsm_state], 1
+        jne .r
+        mov cx, 3                 ; at most 3 slices a pass (passes come 2.5-10 ms apart: 110-440 samples)
+.l:     push cx
+        call 0x2345:0x3294
+        sub ax, [cs:rsc_cap]
+        cmp ax, 0xC000            ; the line lapped us (a disk load blocked the main loop): keep what we have
+        jae .lost
+        cmp ax, RSC_SL
+        jb .wait
+        call rsc_slice
+        add word [cs:rsm_words], RSC_SL
+        adc word [cs:rsm_words + 2], 0
+        pop cx
+        dec word [cs:rsc_left]
+        jz rsm_end
+        loop .l
+.r:     ret
+.wait:  pop cx
+        ret
+.lost:  pop cx
+        mov byte [cs:rsm_why], 1
+        jmp rsm_end
+
+rsm_start:
+        mov byte [cs:rsm_why], 1
         cmp byte [0x762B], 4
         je .no
-        cmp al, 1
-        je .rd
-        cmp al, 8
-        je .go
-        cmp al, 9
+        mov byte [cs:rsm_why], 2
+        cmp byte [cs:rv_act], 0   ; REV uses the same scratch and send patch
         jne .no
-        call rsc_stop
-        jmp .res
-.go:    cmp byte [cs:rv_act], 0   ; REV uses the same scratch and send patch
-        jne .no
-        cmp word [cs:rsc_left], 0
-        jne .no
-        mov ax, [cs:mb_addr]
+        mov byte [cs:rsm_why], 3
+        cmp byte [0x74F6], 0xFE   ; 3089 takes up to 254
+        jae .no
+        mov ax, [0x7545]          ; free words, less a margin; at most 5 min
+        mov dx, [0x7547]
+        sub ax, 0x1000
+        sbb dx, 0
+        jb .no
+        cmp dx, 0xC9              ; 300 s = 13230000 = C9DEB0h
+        jb .f1
+        ja .f0
+        cmp ax, 0xDEB0
+        jbe .f1
+.f0:    mov ax, 0xDEB0
+        mov dx, 0xC9
+.f1:    mov bx, [cs:rsm_max]      ; the panel's limit, if lower
+        mov cx, [cs:rsm_max + 2]
+        mov si, bx
+        or si, cx
+        jz .f2
+        cmp cx, dx
+        ja .f2
+        jb .f3
+        cmp bx, ax
+        jae .f2
+.f3:    mov ax, bx
+        mov dx, cx
+.f2:    mov cx, RSC_SL            ; -> slices
+        div cx
+        cmp ax, RSM_MIN / RSC_SL
+        jb .no
+        mov [cs:rsc_left], ax
+        mov ax, [0x753D]          ; the free memory's start: 3089 puts the new sample there
         mov [cs:rsc_dst], ax
-        mov ax, [cs:mb_addr + 2]
+        mov al, [0x753F]
+        xor ah, ah
         mov [cs:rsc_dst + 2], ax
-        mov byte [cs:rsc_err], 0
-        mov word [cs:rsc_lag], 0
+        xor ax, ax
+        mov [cs:rsm_words], ax
+        mov [cs:rsm_words + 2], ax
+        mov byte [cs:rsm_why], al
         call 0x2345:0x3294
         and ax, ~(RSC_SL - 1)
         mov [cs:rsc_cap], ax
-        push es                   ; voices send into the line even with FX OFF (as REV does)
+        push es
         mov ax, MENU_SEG
         mov es, ax
-        mov ax, [es:LO_fxsend + 6]
+        mov ax, [es:LO_fxsend + 6] ; voices send into the line even with FX OFF (as REV does)
         cmp al, 0x74
         jne .s
         mov [cs:rsc_je], ax
         mov word [es:LO_fxsend + 6], 0x9090
-.s:     pop es
-        mov ax, [cs:mb_count]
-        mov [cs:rsc_left], ax
-.res:   mov ax, [cs:rsc_left]
-        mov [cs:mb_res], ax
+.s:     mov al, [es:LO_fxsendt]   ; the send while recording: FX on, the slew takes it there; FX OFF, set at once
+        mov [cs:rsm_ost], al
+        mov ax, [es:LO_fxsendv]
+        mov [cs:rsm_osv], ax
+        mov al, [cs:rsm_lvl]
+        cmp al, 128
+        jbe .l1
+        mov al, 128
+.l1:    mov [es:LO_fxsendt], al
+        xor ah, ah
+        mov cl, 8
+        shl ax, cl
+        neg ax                    ; -(lvl * 16) << 4 | 0Fh
+        or al, 0x0F
+        mov [es:LO_fxsendv], ax
+        pop es
+        mov byte [cs:rsm_state], 1
         ret
-.rd:    cmp word [cs:rsc_left], 0
-        jne .no
-        cmp word [cs:mb_count], 2048
-        ja .no
-        push word [0x78E4]
-        push word [0x78E6]
-        mov ax, [cs:mb_addr]
-        mov [0x78E4], ax
-        mov ax, [cs:mb_addr + 2]
-        mov [0x78E6], ax
-        mov cx, [cs:mb_count]
-        mov dx, LABBUF
-        xor di, di
-        call 0x2345:0x1AA0
-        pop word [0x78E6]
-        pop word [0x78E4]
-        mov word [cs:mb_res], 0
-        ret
-.no:    mov word [cs:mb_res], 0xFFFF
+.no:    mov byte [cs:rsm_state], 4
         ret
 
-rsc_stop:
-        mov word [cs:rsc_left], 0
+rsm_end:                          ; give the send back, then file the sample
         push es
         mov ax, MENU_SEG
         mov es, ax
         mov ax, [cs:rsc_je]
         or ax, ax
         jz .s
-        cmp byte [cs:rv_act], 0
-        jne .s
         mov [es:LO_fxsend + 6], ax
         mov word [cs:rsc_je], 0
-.s:     pop es
-        ret
-
-rsc_run:
-        cmp word [cs:rsc_left], 0
-        je .r
-        mov cx, 3                 ; at most 3 slices a pass (passes come 2.5-10 ms apart: 110-440 samples)
-.l:     push cx
-        call 0x2345:0x3294
-        sub ax, [cs:rsc_cap]
-        cmp ax, [cs:rsc_lag]
-        jb .m
-        mov [cs:rsc_lag], ax
-.m:     cmp ax, 0xC000            ; the line lapped us (a disk load blocked the main loop): stop, flag it
-        jae .lost
-        cmp ax, RSC_SL
-        jb .wait
-        call rsc_slice
-        pop cx
-        cmp word [cs:rsc_left], 0
-        je rsc_stop
-        loop .l
+.s:     mov al, [cs:rsm_ost]
+        mov [es:LO_fxsendt], al
+        mov ax, [cs:rsm_osv]
+        mov [es:LO_fxsendv], ax
+        pop es
+        mov word [cs:rsc_left], 0
+        mov byte [cs:rsm_state], 3
+        cmp word [cs:rsm_words + 2], 0
+        jne .mk
+        cmp word [cs:rsm_words], RSM_MIN
+        jb .r
+.mk:    pusha
+        push es
+        push ds
+        mov ax, cs                ; the stock take's header, then ours
+        mov ds, ax
+        xor ax, ax
+        mov es, ax
+        mov si, rsm_tmpl
+        mov di, RSM_HDR
+        mov cx, 192
+        cld
+        rep movsb
+        pop ds
+        push ds
+        mov al, [cs:rsm_num]      ; RESAMPLE nn
+        aam                       ; ah = tens, al = ones
+        mov [RSM_HDR + 12], ah
+        mov [RSM_HDR + 13], al
+        mov ax, [cs:rsm_words]
+        mov dx, [cs:rsm_words + 2]
+        mov [RSM_HDR + 0x22], ax  ; the end
+        mov [RSM_HDR + 0x24], dx
+        add ax, 1
+        adc dx, 0
+        mov [RSM_HDR + 0x1A], ax  ; length + 1 (as the stock take writes it)
+        mov [RSM_HDR + 0x1C], dx
+        mov ax, [cs:rsm_words]    ; the (unused) loop points at 3/4, as stock
+        mov dx, [cs:rsm_words + 2]
+        mov bx, ax
+        mov cx, dx
+        shr cx, 1
+        rcr bx, 1
+        shr cx, 1
+        rcr bx, 1
+        sub ax, bx
+        sbb dx, cx
+        and al, 0xC0
+        mov bx, RSM_HDR + 0x26
+        mov cx, 4
+.lp:    mov [bx], ax
+        mov [bx + 2], dx
+        add bx, 12
+        loop .lp
+        mov al, [0x7639]          ; the selection stays (programs that follow it would play the new sample)
+        mov [cs:rsm_sel], al
+        mov byte [cs:rsm_why], 2
+        push cs
+        push word .back
+        push word RETF_0FE4
+        jmp 0x0FE4:0x3089         ; near: its ret lands on the retf, CF = refused
+.back:  jc .x
+        mov al, [0x74F6]
+        dec al
+        mov [cs:rsm_new], al
+        inc byte [cs:rsm_num]
+        cmp byte [cs:rsm_num], 100
+        jb .n
+        mov byte [cs:rsm_num], 1
+.n:     mov byte [cs:rsm_why], 0
+        mov byte [cs:rsm_state], 2
+.x:     mov al, [cs:rsm_sel]
+        mov [0x7639], al
+        pop ds
+        pop es
+        popa
 .r:     ret
-.wait:  pop cx
-        ret
-.lost:  pop cx
-        mov byte [cs:rsc_err], 1
-        jmp rsc_stop
 
-rsc_slice:                        ; line[cap, cap + SL) -> LABBUF -> dst
+rsm_ost:  db 0
+rsm_osv:  dw 0
+rsm_sel:  db 0
+rsm_tmpl:                         ; the stock 1 s mono take's header (emulator 12-21), named RESAMPLE 01, no loop (+13 = 2)
+        db 0x03, 0x01, 0x3C, 0x1C, 0x0F, 0x1D, 0x0B, 0x17, 0x1A, 0x16, 0x0F, 0x0A, 0x00, 0x01, 0x0A, 0x80
+        db 0x01, 0x00, 0x00, 0x02, 0x00, 0x00, 0x70, 0xB9, 0x01, 0x00, 0x45, 0xAC, 0x00, 0x00, 0xD0, 0x07
+        db 0x00, 0x00, 0x44, 0xAC, 0x00, 0x00, 0x00, 0x81, 0x00, 0x00, 0x00, 0x00, 0x2C, 0x03, 0x00, 0x00
+        db 0x0F, 0x27, 0x00, 0x81, 0x00, 0x00, 0x00, 0x00, 0x2C, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x81
+        db 0x00, 0x00, 0x00, 0x00, 0x2C, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x81, 0x00, 0x00, 0x00, 0x00
+        db 0x2C, 0x03, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        db 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        db 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        db 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x44, 0xAC, 0x00, 0x00, 0x00, 0x00
+        db 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        db 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+        db 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
+
+; one slice: line[cap, cap + SL) -> LABBUF -> dst
+rsc_slice:
         push word [0x78E4]
         push word [0x78E6]
         mov ax, [cs:rsc_cap]
@@ -279,12 +427,34 @@ rsc_slice:                        ; line[cap, cap + SL) -> LABBUF -> dst
         add word [cs:rsc_cap], RSC_SL
         add word [cs:rsc_dst], RSC_SL
         adc word [cs:rsc_dst + 2], 0
-        dec word [cs:rsc_left]
+        ret
+
+; lab mailbox cmd 1: read sample RAM (addr, count <= 2048 words) into LABBUF:0 (not on the SAMPLE page)
+rsc_cmd:
+        cmp byte [0x762B], 4
+        je .no
+        cmp byte [cs:rsm_state], 1
+        je .no
+        cmp word [cs:mb_count], 2048
+        ja .no
+        push word [0x78E4]
+        push word [0x78E6]
+        mov ax, [cs:mb_addr]
+        mov [0x78E4], ax
+        mov ax, [cs:mb_addr + 2]
+        mov [0x78E6], ax
+        mov cx, [cs:mb_count]
+        mov dx, LABBUF
+        xor di, di
+        call 0x2345:0x1AA0
+        pop word [0x78E6]
+        pop word [0x78E4]
+        mov word [cs:mb_res], 0
+        ret
+.no:    mov word [cs:mb_res], 0xFFFF
         ret
 
 rsc_dst:  dd 0
 rsc_cap:  dw 0
 rsc_left: dw 0
-rsc_lag:  dw 0
 rsc_je:   dw 0
-rsc_err:  db 0

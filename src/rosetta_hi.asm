@@ -69,6 +69,7 @@ RETF_2345 equ 0x27CB          ; a retf in segment 2345 (near-call trick)
         jmp near rs_pump      ; +55 a take's DMA wait (menu rec_wait),
         jmp near rs_key       ; +58 rec_track's REC key read,
         jmp near rs_start     ; +5B 0FE4:3AFD a take starts
+        dw rsm_blk            ; +5E on-board RESAMPLE: the panel's control block (src/rosetta_resample.asm)
 
 hi_init:
         pusha
@@ -390,7 +391,7 @@ hi_tick:
         jmp .ndma
 .dma:   mov byte [cs:lr_act], 0   ; off the SAMPLE page the OS has stopped the input (live reverse included)
         call rev_run
-        call rsc_run
+        call rsm_run
 .ndma:
         call 0x2345:0x0A47    ; al = tick
         mov ah, al
@@ -517,10 +518,8 @@ lab_cmd:
         mov al, [cs:mbox]
         cmp al, 3
         je .pos
-        cmp al, 1                 ; 1 / 8 / 9: resample lab (rosetta_resample.asm), never a port
-        je .rsc
-        cmp al, 8
-        jb .chip
+        cmp al, 1                 ; 1: read sample RAM (rosetta_resample.asm), never a port
+        jne .chip
 .rsc:   call rsc_cmd
         jmp .done
 .chip:
