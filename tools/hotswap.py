@@ -24,7 +24,11 @@ NASM = os.environ.get("NASM") or os.path.join(ROOT, "..", "esp32_utility_box", "
 
 
 def os_of(prefix):
-    return open(prefix + ".img", "rb").read()[OS_AT:][:HI + 0x4800]   # hi code up to 18 KB since 0.49
+    """the OS + its hi code, exactly: the hi code ends with kn_blk, its first 1 KB-aligned empty block (16 KB up to 0.48,
+    17 KB in 0.49; the test kit's samples follow it on the floppy)"""
+    o = open(prefix + ".img", "rb").read()[OS_AT:]
+    kn = next(i for i in range(HI, HI + 0x4800, 1024) if not any(o[i:i + 1024]))
+    return o[:kn + 1024]
 
 
 def one(pattern, data, what):
@@ -99,7 +103,7 @@ def main():
         if "--look" in sys.argv:
             return
         t = time.time()
-        k = 0x3800 if ver == 0x37 else symbol("kn_blk")  # where the running build keeps the saved knobs
+        k = 0x3800 if ver == 0x37 else len(old) - HI - 1024   # the running build's saved knobs: its hi code's last 1 KB (0.49 moved it)
         knobs = lab.peek(HI >> 4, k, 1024)
         assert knobs[:4] in (b"RKNB", bytes(4)), knobs[:8].hex()
         knobs = knobs[:0x40] + bytes(0x1C0) + knobs[0x200:0x280] + bytes(0x180)  # (from 0.40 on the still taps' list lives in between)
