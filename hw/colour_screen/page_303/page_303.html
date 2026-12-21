@@ -78,7 +78,7 @@ K.forEach(([name,key,def,text],i)=>{const d=el('div','k'+(i>5?' big':''),$(i>5?'
  let y=null,tapped=0;d.onpointerdown=e=>{e.preventDefault();d.setPointerCapture(e.pointerId);if(e.timeStamp-tapped<300)set(def);tapped=e.timeStamp;y=pt(e);d.classList.add('d');show()};
  d.onpointermove=e=>{if(!y)return;const p=pt(e);set(S.k[key]+((y[1]-p[1])+(p[0]-y[0])*.5)/170);y=p};d.onpointerup=d.onpointercancel=()=>{y=null;d.classList.remove('d');show()};
  d.addEventListener('wheel',e=>{e.preventDefault();set(S.k[key]+(e.deltaY<0?.02:-.02))},{passive:false});d.onkeydown=e=>{const u={ArrowUp:.02,ArrowRight:.02,ArrowDown:-.02,ArrowLeft:-.02}[e.key];if(u){e.preventDefault();set(S.k[key]+u)}};show()});
-$('wave').onclick=()=>{S.w^=1;waves();live();save()};const waves=()=>$('wave').setAttribute('aria-checked',!!S.w);
+$('wave').onclick=()=>{S.w^=1;waves();live();save();pick()};const waves=()=>$('wave').setAttribute('aria-checked',!!S.w);
 // ---- the 16 steps. Drag a note up or down, tap it: note, tie, rest.
 // The LCD is made of dots: 5 x 7 letters, columns, lowest bit on top
 const FONT={};'0 3E5149453E 1 00427F4000 2 7249494946 3 2141494D33 4 1814127F10 5 2745454539 6 3C4A494931 7 4121110907 8 3649494936 9 464949291E A 7C1211127C B 7F49494936 C 3E41414122 D 7F4141413E E 7F49494941 F 7F09090901 G 3E41415173 P 7F09090906 # 147F147F14 - 0808080808 + 08083E0808'.split(' ').forEach((x,i,a)=>{if(i%2)FONT[a[i-1]]=x.match(/../g).map(h=>parseInt(h,16))});FONT["'"]=[0,5,3];
@@ -167,6 +167,12 @@ let opened=0;async function sounds(){if(timer)stop();const me=++opened;$('box').
      if(await bytes(NEED.map(([a])=>peek(i,a)))+''!=to+'')throw Error('The S2000 did not take it.');if(old)delete was[id];else if(now+''!=to+'')was[id]=now;lit(to[0]);
      tell(old?t+' is back to how it was.':t+' slides now. Select it on the S2000 and turn S2000 OUT on. To keep it, save it on the S2000.')}catch(x){tell(x.message,1)}all.forEach(x=>x.disabled=0)}});
   tell('Tap a program to make it slide like a 303: one note at a time, with glide.')}catch(e){if(me==opened)tell(e.message,1)}}
+// ---- WAVE on the S2000: RS SAW or RS SQUARE (the Rosetta ROM, programs 1 and 2 from the stick), found by name, made ready to slide, picked by program change
+let picking=0;async function pick(){if(!S.out||!up||picking)return;picking=1;const want=S.w?'RS SQUARE':'RS SAW';
+ try{const m=(await ask([sx(2)]))[0],n=m[5]|m[6]<<7;let i=-1;for(let k=0;k<n&&i<0;k++)if(m.slice(7+12*k,19+12*k).map(c=>AK[c]||' ').join('').trim()==want)i=k;
+  if(i<0)throw Error(want+' is not in the S2000. It comes from the Rosetta stick at power-on.');
+  const[no,...have]=await bytes([peek(i,15),...NEED.map(([a])=>peek(i,a))]);if(have+''!=NEED.map(x=>x[1])+'')await ask(NEED.map(([a,v])=>poke(i,a,v)));
+  off();tx(0xC0,no,0)}catch(e){$('box').hidden=0;$('list').replaceChildren();tell(e.message,1)}picking=0}
 $('snd').onclick=sounds;$('shut').onclick=()=>{opened++;$('box').hidden=1};addEventListener('keydown',e=>{if(e.key=='Escape')$('shut').click()});
 if(S.out)S.out=0;                                        // always starts on the phone: the S2000 is a choice, once it answers
 // ---- the picture: two turns of the wave, worked out from the knobs, opening and closing with the notes

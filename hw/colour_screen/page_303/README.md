@@ -13,7 +13,9 @@ open it in any browser to play it. Not in the panel's firmware yet, not heard on
 - **S2000 OUT on** = over the pads' socket (port 81, the same 3 bytes as page.h, channel from the pads page). Needs Rosetta 0.39C for the knobs and the slide
   (that session's numbers, emulator only, nobody has heard it): CC 74 cutoff, 71 resonance, 12 env mod, 75 decay, 64 = what the program says. Sent on RUN and when turned.
   Normal note: CC 65 = 0, note on. Slide: CC 65 = 127, new note on, old note off. STOP, leaving the page or S2000 OUT off: CC 65 = 0, then CC 121.
-  Accent = velocity 90-127 with the ACCENT knob, the rest 84. VOLUME and the WAVE switch only change the phone's sound: on the S2000 the program decides.
+  Accent = velocity 90-127 with the ACCENT knob, the rest 84. VOLUME only changes the phone's sound: on the S2000 the program decides.
+- **WAVE with S2000 OUT on** = picks RS SAW or RS SQUARE on the S2000 (the Rosetta ROM from the stick), found by name; it sets its slide values (like SOUND) and sends a program change
+  with the program's own MIDI number. Not there = the page says so.
 - **SOUND** = the S2000's programs. A tap gives one what the slide needs, over /sx like the knobs page: Mono Legato on (header +48h = 1), portamento rate (+6Eh = 40, about 0.1 s an
   octave), its own portamento off (+70h = 0). It reads them back to check. A second tap puts the old values back (as long as the page is open). Only in the S2000's memory.
 - Slide on a step = it glides into the NEXT one, with no new filter hit, like the original.
@@ -23,4 +25,4 @@ open it in any browser to play it. Not in the panel's firmware yet, not heard on
 Open:
 - The steps are timed by the phone: within ~11 ms in the test, plus whatever Wi-Fi adds. Tight timing = the sequencer runs on the ESP32 and the page only edits it.
 - Everything on the S2000 side waits for Rosetta 0.39C on the real one, and ears: the slide time, how the four knobs feel, if the accent opens the filter enough.
-- The WAVE switch cannot pick SAW or SQUARE on the S2000 yet. SOUND has only met a pretend S2000 here, and its messages the emulator in the S2000 session.
+SOUND has only met a pretend S2000 here, and its messages the emulator in the S2000 session.
