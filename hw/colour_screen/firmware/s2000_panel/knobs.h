@@ -147,4 +147,4 @@ let ws;const held={},mc=()=>Math.max(0,Math.min(15,+(keep('ch')||0))),tx=(s,n,v)
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held[i]=1;tx(0x90,n,100);b.classList.add('d')};b.onpointerup=b.onpointercancel=off;addEventListener('blur',off)});$('k').oncontextmenu=e=>e.preventDefault();
 if(keep('tab')=='x')show2('x');
 start();
-</script></html>)HTML";
+</script><script src=/rs.js></script></html>)HTML";

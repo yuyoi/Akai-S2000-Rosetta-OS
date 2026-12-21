@@ -68,6 +68,12 @@ rec_armkey:
 ; 2345:27EB (a record step's DMA wait, replaces `call 27F8` + `jb 27F7`). Returns to 27F0 (copy the new
 ; chunk, wait on) or, when the wait is over, to 27F7 (its ret).
 rec_wait:
+..@rs_pump:                           ; 0.49: the hi code makes this `call HI_SEG:rs_pump` (resample: the main loop's work)
+        nop
+        nop
+        nop
+        nop
+        nop
         cmp byte [cs:hold], 0
         je .wait
         cmp byte [cs:stopping], 0
@@ -110,7 +116,11 @@ rec_track:
         adc word [cs:dbytes + 2], 0
         mov al, 0x7F                  ; REC key: matrix row 7, col 1, low = down
         out 0x52, al
+..@rs_key:                            ; 0.49: the hi code makes this `call HI_SEG:rs_key` (a REC press from the panel)
         in al, 0x50
+        nop
+        nop
+        nop
         mov bl, [cs:phase]            ; 0 held, 1 tapped (waiting for it to settle up), 2 latched
         test al, 2
         jz .down
@@ -236,6 +246,8 @@ rec_eat:
 .no:    clc
         ret
 
+rs_site_pump equ ..@rs_pump            ; (..@ labels keep rec_wait's / rec_track's local labels theirs)
+rs_site_key  equ ..@rs_key
 recdone:  db 0
 armed:    db 0                ; set on the armed loop's first pass, cleared when REC starts the take
 hold:     db 0                ; the take was started with the REC key

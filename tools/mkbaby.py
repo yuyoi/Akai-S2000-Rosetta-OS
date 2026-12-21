@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 OS_BLOCK, OS_SIZE = 17, 0x40000
-VERSION = "0.48"
+VERSION = "0.49"
 LINE = "C"                            # the colour screen's own line (git branch colour, from 0.34); "" = the normal one
 NAME = VERSION + LINE                 # 0.37C
 SHORT = NAME.replace(".", "") if LINE else NAME          # where there is room for 12 characters only
@@ -259,7 +259,7 @@ def build_hi(build_dir):
     if os.path.exists(os.path.join(build_dir, "rosetta_hi.map")):
         os.remove(os.path.join(build_dir, "rosetta_hi.map"))
     blob = nasm_blob(build_dir, "rosetta_hi.asm", [f"-DHI_VERSION={vw}", f"-DHI_BLOCK={HI_BLOCK}", *SEGS, "-P", pre])
-    assert blob[:4] == b"RSHI" and len(blob) <= 0x4000, "hi code must stay below 0x44000 (live reverse history + LABBUF, src/rosetta_lrev.asm)"
+    assert blob[:4] == b"RSHI" and len(blob) <= 0x4800, "hi code must stay below 0x44800 (live reverse history from 4000:4800 since 0.49, src/rosetta_lrev.asm)"
     return blob + bytes(-len(blob) % 1024)
 
 

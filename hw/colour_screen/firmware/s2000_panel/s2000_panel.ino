@@ -19,6 +19,7 @@
 #include "page.h"
 #include "page_303.h"
 #include "space.h"
+#include "rs.h"
 #include "fwupdate.h"
 #include "home.h"
 #include "wires.h"
@@ -290,6 +291,7 @@ void setup() {
   scsi::page(http); store::page(http); cd::begin(http); sx::page(http);
   http.on("/303", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", PAGE303); });
   http.on("/space", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", SPACE); });
+  http.on("/rs.js", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "application/javascript", RSJS); });   // RESAMPLE, every page that plays
   http.onNotFound([] { http.sendHeader("Location", "/"); http.send(302, "text/plain", ""); });
   http.begin();
   // Its own task at the lowest priority: the server waits up to 5 s for a slow phone, and notes must not wait with it.

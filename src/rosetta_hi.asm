@@ -64,6 +64,11 @@ RETF_2345 equ 0x27CB          ; a retf in segment 2345 (near-call trick)
         jmp near k_dec        ; +48 2345:5E78 the decay
         dw guest              ; +4B the guest effects (0.47, tools/fxbank.py): the panel writes an effect there, then picks it
         db NGUEST, GUEST_LEN  ; +4D how many, bytes each
+        jmp near rs_in        ; +4F resample (0.49, src/rosetta_resample.asm): 0FE4:53CC the input starts,
+        jmp near rs_out       ; +52 0FE4:5390 ... and stops,
+        jmp near rs_pump      ; +55 a take's DMA wait (menu rec_wait),
+        jmp near rs_key       ; +58 rec_track's REC key read,
+        jmp near rs_start     ; +5B 0FE4:3AFD a take starts
 
 hi_init:
         pusha
@@ -216,6 +221,36 @@ patches:
         db 0x9A
         dw 0x0048, HI_SEG
         db 0x90, 0x90, 0x90
+        dw 0x2B9D, 0x013A     ; resample: a note on the record page is the trigger AND plays (was retf)
+        db 1
+        db 0xCB
+        db 0x90
+        dw 0x0FE4, 0x53CC     ; resample: lcall 2345:3078 (the input start's last step)  ->  rs_in
+        db 5
+        db 0x9A, 0x78, 0x30, 0x45, 0x23
+        db 0x9A
+        dw 0x004F, HI_SEG
+        dw 0x0FE4, 0x5390     ; resample: mov byte [7B58],0FFh (input stop)  ->  rs_out
+        db 5
+        db 0xC6, 0x06, 0x58, 0x7B, 0xFF
+        db 0x9A
+        dw 0x0052, HI_SEG
+        dw 0x0FE4, 0x3AFD     ; resample: mov bl,1 / mov bh,0 / lcall 2345:09D5 (a take starts)  ->  rs_start
+        db 9
+        db 0xB3, 0x01, 0xB7, 0x00, 0x9A, 0xD5, 0x09, 0x45, 0x23
+        db 0x9A
+        dw 0x005B, HI_SEG
+        db 0x90, 0x90, 0x90, 0x90
+        dw MENU_SEG, LO_rs_site_pump  ; resample: 5 nops in rec_wait  ->  rs_pump
+        db 5
+        db 0x90, 0x90, 0x90, 0x90, 0x90
+        db 0x9A
+        dw 0x0055, HI_SEG
+        dw MENU_SEG, LO_rs_site_key   ; resample: in al,50h + 3 nops in rec_track  ->  rs_key
+        db 5
+        db 0xE4, 0x50, 0x90, 0x90, 0x90
+        db 0x9A
+        dw 0x0058, HI_SEG
         dw 0
 
 ; ---------------------------------------------------------------------------------------------
@@ -688,6 +723,7 @@ msg_pf:   db "ROSETTA+ READY  PATCH MISMATCH! "
 %include "rosetta_fxpage.asm"
 %include "rosetta_nowait.asm"
 %include "rosetta_303.asm"
+%include "rosetta_resample.asm"
 %include "hi_fx.inc"
 %include "lo_syms.inc"
 %include "hi_tables.inc"      ; hsin (256 x Q14), dtab (32 x signed detune spread), from mkbaby.py

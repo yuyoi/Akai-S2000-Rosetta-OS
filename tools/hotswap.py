@@ -24,7 +24,7 @@ NASM = os.environ.get("NASM") or os.path.join(ROOT, "..", "esp32_utility_box", "
 
 
 def os_of(prefix):
-    return open(prefix + ".img", "rb").read()[OS_AT:][:HI + 0x4000]
+    return open(prefix + ".img", "rb").read()[OS_AT:][:HI + 0x4800]   # hi code up to 18 KB since 0.49
 
 
 def one(pattern, data, what):

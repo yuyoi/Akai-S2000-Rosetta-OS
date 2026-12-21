@@ -157,4 +157,4 @@ function xset(n){if(!xn)return;xhot=Date.now();xcur=n;if(n){xlast=n;keep('xlast'
 $('xe').onchange=()=>xset(+$('xe').value);$('xo').onclick=()=>xset(xcur?0:(xlast||1));
 setInterval(()=>{if(document.body.dataset.t=='xy'&&!document.hidden)xload()},1500);
 $('view').onclick=()=>{if(ws.readyState==1)ws.send('view')};$('upd').onclick=()=>location='/update';$('snd').onclick=()=>location='/sounds';$('knb').onclick=()=>location='/knobs';$('b303').onclick=()=>location='/303';$('bsp').onclick=()=>location='/space';
-</script></html>)HTML";
+</script><script src=/rs.js></script></html>)HTML";

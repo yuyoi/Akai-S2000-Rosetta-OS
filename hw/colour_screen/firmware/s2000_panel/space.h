@@ -200,4 +200,4 @@ $('give').onclick=async()=>{const orig=JSON.parse(keep('orig')||'{}'),ks=Object.
 loadProgs();
 $('help').onclick=()=>say('Tap a kind, tap the circle. Drag to move. REC + drag = it walks that path. Moving things: SET UP SOUNDS once. PLAY starts them all.');
 editor();requestAnimationFrame(tick);
-</script></html>)HTML";
+</script><script src=/rs.js></script></html>)HTML";

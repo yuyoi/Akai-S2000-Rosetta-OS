@@ -29,7 +29,7 @@
 ;             passes the newest sample (OCT +1: 2N samples in N frames, so it starts N + LR_FM back). FWD + OCT +1
 ;             = an octave-up pitch shifter on the input; with FB its output goes round again = SHIMMER (the
 ;             octaves climb). START / END are not used forwards (the whole chunk plays)
-LR_HOFF   equ 0x4000              ; input history 4000:4000-DFFF (20480 words; LABBUF / SCANBUF overlap it, they
+LR_HOFF   equ 0x4800              ; input history 4000:4800-DFFF (19456 words since 0.49: the hi code got 2 KB; LABBUF / SCANBUF overlap it, they
 LR_HEND   equ 0xE000              ; are never used on the SAMPLE page)
 LR_BOFF   equ 0xE000              ; ch3 ring 4000:E000-FFFF = linear 4E000h
 LR_BLIN   equ (HI_SEG << 4) + LR_BOFF
