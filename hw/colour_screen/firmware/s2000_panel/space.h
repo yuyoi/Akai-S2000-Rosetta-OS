@@ -101,9 +101,15 @@ function tick(){const now=performance.now();if(now-mt>=50){mt=now;for(const a of
   if(!a.next)a.next=now+R()*KIND[a.k].every;if(now>=a.next){play(a);a.next=now+KIND[a.k].every*(.6+R()*.8)*100/a.b}
   if(a.w&&!a.path&&drag?.a!==a){a.dx=(a.dx||0)*.98+(R()-.5)*.0016;a.dy=(a.dy||0)*.98+(R()-.5)*.0016;[a.x,a.y]=clamp(a.x+a.dx,a.y+a.dy)}}
  draw(now);requestAnimationFrame(tick)}
+function me(){g.save();g.translate(C,C);g.scale(1.4,1.4);g.lineWidth=2.5;g.strokeStyle='#cfeee0';g.fillStyle='#1d3b31';
+ g.beginPath();g.ellipse(0,14,46,17,0,0,7);g.fill();g.stroke();                                          // shoulders
+ for(const s of[-1,1]){g.fillStyle=s<0?'#5aa9e6':'#e6735a';g.beginPath();g.ellipse(s*22,0,5,9,0,0,7);g.fill();g.stroke()}   // ears: blue left, red right
+ g.fillStyle='#2a4a3f';g.beginPath();g.ellipse(0,0,19,22,0,0,7);g.fill();g.stroke();                        // head
+ g.beginPath();g.moveTo(-6,-20);g.lineTo(0,-30);g.lineTo(6,-20);g.stroke();                                 // nose: front
+ g.font='700 13px sans-serif';g.fillStyle='#5aa9e6';g.fillText('L',-38,-6);g.fillStyle='#e6735a';g.fillText('R',38,-6);g.restore()}
 function draw(now){g.clearRect(0,0,W,W);g.strokeStyle='#ffffff14';g.lineWidth=2;for(const r of[1/3,2/3,1]){g.beginPath();g.arc(C,C,RAD*r,0,7);g.stroke()}
  g.fillStyle='#ffffff30';g.font='600 18px sans-serif';g.textAlign='center';g.fillText('FRONT',C,40);g.fillText('L',22,C+6);g.fillText('R',W-22,C+6);g.fillText('BEHIND',C,W-26);
- g.font='34px sans-serif';g.fillText('\u{1F642}',C,C+12);
+ me();
  A.forEach((a,i)=>{const[x,y]=at(a,now),px=C+x*RAD,py=C+y*RAD;if(a.path){g.strokeStyle='#8fd3b640';g.lineWidth=3;g.beginPath();a.path.forEach(([,u,v],j)=>j?g.lineTo(C+u*RAD,C+v*RAD):g.moveTo(C+u*RAD,C+v*RAD));g.stroke()}
   const glow=Math.max(0,1-(now-(a.lit||0))/250);if(glow){g.fillStyle=`rgba(143,211,182,${glow*.5})`;g.beginPath();g.arc(px,py,34+glow*10,0,7);g.fill()}
   if(i==sel){g.strokeStyle='#fff';g.lineWidth=3;g.beginPath();g.arc(px,py,30,0,7);g.stroke()}g.font='40px sans-serif';g.fillText(KIND[a.k].e,px,py+14)})
