@@ -419,7 +419,11 @@ st_set: pusha
         push ax
         mov ax, bx
         and al, 0xFC
-        imul word [LO_prate]
+        mov bx, [LO_prate]
+        cmp byte [cs:drv_in], 0     ; the guitar on the SAMPLE page, no dry: 4x (drv_chk)
+        je .b1
+        shl bx, 2
+.b1:    imul bx
         cmp dx, 0x31
         jg .bp
         cmp dx, -0x32

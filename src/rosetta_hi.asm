@@ -330,6 +330,56 @@ cc_in:  push bp
 .r:     pop bp
         retf
 
+; DRIVE for the guitar (0.49, the user 12-21: "start fully wet"). Picking DRIVE sets IN to 99. On the SAMPLE page
+; (where the input runs) mfx_run takes the input's dry monitor away while IN is up, and DRIVE's output taps get 4x
+; (st_set; RATE 100 = 0.32, where the notes' parallel drive has 0.08): so it is all drive. Off the page or another
+; effect: the OS's own monitor levels come back (2345:26C5). The menu code is full: IN and RATE go through its CC entry.
+drv_chk:
+        push es
+        mov ax, MENU_SEG
+        mov es, ax
+        mov al, [es:LO_fxon]
+        cmp al, [cs:drv_lastfx]
+        je .s
+        mov [cs:drv_lastfx], al
+        cmp al, DRIVE_FX
+        jne .s
+        mov ax, 0x7F05            ; IN = CC 127 = 99
+        call 0x3EA0:0x002A
+        mov ax, MENU_SEG
+        mov es, ax
+.s:     xor al, al
+        cmp byte [es:LO_fxon], DRIVE_FX
+        jne .c
+        cmp byte [0x762B], 4
+        jne .c
+        inc al
+.c:     cmp al, [cs:drv_in]
+        je .r
+        mov [cs:drv_in], al
+        cmp byte [0x762B], 4
+        je .a
+        mov byte [cs:drv_dry], 0  ; off the page the OS stopped the input: it sets the levels again next time
+.a:     cmp byte [es:LO_fxon], DRIVE_FX
+        jne .r
+        mov ax, [es:LO_prate]     ; the taps again at the new scale: RATE, as the CC it came from
+        sub ax, 10
+        mov dx, 127
+        mul dx
+        add ax, 195
+        adc dx, 0
+        mov bx, 390
+        div bx
+        mov ah, al
+        mov al, 4
+        call 0x3EA0:0x002A
+.r:     pop es
+        ret
+
+drv_lastfx: db 0
+drv_in:     db 0
+drv_dry:    db 0
+
 ; main loop: FX CCs that came in since the last pass -> the menu code's fx_ext (MENU_SEG:002A), one call each
 fx_ccrun:
         xor bx, bx
@@ -368,6 +418,7 @@ hi_tick:
 .go:    call rv_fbsync
         call sy_fixrs         ; ROSETTA ROM programs: the filter env as the S2000 wants it
         call fx_ccrun         ; MIDI CC 102-107 -> the FX page
+        call drv_chk          ; DRIVE on the guitar: fully wet on the SAMPLE page
         call wet_slew         ; WET on its way
         call ns_run           ; after a stretch / resample: the new sample is the selected one
         inc word [cs:npass]       ; lab: passes + the longest gap in OS ticks (how often the FX LFO runs)
@@ -583,7 +634,31 @@ mfx_run:
         mov ax, cx
         out 0x84, ax
         popf
-        ret
+        cmp byte [cs:drv_in], 0   ; DRIVE with IN up: the input's dry off, fully wet (the user 12-21)
+        je .dk0
+        or bx, bx
+        jz .dk0
+        xor ax, ax
+        xor bx, bx
+        mov byte [cs:drv_dry], 1
+        jmp .dw0
+.dk0:   cmp byte [cs:drv_dry], 0
+        je .dr0
+        mov byte [cs:drv_dry], 0
+        call 0x2345:0x26C5        ; the OS's own monitor levels: ax = 15h, bx = 17h (MONITOR / stereo)
+.dw0:   mov cx, ax
+        pushf
+        cli
+        mov ax, 0x0715            ; reg 7 word 0 = the dry L << 8 | R
+        out 0x80, ax
+        mov ax, cx
+        out 0x82, ax
+        mov ax, 0x0717
+        out 0x80, ax
+        mov ax, bx
+        out 0x82, ax
+        popf
+.dr0:   ret
 .lr:    ; live reverse (rosetta_lrev.asm): 15h = the dry input, no send; 17h = the reversed input on the outs
         push es               ; (IN 50 = 80h a side = the dry, IN 99 = FFh; hw 0.24: 7Fh max was "not wet
         mov ax, MENU_SEG      ; enough") + the same send into the FX (REV HALL etc.)
