@@ -178,7 +178,7 @@ void nextView() { show1(view + 1); }
 #if !HEADLESS
 // The home page (show.h): the program and its number from the S2000's own first line when that is its home page, the effect from the Akai,
 // the first sample's shape from our drive (programs that are on it), and the notes that went out from here. Nothing made up.
-static uint8_t homeKeys[24]; static char homeSays[96] = "";      // homeSays: for /stat
+static uint8_t homeKeys[24]; static char homeSays[240] = "";      // homeSays: for /stat
 void homeFill() {
   static uint32_t at = 0; if (millis() - at < 60) return; at = millis();
   static show::Page p; static char num[3] = ""; static uint8_t drawn[12] = {255}; char l0[17], fn[9]; uint8_t f[36];
@@ -210,8 +210,15 @@ void homeFill() {
     }
   }
   for (int i = 0; i < 24; i++) p.key[i] = homeKeys[i] > 33 ? 33 : homeKeys[i];
-  if (memcmp(&p, &show::page, sizeof p)) { show::page = p; show::news = true; }
+  static uint32_t redraws = 0; static char why[40] = "";
+  if (memcmp(&p, &show::page, sizeof p)) {
+    redraws++; why[0] = 0; const show::Page& o = show::page;
+    if (strcmp(p.name, o.name)) strcat(why, "name "); if (strcmp(p.sub, o.sub)) strcat(why, "sub "); if (memcmp(p.knob, o.knob, 4)) strcat(why, "knobs ");
+    if (memcmp(p.wave, o.wave, sizeof p.wave) || p.sound != o.sound) strcat(why, "wave "); if (memcmp(p.key, o.key, 24)) strcat(why, "keys ");
+    show::page = p; show::news = true;
+  }
   snprintf(homeSays, sizeof homeSays, "home %s / %s / %d %d %d %d / wave %s", p.name, p.sub, p.knob[0], p.knob[1], p.knob[2], p.knob[3], p.sound ? "yes" : "no");
+  snprintf(homeSays + strlen(homeSays), sizeof homeSays - strlen(homeSays), " / redraws %lu (%s) / fx reads %lu odd %lu %s", (unsigned long)redraws, why, (unsigned long)akai::fxReads, (unsigned long)akai::fxOdd, akai::fxOddHex);
 }
 #endif
 
