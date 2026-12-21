@@ -37,7 +37,7 @@ HD44780 lcd;
 WebServer http(80);
 Phones ws(81);
 
-enum View { LIVE, DANCE, SHOW, FIT, COLOURS, INFO, NVIEWS };
+enum View { LIVE, HOME, DANCE, SHOW, FIT, COLOURS, INFO, NVIEWS };
 int view = HEADLESS ? LIVE : SHOW;                                     // the boot screen, then the home page
 bool redraw = true, demo = true, apUp = false;
 uint8_t rom[256][8];                                 // 5x8 dots per character, bit 4 = left
@@ -172,9 +172,48 @@ void sendLcd(int client = -1) {                      // 'L' + 32 cells x 8 rows:
   if (client < 0) ws.screen(b, sizeof b); else ws.sendBIN(client, b, sizeof b);
 }
 
-int shows() { return view == DANCE ? 2 : view != LIVE ? 3 : theme::plain ? 0 : 1; }      // for the phones: 16 x 2, lists, she dances, something else
+int shows() { return view == DANCE ? 2 : view == HOME ? 3 : view != LIVE ? 4 : theme::plain ? 0 : 1; }      // for the phones: 16 x 2, lists, she dances, something else
 void show1(int v) { if (HEADLESS) return; view = v % NVIEWS; redraw = true; }
 void nextView() { show1(view + 1); }
+#if !HEADLESS
+// The home page (show.h): the program and its number from the S2000's own first line when that is its home page, the effect from the Akai,
+// the first sample's shape from our drive (programs that are on it), and the notes that went out from here. Nothing made up.
+static uint8_t homeKeys[24]; static char homeSays[96] = "";      // homeSays: for /stat
+void homeFill() {
+  static uint32_t at = 0; if (millis() - at < 60) return; at = millis();
+  static show::Page p; static char num[3] = ""; static uint8_t drawn[12] = {255}; char l0[17], fn[9]; uint8_t f[36];
+  for (int i = 0; i < 16; i++) l0[i] = lcd.at(i, 0); l0[16] = 0;
+  char l1[5]; for (int i = 0; i < 4; i++) l1[i] = lcd.at(i, 1); l1[4] = 0;      // its home page: "RS PLUCK      36" over "LOAD  OFF  EDIT"
+  bool homeLine = (l0[12] == ' ' || l0[12] == '*') && l0[13] == ' ' && l0[15] >= '0' && l0[15] <= '9' && (l0[14] == ' ' || (l0[14] >= '0' && l0[14] <= '9')) && l0[0] > ' ' && !strcmp(l1, "LOAD");
+  if (homeLine) {
+    int n = 12; while (n > 0 && l0[n - 1] == ' ') n--; memcpy(p.name, l0, n); p.name[n] = 0;
+    num[0] = l0[14] == ' ' ? l0[15] : l0[14]; num[1] = l0[14] == ' ' ? 0 : l0[15]; num[2] = 0;
+    wavebox::mem = scsi::disk.mem; wavebox::follow(l0);
+  }
+  bool fxOk = akai::takeFx(f, fn);
+  if (num[0]) snprintf(p.sub, sizeof p.sub, "PROG %s  %s", num, fxOk ? fn : ""); else snprintf(p.sub, sizeof p.sub, "%s", fxOk ? fn : "");
+  auto q = [](int v, int lo, int hi) { int r = hi > lo ? (v - lo) * 99 / (hi - lo) : 0; return (int8_t)(r < 0 ? 0 : r > 99 ? 99 : r); };
+  if (!fxOk) for (auto& k : p.knob) k = -1;
+  else { bool on = f[1]; p.knob[0] = q(f[3], 0, 99); p.knob[1] = on ? q(f[8] | f[9] << 8, 25, 200) : -1; p.knob[2] = on && f[5] ? q(f[4], 0, f[5]) : -1; p.knob[3] = on ? q(f[10] | f[11] << 8, 10, 400) : -1; }
+  bool known = wavebox::known && homeLine && wavebox::nKg > 0;
+  if (!known) { if (p.sound) { memset(p.wave, 0, sizeof p.wave); p.sound = false; drawn[0] = 255; } }
+  else if (memcmp(drawn, wavebox::prog, 12)) {                        // a new program: its sample around middle C, the loudest bit of each 1/412
+    memcpy(drawn, wavebox::prog, 12); int g = 0; for (int i = 0; i < wavebox::nKg; i++) if (60 >= wavebox::kg[i].lo && 60 <= wavebox::kg[i].hi) { g = i; break; }
+    int z = wavebox::kg[g].smp[0] >= 0 ? wavebox::kg[g].smp[0] : wavebox::kg[g].smp[1]; static uint16_t col[412]; uint16_t top = 1;
+    if (z >= 0 && wavebox::smp[z].ok) {
+      const wavebox::Smp& s = wavebox::smp[z];
+      const bool cyc = s.loop && s.n < 412 * 8; for (int x = 0; x < 412; x++) { uint32_t a = (uint64_t)s.n * x / 412, b = (uint64_t)s.n * (x + 1) / 412, st = (b - a) / 48 + 1; int pk = 0;
+        if (cyc) { a = (uint64_t)x * s.n * 4 / 412 % s.n; b = a + 1; }      // one short loop: four turns of its own shape
+        for (uint32_t i = a; i < b; i += st) { int v = abs((int)wavebox::peek(s, i)); if (v > pk) pk = v; } col[x] = pk; if (pk > top) top = pk; }
+      for (int x = 0; x < 412; x++) p.wave[x] = 1 + col[x] * 23 / top;
+      p.sound = true;
+    }
+  }
+  for (int i = 0; i < 24; i++) p.key[i] = homeKeys[i] > 33 ? 33 : homeKeys[i];
+  if (memcmp(&p, &show::page, sizeof p)) { show::page = p; show::news = true; }
+  snprintf(homeSays, sizeof homeSays, "home %s / %s / %d %d %d %d / wave %s", p.name, p.sub, p.knob[0], p.knob[1], p.knob[2], p.knob[3], p.sound ? "yes" : "no");
+}
+#endif
 
 const char* WHY_START() {                            // why the panel started: a crash must not look like a power-on
   switch (esp_reset_reason()) { case ESP_RST_POWERON: return "power"; case ESP_RST_SW: return "an update"; case ESP_RST_BROWNOUT: return "LOW VOLTAGE"; case ESP_RST_PANIC: return "A CRASH"; case ESP_RST_INT_WDT: case ESP_RST_TASK_WDT: case ESP_RST_WDT: return "A HANG"; default: return "something else"; }
@@ -191,7 +230,7 @@ void onWs(uint8_t id, WStype_t type, uint8_t* p, size_t n) {
     if (p[0] == akai::KEY) akai::key(p[1], p[2]); else if (p[0] == akai::WHEEL) akai::wheel((int8_t)p[1]); else midi::send(p[0], p[1], p[2]);
   }
   else if (type == WStype_TEXT && n == 4 && !memcmp(p, "view", 4)) nextView();
-  else if (type == WStype_TEXT && n == 6 && !memcmp(p, "show ", 5) && p[5] >= '0' && p[5] <= '2') { if (p[5] != '2') { theme::plain = p[5] == '0'; theme::save(); } show1(p[5] == '2' ? DANCE : LIVE); }
+  else if (type == WStype_TEXT && n == 6 && !memcmp(p, "show ", 5) && p[5] >= '0' && p[5] <= '3') { if (p[5] < '2') { theme::plain = p[5] == '0'; theme::save(); } show1(p[5] == '2' ? DANCE : p[5] == '3' ? HOME : LIVE); }
   else if (type == WStype_TEXT && n == 3 && !memcmp(p, "tap", 3)) show::tapped = true;
   else if (type == WStype_TEXT && n > 6 && n < 10 && !memcmp(p, "theme ", 6)) { theme::use(atoi((const char*)p + 6)); theme::save(); redraw = true; String s = "theme " + String(theme::now); ws.tell(s); }
 }
@@ -249,7 +288,7 @@ void setup() {
 #if HEADLESS
   http.on("/stat", [] { http.send(200, "text/plain", "headless, light " + led::words() + ", free memory " + String(ESP.getFreeHeap() / 1024) + " KB, smallest so far " + String(ESP.getMinFreeHeap() / 1024) + " KB, S2000 " + akaiLine() + " (" + String(akai::polls) + " looks, " + String(akai::sent) + " sent, " + String(akai::lost) + " lost), " + ws.dropped + " phones dropped, started by " + WHY_START()); });
 #else
-  http.on("/stat", [] { http.send(200, "text/plain", String(showtask::ok ? "show ok, " : "show FAILED, ") + (showtask::quick ? "" : "unzipper in SLOW memory, ") + String(showtask::fps10 / 10.f, 1) + " fps, drawing " + String(showtask::drawUs / 1000.f, 1) + " ms, free memory " + String(ESP.getFreeHeap() / 1024) + " KB, smallest so far " + String(ESP.getMinFreeHeap() / 1024) + " KB, S2000 " + akaiLine() + " (" + String(akai::polls) + " looks, " + String(akai::sent) + " sent, " + String(akai::lost) + " lost), " + ws.dropped + " phones dropped, started by " + WHY_START() + ", view " + String(view) + (view == LIVE ? String(liveList >= 0 ? ", menu list" : ", the S2000's text") : view == DANCE ? String(", she dances, ") + String(beat::bpm, 1) + " a minute, wave of " + (wavebox::known ? show::playing : "plain tones") + " in " + show::danceUs + " us" : view != SHOW ? String("") : String(showtask::still ? ", home page, still" : ", boot screen")) + ", letters " + String(liveUs) + " us; last picture: unpack " + String(show::us[0]) + " background " + String(show::us[1]) + " her " + String(show::us[2]) + " text " + String(show::us[4]) + " us"); });
+  http.on("/stat", [] { http.send(200, "text/plain", String(showtask::ok ? "show ok, " : "show FAILED, ") + (showtask::quick ? "" : "unzipper in SLOW memory, ") + String(showtask::fps10 / 10.f, 1) + " fps, drawing " + String(showtask::drawUs / 1000.f, 1) + " ms, free memory " + String(ESP.getFreeHeap() / 1024) + " KB, smallest so far " + String(ESP.getMinFreeHeap() / 1024) + " KB, S2000 " + akaiLine() + " (" + String(akai::polls) + " looks, " + String(akai::sent) + " sent, " + String(akai::lost) + " lost), " + ws.dropped + " phones dropped, started by " + WHY_START() + ", view " + String(view) + (view == LIVE ? String(liveList >= 0 ? ", menu list" : ", the S2000's text") : view == DANCE ? String(", she dances, ") + String(beat::bpm, 1) + " a minute, wave of " + (wavebox::known ? show::playing : "plain tones") + " in " + show::danceUs + " us" : view == HOME ? String(", ") + homeSays : view != SHOW ? String("") : String(showtask::still ? ", home page, still" : ", boot screen")) + ", letters " + String(liveUs) + " us; last picture: unpack " + String(show::us[0]) + " background " + String(show::us[1]) + " her " + String(show::us[2]) + " text " + String(show::us[4]) + " us"); });
 #endif
   http.on("/list", [] {                              // for checking a list on a PC: /list?l=0&sel=3 -> 428 x 142 dots, as they go to the screen
     int l = constrain(http.arg("l").toInt(), 0, NLISTS - 1), sel = constrain(http.arg("sel").toInt(), 0, LISTS[l].n - 1);
@@ -264,7 +303,7 @@ void setup() {
   led::wifi = apUp; midi::heard = [](uint8_t, uint8_t v) { if (v) led::note = millis() | 1; };
   http.on("/led", [] { http.send(200, "text/plain", led::words() + "\n"); });
 #else
-  midi::heard = [](uint8_t n, uint8_t v) { if (showtask::dance) show::note(n, v); };
+  midi::heard = [](uint8_t n, uint8_t v) { if (showtask::dance) show::note(n, v); homeKeys[n % 24] = v ? 1 + v / 4 : 0; };
   show::colours = theme::glow; showtask::begin();
 #endif
 #if LCD_TAP
@@ -298,8 +337,9 @@ void loop() {
   static int kbShown = -1;
   static int showed = -1;                            // only here: the phones' line belongs to this loop
   if (showed != shows()) { showed = shows(); showtask::dance = showed == 2; String s = "show " + String(showed); ws.tell(s); }
-  bool play = (view == SHOW || view == DANCE) && fwupdate::kb < 0;
+  bool play = (view == SHOW || view == DANCE || view == HOME) && fwupdate::kb < 0;
 #if !HEADLESS
+  akai::wantFx = view == HOME; if (view == HOME) homeFill();
   if (view == DANCE) {
     static uint32_t wrote = 0; wavebox::mem = scsi::disk.mem; for (int i = 0; i < 16; i++) showtask::line[i] = lcd.at(i, 0);
     if (wrote != store::touched) { wrote = store::touched; show::changed = true; }

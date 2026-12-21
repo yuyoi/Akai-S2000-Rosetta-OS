@@ -45,7 +45,8 @@ button:focus-visible,select:focus-visible{outline:2px solid #2258c7;outline-offs
 .p{aspect-ratio:1;border-radius:7px;background:var(--pad-bg);box-shadow:0 3px 0 #0009,0 5px 7px #0005,inset 0 1px 0 #fff3;color:var(--padink);display:flex;flex-direction:column;justify-content:space-between;padding:7px;font-size:11px}
 .p span{pointer-events:none}.p span+span{align-self:end;font-weight:500;opacity:.8}
 .p.on{transform:translateY(2px);background:hsl(var(--h,30) 85% 55%);color:#1b1b1b;box-shadow:0 0 18px hsl(var(--h,30) 85% 55%)}.p.on span+span{color:#1b1b1b}
-.row{display:grid;gap:8px;margin-bottom:10px}.r6{gap:6px;grid-template-columns:repeat(4,1fr) 1.4fr 1.4fr 1.5fr}.r6 button{padding:11px 2px}.r4{grid-template-columns:repeat(4,1fr)}.r2{grid-template-columns:1fr 1fr}.r3{grid-template-columns:1.2fr 1fr 1fr}
+.row{display:grid;gap:8px;margin-bottom:10px}.r6{gap:6px;grid-template-columns:repeat(4,1fr) 1.4fr 1.4fr 1.5fr}.r6 button{padding:11px 2px}.r4{grid-template-columns:repeat(4,1fr)}
+.r5{grid-template-columns:repeat(5,1fr)}.r2{grid-template-columns:1fr 1fr}.r3{grid-template-columns:1.2fr 1fr 1fr}
 #deck{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:center;margin-bottom:14px}
 #wheel{position:relative;width:100%;max-width:190px;aspect-ratio:1;border-radius:50%;margin:auto;touch-action:none;cursor:grab;background:var(--wheel-bg);box-shadow:0 5px 10px #0005}
 #dent{position:absolute;inset:0;pointer-events:none}#dent:after{content:"";position:absolute;left:50%;top:15%;width:21%;height:21%;margin-left:-10.5%;border-radius:50%;background:var(--dent-bg);box-shadow:inset 0 2px 4px #0006}
@@ -74,7 +75,7 @@ small{display:block;color:var(--soft);font-weight:500;margin:0 0 5px}
 <button id=snd style="width:100%;margin-bottom:10px;background:var(--hot);color:#fff">SOUNDS FROM THIS PHONE</button><button id=knb style="width:100%;margin-bottom:10px">KNOBS: FILTER, ENVELOPES</button><button id=b303 style="width:100%;margin-bottom:10px">303 BASS LINE</button><div class="row r3"><select id=th aria-label="Theme"></select><button id=view>NEXT VIEW</button><button id=upd>UPDATE PANEL</button></div></section>
 <section id=C><div id=xy><div id=dot></div><span class=ax style="left:10px;bottom:8px" id=lx></span><span class=ax style="left:10px;top:8px" id=ly></span></div>
 <div class="row r2"><label><small>Sideways</small><select id=cx style="width:100%"></select></label><label><small>Up and down</small><select id=cy style="width:100%"></select></label></div></section>
-<div class="row r4" id=show role=group aria-label="On the S2000's screen"><button data-s=0>16 x 2</button><button data-s=1>LISTS</button><button data-s=2>DANCE</button><button id=tap>TAP BEAT</button></div>
+<div class="row r5" id=show role=group aria-label="On the S2000's screen"><button data-s=0>16 x 2</button><button data-s=1>LISTS</button><button data-s=3>HOME</button><button data-s=2>DANCE</button><button id=tap>TAP BEAT</button></div>
 </div><script>
 const $=i=>document.getElementById(i),all=s=>[...document.querySelectorAll(s)],N=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
 const CC=[[103,'FX wet'],[104,'FX time'],[105,'FX feedback'],[106,'FX rate'],[107,'FX input'],[20,'Synth CC 20'],[21,'Synth CC 21'],[22,'Synth CC 22'],[23,'Synth CC 23'],[24,'Synth CC 24'],[25,'Synth CC 25'],[1,'Mod wheel'],[7,'Volume']];

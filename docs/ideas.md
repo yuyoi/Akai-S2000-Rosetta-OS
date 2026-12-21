@@ -233,3 +233,8 @@ clip, bit mask, sample-and-hold). **EB** = needs real per-sample DSP (smart EB b
 | Center Cancel | CHUNK (maybe) | L-R while copying; only if both input channels reach the ring |
 | Radio Tuning | TAPS + CHUNK, crude | hiss voice + LP + wobbling detune |
 | Voice Transformer | EB | pitch + formant shift |
+
+## Asked for 2026-12-21
+- **Patch naming** from the phone (Akai SysEx, the program's name). Next after the home page.
+- **A big screen** like the S-50's monitor out: first as a full-size page in any browser (TV, PC) over Wi-Fi. A real VGA plug is hard on the ESP32-S3 (no video DAC, 8-14 pins, memory).
+- **Keyboard + mouse**: parked. Wi-Fi first (type on the phone or PC page); a Bluetooth LE keyboard straight to the panel maybe, if the memory fits (about 70 KB free). No OTG adapter.

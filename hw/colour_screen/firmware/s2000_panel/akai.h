@@ -22,6 +22,25 @@ static bool ask(uint8_t c0, uint8_t c1, const uint8_t* c, const uint8_t* out, ui
 }
 static bool get(uint8_t page, uint8_t in[36]) { const uint8_t c[3] = {page, 0, 36}; return ask(0x12, 0x12, c, nullptr, 0, in, 36); }
 static bool readGlass();
+// The effect, for the home page: its state page (src/rosetta_fxpage.asm) 5 times a second while that page is on the screen, and its name when it changes.
+static uint8_t fx[36]; static char fxName[9] = ""; static volatile uint32_t fxSeen = 0; static volatile bool wantFx = false;
+static void readFx() {
+  static uint32_t at = 0; static int named = -1;
+  if (!wantFx || state != READY || millis() - at < 200 || scsi::driveActive(1000)) return;
+  at = millis(); uint8_t in[36], p[36]; char nm[9] = "OFF"; const uint8_t c[3] = {4, 0, 36};
+  if (!ask(0x12, 0x12, c, nullptr, 0, in, 36) || in[0] != 'F') return;
+  bool rename = in[1] != named;
+  if (rename && in[1]) {
+    const uint8_t c2[3] = {4, in[1], 36}; if (!ask(0x12, 0x12, c2, nullptr, 0, p, 36)) return;
+    int n = 0; for (int i = 0; i < 8; i++) nm[i] = p[23 + i] >= ' ' && p[23 + i] < 127 ? p[23 + i] : ' ';
+    nm[8] = 0; for (n = 8; n > 0 && nm[n - 1] == ' '; n--) nm[n - 1] = 0;
+  }
+  xSemaphoreTake(look, portMAX_DELAY); memcpy(fx, in, 36); if (rename) { memcpy(fxName, nm, 9); named = in[1]; } fxSeen = millis() | 1; xSemaphoreGive(look);
+}
+static bool takeFx(uint8_t out[36], char name[9]) {                   // main loop: false = not known (lately)
+  if (!fxSeen || millis() - fxSeen > 2000) return false;
+  xSemaphoreTake(look, portMAX_DELAY); memcpy(out, fx, 36); memcpy(name, fxName, 9); xSemaphoreGive(look); return true;
+}
 static uint8_t used = 0;                                              // bytes waiting in the Akai's mailbox (48 fit), from page 0
 
 // While the Akai loads from our drive it only looks at us between two disk commands, and it plays nothing. So: what may not get
@@ -77,7 +96,7 @@ static void talk(void*) {
       if (millis() - last < 80) continue;                             // playing comes first, but the screen never stops
     } else if (millis() - last < every) continue;
     last = millis();
-    if (readGlass()) bad = 0; else if (scsi::driveActive(3000)) bad = 0; else if (++bad >= 5) { bad = 5; state = AWAY; }
+    if (readGlass()) { bad = 0; readFx(); } else if (scsi::driveActive(3000)) bad = 0; else if (++bad >= 5) { bad = 5; state = AWAY; }
   }
 }
 
