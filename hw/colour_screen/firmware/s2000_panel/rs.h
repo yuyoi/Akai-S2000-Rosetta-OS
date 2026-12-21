@@ -25,16 +25,18 @@ async function find(){
  const p=await rd(HI,0x5E,2);blk=p[0]|p[1]<<8;if(blk<0x100||blk>0x4400)throw Error('This Rosetta build has no on-board RESAMPLE.');return blk}
 const state=async()=>{const g=await rd(HI,blk,14);return{st:g[1],why:g[3],words:u32(g,4),idx:g[12],num:g[13]}};
 // ---- the button
-const st=document.createElement('style');st.textContent=`#rsb{position:fixed;right:14px;bottom:14px;z-index:99;width:74px;height:74px;border-radius:50%;border:0;
+const st=document.createElement('style');st.textContent=`#rsb:not(.bar){position:fixed;right:14px;bottom:14px;z-index:99;width:74px;height:74px;border-radius:50%;border:0;
  background:#2a1416;color:#fff;font:700 10px/1.1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.5px;box-shadow:0 3px 14px #0008;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:0}
- #rsb i{width:20px;height:20px;border-radius:50%;background:#e0453a;display:block}#rsb.on{background:#e0453a}#rsb.on i{background:#fff;border-radius:3px;width:16px;height:16px}
- #rsb.on{animation:rsp 1.2s ease-in-out infinite}@keyframes rsp{50%{box-shadow:0 0 0 10px #e0453a33}}#rsb:disabled{opacity:.6}
+ #rsb i{width:20px;height:20px;border-radius:50%;background:#e0453a;display:block}#rsb.on:not(.bar){background:#e0453a}#rsb.on i{background:#fff;border-radius:3px;width:16px;height:16px}
+ #rsb.on:not(.bar){animation:rsp 1.2s ease-in-out infinite}#rsb.bar{--on:#e0453a}@keyframes rsp{50%{box-shadow:0 0 0 10px #e0453a33}}#rsb:disabled{opacity:.6}
  #rss{position:fixed;right:96px;bottom:22px;z-index:99;max-width:min(60vw,320px);background:#000c;color:#fff;font:600 13px/1.3 "Helvetica Neue",Arial,sans-serif;padding:8px 10px;border-radius:8px;display:none}
  #rsb:focus-visible{outline:2px solid #fff;outline-offset:3px}`;document.head.appendChild(st);
-const b=document.createElement('button');b.id='rsb';b.setAttribute('aria-label','Resample: the S2000 records what it plays into a new sample');b.innerHTML='<i></i><span>RESAMPLE</span>';
-const s=document.createElement('div');s.id='rss';s.setAttribute('role','status');document.body.append(b,s);
+const b=document.createElement('button');b.id='rsb';b.setAttribute('aria-label','Resample: the S2000 records what it plays into a new sample');b.innerHTML='<i></i><span class=t>RESAMPLE</span>';
+const s=document.createElement('div');s.id='rss';s.setAttribute('role','status');
+// a page with <span id=rsslot> gets a key in its own bar (its own button look + lamp); the others get the round button in the corner
+const slot=document.getElementById('rsslot');if(slot){b.className='bar';b.innerHTML='<span class=t>RESAMPLE</span><span class=led></span>';slot.replaceWith(b);s.style.right='14px';document.body.append(s)}else document.body.append(b,s);
 let tT=0;const say=(t,ms)=>{s.textContent=t;s.style.display=t?'block':'none';clearTimeout(tT);if(ms)tT=setTimeout(()=>s.style.display='none',ms)};
-const show=()=>{const o=JSON.parse(keep('rs')||'null');b.classList.toggle('on',!!o);b.querySelector('span').textContent=o?clock(o):'RESAMPLE';b.setAttribute('aria-pressed',!!o)};
+const show=()=>{const o=JSON.parse(keep('rs')||'null');b.classList.toggle('on',!!o);b.querySelector('.t').textContent=o?clock(o):'RESAMPLE';const l=b.querySelector('.led');if(l)l.classList.toggle('on',!!o);b.setAttribute('aria-pressed',!!o)};
 const clock=o=>{const t=Math.max(0,(Date.now()-o.t)/1000|0);return 'STOP '+(t/60|0)+':'+String(t%60).padStart(2,0)};
 setInterval(show,500);show();
 async function start(){

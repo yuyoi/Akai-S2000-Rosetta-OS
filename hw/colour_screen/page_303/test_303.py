@@ -14,6 +14,8 @@ class H(http.server.BaseHTTPRequestHandler):
             q, th = q[:4], q[4:]
             s = open(os.path.join(D, 'page_303.html'), encoding='utf-8').read().replace('<style>', STUB + '<style>', 1)
             self.out((s + ('<script src=/test.js></script>' if q == 'test' else '<script>setTimeout(()=>{' + SHOT + '},100)</script>' if q == 'play' else '')).encode())
+        elif p == '/rs.js':
+            t = open(os.path.join(D, '..', 'firmware', 's2000_panel', 'rs.h'), encoding='utf-8').read(); self.out(t[t.index('R"JS(') + 5:t.rindex(')JS"')].encode(), 'text/javascript')
         elif p == '/test.js': self.out(open(os.path.join(D, 'test_303.js'), 'rb').read(), 'text/javascript')
         else: self.send_error(404)
     def do_POST(self): got['r'] = self.rfile.read(int(self.headers['Content-Length'])).decode(); self.out(b''); ready.set()
