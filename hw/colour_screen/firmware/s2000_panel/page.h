@@ -1,7 +1,7 @@
 // The web page: an MPC-style front for the S2000. Its screen, 16 pads, the wheel, every key of the sampler, and an XY pad.
 // To the panel: 3 bytes. 80h and up = MIDI, 1 key down/up, 2 wheel steps. From it: 'L' + 32 cells x 8 rows of dots, or a line of text.
 #pragma once
-static const char PAGE[] PROGMEM = R"HTML(<!doctype html><html lang=en><meta charset=utf-8>
+static const char PAGE[] PROGMEM = R"HTML(<!doctype html><html lang=en><meta charset=utf-8><script>try{if(!/full/.test(location.search)&&!(window.CSS&&CSS.supports&&CSS.supports('display','grid')&&window.Promise&&window.fetch))location.replace('/lite')}catch(e){}</script>
 <meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name=theme-color content="#cbc6b8">
 <meta name=mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-capable content=yes><title>S2000</title>
 <style>

@@ -18,6 +18,7 @@
 #include "midi.h"
 #include "page.h"
 #include "page_303.h"
+#include "lite.h"
 #include "space.h"
 #include "rs.h"
 #include "fwupdate.h"
@@ -37,6 +38,8 @@
 Screen tft;
 HD44780 lcd;
 WebServer http(80);
+static String uas[4]; static uint8_t uaAt = 0;
+static void seenBy() { String u = http.header("User-Agent"); for (auto& x : uas) if (x == u) return; uas[uaAt++ & 3] = u; }   // the last 4 different browsers, for /ua
 Phones ws(81);
 
 enum View { LIVE, HOME, DANCE, SHOW, FIT, COLOURS, INFO, NVIEWS };
@@ -285,14 +288,16 @@ void setup() {
   apUp = WiFi.softAP(WIFI_NAME, strlen(WIFI_PASS) ? WIFI_PASS : nullptr);
   WiFi.setSleep(false);
   Serial.printf("wifi \"%s\": %s, http://%s\n", WIFI_NAME, apUp ? "up" : "FAILED", WiFi.softAPIP().toString().c_str());
-  http.on("/", [] { String p = FPSTR(PAGE); p.replace("__CH__", String(MIDI_CHANNEL - 1)); p.replace("__VER__", fwupdate::VERSION); http.sendHeader("Cache-Control", "no-store"); http.send(200, "text/html", p); });
+  http.on("/", [] { seenBy(); String p = FPSTR(PAGE); p.replace("__CH__", String(MIDI_CHANNEL - 1)); p.replace("__VER__", fwupdate::VERSION); http.sendHeader("Cache-Control", "no-store"); http.send(200, "text/html", p); });
   fwupdate::begin(http);
   wires::begin(http);
   scsi::page(http); store::page(http); cd::begin(http); sx::page(http);
+  http.on("/lite", [] { seenBy(); String p = FPSTR(LITE); p.replace("__CH__", String(MIDI_CHANNEL - 1)); http.sendHeader("Cache-Control", "no-store"); http.send(200, "text/html", p); });   // old tablets (lite.h)
   http.on("/303", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", PAGE303); });
   http.on("/space", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", SPACE); });
   http.on("/rs.js", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "application/javascript", RSJS); });   // RESAMPLE, every page that plays
   http.onNotFound([] { http.sendHeader("Location", "/"); http.send(302, "text/plain", ""); });
+  http.on("/ua", [] { String s; for (auto& u : uas) if (u.length()) s += u + "\n"; http.send(200, "text/plain", s.length() ? s : String("nobody yet\n")); });   // which browsers opened the page
   http.begin();
   // Its own task at the lowest priority: the server waits up to 5 s for a slow phone, and notes must not wait with it.
   xTaskCreatePinnedToCore([](void*) { for (;;) { http.handleClient(); delay(2); } }, "web", 8192, nullptr, 0, nullptr, 0);

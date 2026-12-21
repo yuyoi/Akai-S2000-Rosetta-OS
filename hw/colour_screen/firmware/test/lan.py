@@ -20,7 +20,7 @@ if what == "update":
     if "nokey" not in sys.argv: hdr["X-Rosetta"] = "1"
     body = f'--{b}\r\nContent-Disposition: form-data; name="f"; filename="x.bin"\r\nContent-Type: application/octet-stream\r\n\r\n'.encode() + f + f"\r\n--{b}--\r\n".encode()
     print("before:", slot()); t = time.time()
-    try: r = urllib.request.urlopen(urllib.request.Request(f"http://{ip}/update", body, hdr), timeout=120); print(r.status, r.read().decode())
+    try: r = urllib.request.urlopen(urllib.request.Request(f"http://{ip}/update" + ("" if "nokey" in sys.argv else "?rosetta=1"), body, hdr), timeout=120); print(r.status, r.read().decode())
     except urllib.error.HTTPError as e: print(e.code, e.read().decode())
     except Exception as e: print("failed:", e)
     print("took", round(time.time() - t, 1), "s")

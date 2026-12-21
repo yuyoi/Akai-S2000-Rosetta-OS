@@ -24,7 +24,7 @@ button{background:#5adc8c;color:#10130f}button:disabled{opacity:.4}progress{widt
 $('go').onclick=()=>{const x=new XMLHttpRequest,d=new FormData;d.append('f',$('f').files[0]);$('go').disabled=true;$('s').textContent='Installing. Leave the power on.';
 x.upload.onprogress=e=>{$('p').value=e.loaded/e.total};x.onload=()=>{$('s').textContent=x.responseText;$('go').disabled=x.status==200};
 x.onerror=()=>{$('s').textContent='Lost the connection. The old version is still there.';$('go').disabled=false};
-x.open('POST','/update');x.setRequestHeader('X-Rosetta','1');x.send(d)}</script></html>)HTML";
+x.open('POST','/update?rosetta=1');x.setRequestHeader('X-Rosetta','1');x.send(d)}</script></html>)HTML";
 
 static const char* slot() { const esp_partition_t* p = esp_ota_get_running_partition(); return p ? p->label : "?"; }
 
@@ -38,7 +38,7 @@ static void chunk(WebServer& http) {                 // runs in the web task: ne
   static bool first;
   if (u.status == UPLOAD_FILE_START) {
     error = ""; good = false; first = true;
-    if (http.header("X-Rosetta") != "1") { error = "Use the update page."; return; }
+    if (http.header("X-Rosetta") != "1" && http.arg("rosetta") != "1") { error = "Use the update page."; return; }   // the ?rosetta=1 also works: an update must never hang on one header
     kb = 0;
     if (!Update.begin(UPDATE_SIZE_UNKNOWN)) error = Update.errorString();
   } else if (u.status == UPLOAD_FILE_WRITE && !error.length()) {
@@ -53,8 +53,8 @@ static void chunk(WebServer& http) {                 // runs in the web task: ne
 }
 
 static void begin(WebServer& http) {
-  static const char* keep[] = {"X-Rosetta"};
-  http.collectHeaders(keep, 1);
+  static const char* keep[] = {"X-Rosetta", "User-Agent"};   // ALL headers any page needs go here: every collectHeaders() call REPLACES the list
+  http.collectHeaders(keep, 2);
   http.on("/update", HTTP_GET, [&http] { String p = FPSTR(FORM); p.replace("__VER__", VERSION); p.replace("__SLOT__", slot()); http.send(200, "text/html", p); });
   http.on("/update", HTTP_POST, [&http] {
     if (good) { http.send(200, "text/plain", "Done. The panel restarts now: join the S2000 Wi-Fi again."); restartAt = millis() + 800; }

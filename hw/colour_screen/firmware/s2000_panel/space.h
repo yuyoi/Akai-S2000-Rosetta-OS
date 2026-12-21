@@ -3,7 +3,7 @@
 // 2026-12-21), so every short call lands where its animal is. Distance = velocity. Held notes DO follow live pan, bend and CC 7 (hw 12-21): the moving things use that.
 // REC + drag = that animal walks the same way again and again; four scenes are kept on the phone. Timing runs on the phone.
 #pragma once
-static const char SPACE[] PROGMEM = R"HTML(<!doctype html><html lang=en><meta charset=utf-8>
+static const char SPACE[] PROGMEM = R"HTML(<!doctype html><html lang=en><meta charset=utf-8><script>try{if(!/full/.test(location.search)&&!(window.CSS&&CSS.supports&&CSS.supports('display','grid')&&window.Promise&&window.fetch))location.replace('/lite')}catch(e){}</script>
 <meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#101418"><title>S2000 space</title>
 <style>*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
 body{margin:0 auto;padding:12px 12px 60px;background:#101418;color:#e8eef2;font:600 15px/1.35 "Helvetica Neue",Arial,sans-serif;max-width:560px}

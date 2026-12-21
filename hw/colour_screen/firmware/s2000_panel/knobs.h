@@ -2,7 +2,7 @@
 // style: F0 47 channel op 48 ... F7) through POST /sx (sx.h). The Effect side is MIDI CC 102-108 and 20-29 over the pads' socket, read back by GET /fx.
 //  Bytes and ranges: src/rosetta_synui.asm and the stock EDIT pages.
 #pragma once
-static const char KNOBS[] PROGMEM = R"HTML(<!doctype html><html lang=en><meta charset=utf-8>
+static const char KNOBS[] PROGMEM = R"HTML(<!doctype html><html lang=en><meta charset=utf-8><script>try{if(!/full/.test(location.search)&&!(window.CSS&&CSS.supports&&CSS.supports('display','grid')&&window.Promise&&window.fetch))location.replace('/lite')}catch(e){}</script>
 <meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#15131f"><title>S2000 knobs</title>
 <style>*{box-sizing:border-box}body{margin:0 auto;padding:14px 14px 110px;background:#15131f;color:#eceaf6;font:600 15px/1.35 "Helvetica Neue",Arial,sans-serif;max-width:560px}
 h1{font-size:20px;margin:0;letter-spacing:-.4px}header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}#rsb{margin:0 14px 0 auto}a{color:#b9a5ff;padding:10px 0}

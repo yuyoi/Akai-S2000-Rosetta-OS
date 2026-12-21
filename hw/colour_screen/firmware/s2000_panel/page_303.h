@@ -1,6 +1,6 @@
 // The page /303. Made by build.ps1 from hw/colour_screen/page_303/page_303.html: change that one, not this.
 #pragma once
-static const char PAGE303[] PROGMEM = R"P303(<!doctype html><html lang=en><meta charset=utf-8>
+static const char PAGE303[] PROGMEM = R"P303(<!doctype html><html lang=en><meta charset=utf-8><script>try{if(!/full/.test(location.search)&&!(window.CSS&&CSS.supports&&CSS.supports('display','grid')&&window.Promise&&window.fetch))location.replace('/lite')}catch(e){}</script>
 <meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name=theme-color content="#1b1c1e">
 <meta name=mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-capable content=yes><title>S2000 bass line</title>
 <style>
