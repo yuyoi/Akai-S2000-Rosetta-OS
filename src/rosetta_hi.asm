@@ -390,6 +390,7 @@ hi_tick:
         jmp .ndma
 .dma:   mov byte [cs:lr_act], 0   ; off the SAMPLE page the OS has stopped the input (live reverse included)
         call rev_run
+        call rsc_run
 .ndma:
         call 0x2345:0x0A47    ; al = tick
         mov ah, al
@@ -516,6 +517,13 @@ lab_cmd:
         mov al, [cs:mbox]
         cmp al, 3
         je .pos
+        cmp al, 1                 ; 1 / 8 / 9: resample lab (rosetta_resample.asm), never a port
+        je .rsc
+        cmp al, 8
+        jb .chip
+.rsc:   call rsc_cmd
+        jmp .done
+.chip:
         mov dx, [cs:mb_addr + 2]  ; cmd 6 / 7: chip register write / read, atomic: select = addr low word
         pushf                     ; (reg << 8 | voice), port = addr high word, value = count / -> res
         cli

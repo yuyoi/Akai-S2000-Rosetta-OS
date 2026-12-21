@@ -146,3 +146,145 @@ rs_busy:  db 0
 rs_tick:  db 0
 rs_stop:  db 0
 rs_chain: times 32 db 0
+
+; ---------------------------------------------------------------------------------------------
+; On-board resample, lab test (12-21): no cable. The voices' FX sends land in the chip's delay line (sample RAM
+; words 0-FFFF, written where reg A fn 0 says); REV already copies it out in 512-word slices with the OS's
+; sample-RAM DMA while notes play (clean on hw). Here the slices go one after another to a destination.
+; Lab mailbox: cmd 8 = start (addr = destination word address, count = slices of 512), cmd 9 = stop,
+; cmd 1 = read sample RAM (addr, count <= 2048 words) into LABBUF:0. Runs from the hi tick off the SAMPLE page
+; only (the OS's own recording uses the same DMA). res after 8 / 9 = slices left; rsc_err / rsc_lag for the lab.
+RSC_SL    equ 512
+
+rsc_cmd:
+        cmp byte [0x762B], 4
+        je .no
+        cmp al, 1
+        je .rd
+        cmp al, 8
+        je .go
+        cmp al, 9
+        jne .no
+        call rsc_stop
+        jmp .res
+.go:    cmp byte [cs:rv_act], 0   ; REV uses the same scratch and send patch
+        jne .no
+        cmp word [cs:rsc_left], 0
+        jne .no
+        mov ax, [cs:mb_addr]
+        mov [cs:rsc_dst], ax
+        mov ax, [cs:mb_addr + 2]
+        mov [cs:rsc_dst + 2], ax
+        mov byte [cs:rsc_err], 0
+        mov word [cs:rsc_lag], 0
+        call 0x2345:0x3294
+        and ax, ~(RSC_SL - 1)
+        mov [cs:rsc_cap], ax
+        push es                   ; voices send into the line even with FX OFF (as REV does)
+        mov ax, MENU_SEG
+        mov es, ax
+        mov ax, [es:LO_fxsend + 6]
+        cmp al, 0x74
+        jne .s
+        mov [cs:rsc_je], ax
+        mov word [es:LO_fxsend + 6], 0x9090
+.s:     pop es
+        mov ax, [cs:mb_count]
+        mov [cs:rsc_left], ax
+.res:   mov ax, [cs:rsc_left]
+        mov [cs:mb_res], ax
+        ret
+.rd:    cmp word [cs:rsc_left], 0
+        jne .no
+        cmp word [cs:mb_count], 2048
+        ja .no
+        push word [0x78E4]
+        push word [0x78E6]
+        mov ax, [cs:mb_addr]
+        mov [0x78E4], ax
+        mov ax, [cs:mb_addr + 2]
+        mov [0x78E6], ax
+        mov cx, [cs:mb_count]
+        mov dx, LABBUF
+        xor di, di
+        call 0x2345:0x1AA0
+        pop word [0x78E6]
+        pop word [0x78E4]
+        mov word [cs:mb_res], 0
+        ret
+.no:    mov word [cs:mb_res], 0xFFFF
+        ret
+
+rsc_stop:
+        mov word [cs:rsc_left], 0
+        push es
+        mov ax, MENU_SEG
+        mov es, ax
+        mov ax, [cs:rsc_je]
+        or ax, ax
+        jz .s
+        cmp byte [cs:rv_act], 0
+        jne .s
+        mov [es:LO_fxsend + 6], ax
+        mov word [cs:rsc_je], 0
+.s:     pop es
+        ret
+
+rsc_run:
+        cmp word [cs:rsc_left], 0
+        je .r
+        mov cx, 3                 ; at most 3 slices a pass (passes come 2.5-10 ms apart: 110-440 samples)
+.l:     push cx
+        call 0x2345:0x3294
+        sub ax, [cs:rsc_cap]
+        cmp ax, [cs:rsc_lag]
+        jb .m
+        mov [cs:rsc_lag], ax
+.m:     cmp ax, 0xC000            ; the line lapped us (a disk load blocked the main loop): stop, flag it
+        jae .lost
+        cmp ax, RSC_SL
+        jb .wait
+        call rsc_slice
+        pop cx
+        cmp word [cs:rsc_left], 0
+        je rsc_stop
+        loop .l
+.r:     ret
+.wait:  pop cx
+        ret
+.lost:  pop cx
+        mov byte [cs:rsc_err], 1
+        jmp rsc_stop
+
+rsc_slice:                        ; line[cap, cap + SL) -> LABBUF -> dst
+        push word [0x78E4]
+        push word [0x78E6]
+        mov ax, [cs:rsc_cap]
+        mov [0x78E4], ax
+        mov word [0x78E6], 0
+        mov cx, RSC_SL
+        mov dx, LABBUF
+        xor di, di
+        call 0x2345:0x1AA0
+        mov ax, [cs:rsc_dst]
+        mov [0x78E4], ax
+        mov ax, [cs:rsc_dst + 2]
+        mov [0x78E6], ax
+        mov cx, RSC_SL
+        mov dx, LABBUF
+        xor si, si
+        call 0x2345:0x1AC8
+        pop word [0x78E6]
+        pop word [0x78E4]
+        add word [cs:rsc_cap], RSC_SL
+        add word [cs:rsc_dst], RSC_SL
+        adc word [cs:rsc_dst + 2], 0
+        dec word [cs:rsc_left]
+        ret
+
+rsc_dst:  dd 0
+rsc_cap:  dw 0
+rsc_left: dw 0
+rsc_lag:  dw 0
+rsc_je:   dw 0
+rsc_err:  db 0
