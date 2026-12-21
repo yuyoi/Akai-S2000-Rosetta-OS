@@ -2,7 +2,8 @@
 // The S2000's main outs go into its own record input (a cable). Press: the panel sets the S2000 up for a take (MONO,
 // start FOOT so it waits for us, the longest length that fits, input monitor off: no feedback), opens REC, ARMs and
 // starts it with key events (KEYEV, 0:73D4). Press again: REC once more, Rosetta cuts the take there. Then every setting
-// goes back as it was. Everything over the lab SysEx (F0 7D 53: 03 poke, 04 peek), through /sx.
+// goes back as it was, the current sample too: the S2000 makes a new take its current sample, and a program whose
+// keygroups follow the current sample (the RS kit's) would then play the take instead of its own sound. Everything over the lab SysEx (F0 7D 53: 03 poke, 04 peek), through /sx.
 #pragma once
 static const char RSJS[] PROGMEM = R"JS((()=>{
 if(window.rsOn)return;window.rsOn=1;
@@ -38,7 +39,7 @@ async function start(){
  const m=await mode();if(m.startsWith('4,'))throw Error('Leave the S2000\'s REC page first, then press RESAMPLE.');
  const g=await rd(0x7500,0x58),free=u32(g,0x45),want=Math.min(free-0x1000,300*44100);
  if(want<0x3000)throw Error('The S2000 has no memory free for a new sample.');
- const o={t:0,st:g[0],tr:g[2],len:u32(g,8),mon:g[0x57],max:want};keep('rs',JSON.stringify(o));
+ const cur=await rd(0x7639,2),o={t:0,st:g[0],tr:g[2],len:u32(g,8),mon:g[0x57],max:want,cur};keep('rs',JSON.stringify(o));
  await wr(0x7500,[0]);await wr(0x7502,[2]);await wr(0x7508,le(want));await wr(0x7557,[0]);
  await key(0xC2);let ok=0;for(let i=0;i<30&&!ok;i++){await wait(150);ok=(await mode())=='4,5'}
  if(!ok)throw Error('The S2000 did not open its REC page.');
@@ -48,9 +49,10 @@ async function start(){
 async function stop(){
  const o=JSON.parse(keep('rs')||'null');if(!o)return;
  if(o.t){await key(0xC2);let m='';for(let i=0;i<40;i++){await wait(150);m=await mode();if(!m.startsWith('4,'))break;if(i==12)await key(0xC2)}
-  if(m.startsWith('4,'))say('The S2000 is still on its REC page: press its REC key to stop.');else{await wait(500);await key(0xC0)}}   // C0 = EXIT: back to its main page
- await wr(0x7500,[o.st]);await wr(0x7502,[o.tr]);await wr(0x7508,le(o.len));await wr(0x7557,[o.mon]);keep('rs',null);show();
- const sec=o.t?((Date.now()-o.t)/1000).toFixed(1):0;say(o.t?`Done: a new ${sec} s sample in the S2000's memory (EDIT SAMPLE shows it; the S2000 is back on its main page). Its REC settings are back as they were.`:'Its REC settings are back as they were.',9000)}
+  if(m.startsWith('4,'))say('The S2000 is still on its REC page: press its REC key to stop.');
+  else{o.made=(await rd(0x7639,1))[0];for(let i=0;i<4&&m!='0,0';i++){await wait(500);await key(0xC0);await wait(400);m=await mode()}}}   // C0 = EXIT, until its main page
+ await wr(0x7500,[o.st]);await wr(0x7502,[o.tr]);await wr(0x7508,le(o.len));await wr(0x7557,[o.mon]);if(o.cur)await wr(0x7639,o.cur);keep('rs',null);show();
+ const sec=o.t?((Date.now()-o.t)/1000).toFixed(1):0;say(o.t?`Done: a new ${sec} s sample in the S2000's memory${o.made!=null?' (sample '+(o.made+1)+')':''}. Your sounds and its REC settings are back as they were.`:'Its REC settings are back as they were.',9000)}
 b.onclick=async()=>{b.disabled=true;try{if(keep('rs'))await stop();else{say('Setting up the take...');await start()}}
  catch(e){say(e.message);if(keep('rs')&&!JSON.parse(keep('rs')).t){try{await stop()}catch(_){}}}finally{b.disabled=false;show()}};
 })();)JS";
