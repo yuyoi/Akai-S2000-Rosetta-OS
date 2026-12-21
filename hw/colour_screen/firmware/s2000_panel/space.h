@@ -12,7 +12,7 @@ button,select{font:inherit;color:inherit;border:0;border-radius:7px;background:#
 button:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .row{display:grid;gap:6px;margin-bottom:8px}.r5{grid-template-columns:repeat(5,1fr)}.r4{grid-template-columns:repeat(4,1fr)}.r3{grid-template-columns:repeat(3,1fr)}
 #sp{display:block;width:100%;aspect-ratio:1;border-radius:50%;touch-action:none;background:radial-gradient(circle,#1b2a24 0,#121c19 60%,#0c1210 100%);margin:4px 0 10px}
-.zoo button{font-size:24px;padding:4px}.zoo button small{display:block;font-size:10px;letter-spacing:.5px}
+.zoo button{font-size:24px;padding:4px}.places button{font-size:11px;padding:4px 2px;letter-spacing:.3px}.zoo button small{display:block;font-size:10px;letter-spacing:.5px}
 #ed{background:#18222a;border-radius:9px;padding:10px;margin-bottom:8px}#ed[hidden]{display:none}#ed h2{font-size:15px;margin:0 0 6px}
 .f{display:grid;grid-template-columns:86px 1fr 40px;gap:8px;align-items:center;min-height:40px}.f output{text-align:right}input[type=range]{width:100%;accent-color:#2f9e74}
 #say{color:#9fb3bf;min-height:22px;margin:4px 0 8px}#say.bad{color:#ff9b8a}small{color:#9fb3bf;font-weight:500}
@@ -21,6 +21,10 @@ button:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:
 <p id=say role=status>Pick an animal, then tap the circle to put it there.</p>
 <div class="row r5 zoo" role=group aria-label="Animals"><button data-a=cricket>&#x1F997;<small>CRICKET</small></button><button data-a=frog>&#x1F438;<small>FROG</small></button><button data-a=owl>&#x1F989;<small>OWL</small></button><button data-a=bird>&#x1F426;<small>BIRD</small></button><button data-a=drip>&#x1F4A7;<small>DRIP</small></button></div>
 <canvas id=sp width=600 height=600 aria-label="You in the middle, the animals around you. Up is in front of you."></canvas>
+<h2 style="font-size:15px;margin:6px 0">WHERE YOU ARE</h2>
+<div class="row r5 places" id=pl role=group aria-label=Places></div>
+<div class=f><span>Room size</span><input type=range id=rs min=0 max=100 aria-label="Room size"><output id=rso></output></div>
+<div class=f><span>Damping</span><input type=range id=rd min=0 max=100 aria-label=Damping><output id=rdo></output></div>
 <div class="row r3"><button id=go>PLAY</button><button id=rec class=rec aria-pressed=false>REC PATH</button><button id=hush>ALL QUIET</button></div>
 <div id=ed hidden><h2 id=en></h2>
  <div class=f><span>Channel</span><select id=ech aria-label=Channel></select><span></span></div>
@@ -31,7 +35,8 @@ button:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:
 <div class="row r4" role=group aria-label=Scenes><button data-s=0>SCENE 1</button><button data-s=1>SCENE 2</button><button data-s=2>SCENE 3</button><button data-s=3>SCENE 4</button></div>
 <div class="row r3"><button id=sv>SAVE TO SCENE</button><select id=pg aria-label="Program for channel"><option value="">Program: as it is</option></select><button id=help>HOW</button></div>
 <p><small>Each animal plays the program on its channel: RS SINE (program 5) makes good crickets and birds, RS SQUARE frogs, RS PAD owls. Up is in front of you;
-behind you is only quieter, stereo can't do more (headphones help). It plays while this page is open and the phone is awake.</small></p>
+behind you is only quieter, stereo can't do more (headphones help). It plays while this page is open and the phone is awake.<br>
+A place sets the S2000's effect for everything it plays, and stays after you leave. Damping darkens the animals' channels; STOP and ALL QUIET give them their own filter back.</small></p>
 <script>
 const $=i=>document.getElementById(i),all=s=>[...document.querySelectorAll(s)],R=Math.random,keep=(k,v)=>{try{if(v===undefined)return localStorage[k];localStorage[k]=v}catch(e){}};
 // ---- the panel's socket: MIDI bytes as they are
@@ -57,7 +62,7 @@ function at(a,t){if(!a.path||a.path.length<2)return[a.x,a.y];const L=a.path[a.pa
 let voices=0;
 function play(a){const k=KIND[a.k],ch=a.ch&15;for(const[t,n,v,len]of k.call())setTimeout(()=>{if(!playing||!A.includes(a)||voices>24)return;
  const[x,y]=at(a,performance.now()),d=Math.min(1,Math.hypot(x,y)),pan=Math.max(0,Math.min(127,Math.round(64+63*x))),
-  vel=Math.max(1,Math.min(127,Math.round(a.v*v*k.vel*(1-.5*d)*(y>0?1-.2*y:1)))),note=Math.max(0,Math.min(127,k.note+n+a.p));
+  vel=Math.max(1,Math.min(127,Math.round(a.v*v*k.vel*(1-.5*d)*(y>0?1-.2*y:1)))),note=Math.max(0,Math.min(127,k.note+n+a.p+pitch));
  tx(0xB0|ch,10,pan);tx(0x90|ch,note,vel);voices++;a.lit=performance.now();setTimeout(()=>{tx(0x80|ch,note,0);voices--},len)},t)}
 function tick(){const now=performance.now();if(playing)for(const a of A){if(!a.next)a.next=now+R()*KIND[a.k].every;if(now>=a.next){play(a);a.next=now+KIND[a.k].every*(.6+R()*.8)*100/a.b}
   if(a.w&&!a.path&&drag?.a!==a){a.dx=(a.dx||0)*.98+(R()-.5)*.0016;a.dy=(a.dy||0)*.98+(R()-.5)*.0016;[a.x,a.y]=clamp(a.x+a.dx,a.y+a.dy)}}
@@ -86,16 +91,33 @@ $('ech').onchange=()=>{const a=A[sel];if(!a)return;a.ch=+$('ech').value;keep('sc
 $('ew').onclick=()=>{const a=A[sel];if(!a)return;a.w=a.w?0:1;save();editor()};$('ec').onclick=()=>{const a=A[sel];if(!a)return;a.path=null;save();editor()};
 $('ex').onclick=()=>{if(sel<0)return;A.splice(sel,1);sel=-1;save();editor()};
 all('.zoo button').forEach(b=>b.onclick=()=>{pick=b.dataset.a;all('.zoo button').forEach(x=>x.classList.toggle('l',x==b));say('Tap the circle to put a '+pick+' there. Up is in front of you.')});
+// ---- places: the effect by its name (GET /fx), WET/TIME/FB/RATE = CC 103-106 (0-127), damp 0-100 = CC 74 64..14 on the animals' channels, pitch for the calls
+const PL=[['FIELD','OFF',0,0,0,0,0,0],['SMALL ROOM','ROOM',55,22,0,0,10,0],['BIG ROOM','ROOM',70,75,0,0,10,0],['HALL','HALL',75,85,0,0,15,0],['CAVE','HALL',110,127,0,0,40,0],
+ ['FOREST','ROOM',40,45,0,0,50,0],['CITY','SLAPBACK',55,45,35,0,10,0],['MOUNTAINS','ECHO',65,127,22,0,25,0],['VALLEY','PINGPONG',60,95,70,0,30,0],['UNDERWATER','CHORUS',95,100,0,18,85,-3]];
+let place=+(keep('place')||0),size=+(keep('size')||50),damp=keep('damp')===undefined?0:+keep('damp'),fxl=null,pitch=0;
+PL.forEach((q,i)=>{const b=document.createElement('button');b.textContent=q[0];b.dataset.p=i;b.onclick=()=>goPlace(i,1);$('pl').appendChild?.(b)});
+async function names(){if(fxl)return fxl;const r=await fetch('/fx?n=all'),t=await r.text();if(!r.ok)throw Error(t);const b=(t.match(/../g)||[]).map(v=>parseInt(v,16)),l=[];
+ for(let i=0;i<b.length;i+=36)l.push(String.fromCharCode(...b.slice(i+23,i+31)).replace(/\0/g,'').trim().toUpperCase());if(b[0]!=70||l.length!=b[2])throw Error('The S2000 is busy');return fxl=l}
+const tcc=()=>Math.max(0,Math.min(127,Math.round(PL[place][3]*(.35+1.3*size/100))));
+function dampNow(){const v=Math.round(64-damp*.5);for(const c of new Set(A.map(a=>a.ch&15)))tx(0xB0|c,74,v)}
+async function goPlace(i,fresh){place=i;keep('place',i);const q=PL[i];pitch=q[7];if(fresh){damp=q[6];keep('damp',damp)}showPlace();
+ try{const l=await names(),k=q[1]=='OFF'?0:l.indexOf(q[1]);if(k<0)return say('This S2000 has no '+q[1]+' effect.',1);
+  tx(0xB0,102,Math.ceil(k*128/l.length));if(k)setTimeout(()=>{tx(0xB0,103,q[2]);tx(0xB0,104,tcc());if(q[4])tx(0xB0,105,q[4]);if(q[5])tx(0xB0,106,q[5])},700);
+  if(playing)dampNow();say(q[0]+(k?': '+q[1]+' on the S2000.':': no effect.'))}catch(e){say('Could not ask the S2000 for its effects: '+e.message,1)}}
+function showPlace(){all('[data-p]').forEach(b=>b.classList.toggle('l',+b.dataset.p==place));$('rs').value=size;$('rso').value=size;$('rd').value=damp;$('rdo').value=damp}
+$('rs').oninput=()=>{size=+$('rs').value;$('rso').value=size;keep('size',size);clearTimeout(rsT);rsT=setTimeout(()=>{if(place)tx(0xB0,104,tcc())},60)};let rsT=0;
+$('rd').oninput=()=>{damp=+$('rd').value;$('rdo').value=damp;keep('damp',damp);if(playing)dampNow()};
+showPlace();pitch=PL[place][7];
 // ---- play, record, quiet
-function quiet(){const chs=new Set(A.map(a=>a.ch&15));for(const c of chs){tx(0xB0|c,123,0);tx(0xB0|c,10,64)}voices=0}
-$('go').onclick=()=>{playing=!playing;$('go').textContent=playing?'STOP':'PLAY';$('go').classList.toggle('l',!!playing);if(!playing)quiet();else{A.forEach(a=>a.next=0);say(up?'Playing.':'Not connected to the panel yet.',!up)}};
+function quiet(){const chs=new Set(A.map(a=>a.ch&15));for(const c of chs){tx(0xB0|c,123,0);tx(0xB0|c,10,64);tx(0xB0|c,121,0)}voices=0}
+$('go').onclick=()=>{playing=!playing;$('go').textContent=playing?'STOP':'PLAY';$('go').classList.toggle('l',!!playing);if(!playing)quiet();else{A.forEach(a=>a.next=0);dampNow();say(up?'Playing.':'Not connected to the panel yet.',!up)}};
 $('rec').onclick=()=>{on=!on;$('rec').classList.toggle('l',!!on);$('rec').setAttribute('aria-pressed',!!on);say(on?'REC: drag an animal the way it should walk, then let go.':'REC off: dragging moves an animal and stops its path.')};
 $('hush').onclick=()=>{if(playing)$('go').onclick();quiet();say('All quiet.')};
 // ---- scenes: four on this phone
 let scene=+(keep('scene')||0);const sc=()=>all('[data-s]').forEach(b=>b.classList.toggle('l',+b.dataset.s==scene));sc();
 all('[data-s]').forEach(b=>b.onclick=()=>{const s=keep('scene'+b.dataset.s);scene=+b.dataset.s;keep('scene',scene);sc();if(!s)return say('Scene '+(scene+1)+' is empty: build one, then SAVE TO SCENE.');
- quiet();A=JSON.parse(s);A.forEach(a=>{a.next=0;a.t0=performance.now()});sel=-1;editor();save();say('Scene '+(scene+1)+'.')});
-$('sv').onclick=()=>{keep('scene'+scene,JSON.stringify(A.map(a=>({...a,next:0}))));say('Saved to scene '+(scene+1)+'.')};
+ quiet();const o=JSON.parse(s);A=Array.isArray(o)?o:o.A;A.forEach(a=>{a.next=0;a.t0=performance.now()});if(!Array.isArray(o)){size=o.size;damp=o.damp;keep('size',size);goPlace(o.place,0);if(playing)dampNow()}sel=-1;editor();save();say('Scene '+(scene+1)+'.')});
+$('sv').onclick=()=>{keep('scene'+scene,JSON.stringify({A:A.map(a=>({...a,next:0})),place,size,damp}));say('Saved to scene '+(scene+1)+'.')};
 for(let p=0;p<16;p++)$('pg').add(new Option('Program '+(p+1)+' on the chosen channel',p));
 $('pg').onchange=()=>{const a=A[sel];if($('pg').value===''||!a)return;tx(0xC0|(a.ch&15),+$('pg').value,0);say('Program '+(+$('pg').value+1)+' on MIDI '+((a.ch&15)+1)+'. That changes what the S2000 plays there.');$('pg').value=''};
 $('help').onclick=()=>say('Tap an animal kind, tap the circle. Drag to move. REC + drag = it walks that path. PLAY starts them all.');

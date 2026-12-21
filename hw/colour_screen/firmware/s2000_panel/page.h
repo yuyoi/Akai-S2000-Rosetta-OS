@@ -150,7 +150,7 @@ setInterval(()=>{for(const k in q){if(last[k]!==q[k])tx(0xB0,+k,last[k]=q[k]);de
 let xn=null,xcur=0,xlast=+(keep('xlast')||0),xhot=0,xbusy=0;
 async function xget(n){const r=await fetch('/fx?n='+n),t=await r.text();if(!r.ok)throw Error(t);const b=(t.match(/../g)||[]).map(v=>parseInt(v,16));if(b[0]!=70)throw Error('not yet');return b}
 function xon(){const on=xcur>0;$('xo').textContent=on?'ON':'OFF';$('xo').setAttribute('aria-pressed',on);$('xo').classList.toggle('l',on)}
-async function xload(){if(xbusy)return;xbusy=1;try{if(!xn){const b=await xget('all'),l=[];for(let i=0;i<b.length;i+=36)l.push(String.fromCharCode(...b.slice(i+23,i+31)).trim());if(l.length!=b[2])throw Error('cut short');xn=l;$('xe').replaceChildren(...l.map((n,i)=>new Option(i?n:'No effect',i)))}
+async function xload(){if(xbusy)return;xbusy=1;try{if(!xn){const b=await xget('all'),l=[];for(let i=0;i<b.length;i+=36)l.push(String.fromCharCode(...b.slice(i+23,i+31)).replace(/\0/g,'').trim());if(l.length!=b[2])throw Error('cut short');xn=l;$('xe').replaceChildren(...l.map((n,i)=>new Option(i?n:'No effect',i)))}
  const b=await xget(0);if(Date.now()-xhot>1500){xcur=b[1];if(b[1])xlast=b[1];$('xe').value=b[1]}$('xe').disabled=$('xo').disabled=0;xon()}
  catch(e){xn=null;$('xe').replaceChildren(new Option('Effect: waiting for the S2000'));$('xe').disabled=$('xo').disabled=1}finally{xbusy=0}}
 function xset(n){if(!xn)return;xhot=Date.now();xcur=n;if(n){xlast=n;keep('xlast',n)}$('xe').value=n;xon();tx(0xB0,102,Math.ceil(n*128/xn.length))}
