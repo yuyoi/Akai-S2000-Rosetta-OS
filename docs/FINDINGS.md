@@ -426,3 +426,14 @@ with an ESP32-S3 as initiator (ID 7, no ATN, no messages out); a call takes 1.5-
   Hw: a low C (saw) comes out as C 0, E -9, G -10 dB, the notes between -24 or less. It rings only what is in the sound: one high C has no E in it. So drums, noise, low notes.
 - Six new built-in ones: CHORD, ENSEMBLE, GATED, SLAPBACK, RHYTHM, RADIO. Room came from the old lab commands and REV HALL using the hall's taps. About 180 B free.
 - CC 102 spreads 0-127 over the number of effects, so with 30 instead of 22 each effect sits at another value.
+
+## Resample groundwork (emulator, 2026-12-21)
+- On the REC page (mode 4 page 5) a MIDI note-on does not play: 2B9D:012A `test [7A86],1` is set there, so the note is
+  latched as the record trigger (`or [7A86],2`, `mov [7BE8],dl`, `retf` at 2B9D:013A) and never reaches the voices.
+  The retf is followed directly by the normal path (013B), so a NOP there = latch AND play.
+- Entering the input (0FE4:53BF) calls C841 = all voices off. During a take the OS sits in the record loop
+  (2345:2781 / 27F8 DMA wait), so the main loop, and with it MIDI note handling and the pan glide, doesn't run.
+- So resampling (S2000 out -> its own input) needs: notes kept/played during the take (MIDI pumped from rec_wait),
+  voices 0, 10h, 15h, 17h kept away from MIDI notes (input writers + monitor), and the trigger latch bypassed.
+- 0FE4:53EB loads delay preset 2 ("recording") and 53D4 waits one full line period; which takes call it is not known yet
+  (if every take does, the Rosetta effect is off while recording).
