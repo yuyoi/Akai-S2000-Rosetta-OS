@@ -8775,7 +8775,7 @@ function load() {
 }
 S = load();
 var later;
-var save = function () { clearTimeout(later); later = setTimeout(function () { return keep('303', JSON.stringify(S)); }, 300); }, pat = function () { return S.p[S.pat]; };
+var save = function () { toPanel(); clearTimeout(later); later = setTimeout(function () { return keep('303', JSON.stringify(S)); }, 300); }, pat = function () { return S.p[S.pat]; };
 var SCALE = '<svg viewBox="0 0 62 62">' + Array.from({ length: 11 }, function (_, i) { var a = (i * 28 - 140) * Math.PI / 180, x = function (r) { return 31 + Math.sin(a) * r; }, y = function (r) { return 31 - Math.cos(a) * r; }; return "<path d=\"M".concat(x(23.5), " ").concat(y(23.5), "L").concat(x(i % 5 ? 26 : 27.5), " ").concat(y(i % 5 ? 26 : 27.5), "\"/>"); }).join('') + '</svg>';
 K.forEach(function (_a, i) {
     var _b = __read(_a, 4), name = _b[0], key = _b[1], def = _b[2], text = _b[3];
@@ -9154,45 +9154,62 @@ var run = function () { look(); knobs(); while (next < ac.currentTime + .12) {
 } };
 var runs = function (v) { $('play').setAttribute('aria-pressed', !!v); $('play').querySelector('.led').classList.toggle('on', !!v); lit($('play'), [!!v]); }, lamp = function (i) { at = i; cell.forEach(function (x, k) { x.led.classList.toggle('on', k == i); x.led.parentNode.classList.toggle('now', k == i); }); notes(); };
 function start() {
-    return __awaiter(this, void 0, void 0, function () { var i; return __generator(this, function (_a) {
-        switch (_a.label) {
-            case 0:
-                if (busy)
+    return __awaiter(this, void 0, void 0, function () {
+        var c, i;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    if (S.out && up) {
+                        if (timer)
+                            return [2];
+                        for (c in sent)
+                            delete sent[c];
+                        held = null;
+                        sentLine = '';
+                        timer = setInterval(knobs, 25);
+                        knobs();
+                        toPanel();
+                        ws.send('bplay');
+                        runs(1);
+                        return [2];
+                    }
+                    if (busy)
+                        return [2];
+                    busy = 1;
+                    if (!ac)
+                        wire();
+                    return [4, ac.resume()];
+                case 1:
+                    _a.sent();
+                    gap = 1e9;
+                    i = 0;
+                    _a.label = 2;
+                case 2:
+                    if (!(i < 12)) return [3, 5];
+                    look();
+                    return [4, new Promise(function (r) { return setTimeout(r, 5); })];
+                case 3:
+                    _a.sent();
+                    _a.label = 4;
+                case 4:
+                    i++;
+                    return [3, 2];
+                case 5:
+                    busy = 0;
+                    if (document.hidden)
+                        return [2];
+                    live();
+                    pos = 0;
+                    tied = null;
+                    marks = [];
+                    next = ac.currentTime + .06;
+                    timer = setInterval(run, 25);
+                    run();
+                    runs(1);
                     return [2];
-                busy = 1;
-                if (!ac)
-                    wire();
-                return [4, ac.resume()];
-            case 1:
-                _a.sent();
-                gap = 1e9;
-                i = 0;
-                _a.label = 2;
-            case 2:
-                if (!(i < 12)) return [3, 5];
-                look();
-                return [4, new Promise(function (r) { return setTimeout(r, 5); })];
-            case 3:
-                _a.sent();
-                _a.label = 4;
-            case 4:
-                i++;
-                return [3, 2];
-            case 5:
-                busy = 0;
-                if (document.hidden)
-                    return [2];
-                live();
-                pos = 0;
-                tied = null;
-                marks = [];
-                next = ac.currentTime + .06;
-                timer = setInterval(run, 25);
-                run();
-                runs(1);
-                return [2];
-        }
-    }); });
+            }
+        });
+    });
 }
 function stop() {
     var e_7, _a;
@@ -9200,22 +9217,27 @@ function stop() {
     timer = 0;
     jobs.forEach(clearTimeout);
     jobs.clear();
-    if (S.out)
-        rest();
-    amp.gain.cancelScheduledValues(0);
-    amp.gain.setTargetAtTime(0, ac.currentTime, .01);
-    try {
-        for (var _b = __values([f1, f2, osc]), _c = _b.next(); !_c.done; _c = _b.next()) {
-            var f = _c.value;
-            f.frequency.cancelScheduledValues(0);
-        }
-    }
-    catch (e_7_1) { e_7 = { error: e_7_1 }; }
-    finally {
+    if (S.out && up)
+        ws.send('bstop');
+    for (var c in sent)
+        delete sent[c];
+    held = null;
+    if (ac) {
+        amp.gain.cancelScheduledValues(0);
+        amp.gain.setTargetAtTime(0, ac.currentTime, .01);
         try {
-            if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+            for (var _b = __values([f1, f2, osc]), _c = _b.next(); !_c.done; _c = _b.next()) {
+                var f = _c.value;
+                f.frequency.cancelScheduledValues(0);
+            }
         }
-        finally { if (e_7) throw e_7.error; }
+        catch (e_7_1) { e_7 = { error: e_7_1 }; }
+        finally {
+            try {
+                if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+            }
+            finally { if (e_7) throw e_7.error; }
+        }
     }
     marks = [];
     lamp(-1);
@@ -9226,17 +9248,56 @@ addEventListener('keydown', function (e) { if (e.key == ' ' && e.target.tagName 
     e.preventDefault();
     $('play').click();
 } });
-document.addEventListener('visibilitychange', function () { if (document.hidden && timer)
+document.addEventListener('visibilitychange', function () { if (document.hidden && timer && !S.out)
     stop(); });
-addEventListener('pagehide', function () { return timer && stop(); });
-$('back').onclick = function () { if (timer)
-    stop(); };
 var ws, up = 0, held = null;
 var jobs = new Set(), tx = function (a, b, c) { if (ws && ws.readyState == 1)
     ws.send(new Uint8Array([a | Math.max(0, Math.min(15, +(keep('ch') || 0))), b, c])); };
 var midi = function (t, f) { if (!S.out)
     return; var j = setTimeout(function () { jobs.delete(j); f(); }, Math.max(0, t * 1000 + gap - performance.now())); jobs.add(j); };
 var CC = [[74, 'cut'], [71, 'res'], [12, 'env'], [75, 'dec']], sent = {};
+function riff() {
+    var p = pat(), o = [];
+    for (var i = 0; i < p.len; i++) {
+        var s = p.n[i], h = s.s || after(p, i).on == 2 && p.len > 1 ? 1 : 0;
+        o.push(s.on == 2 ? 't' + h : s.on == 1 ? (LOW + s.p + 12 * s.o + semi()) + ',' + (s.a ? 90 + Math.round(37 * S.k.acc) : 84) + ',' + h : 'r');
+    }
+    return 'bass ' + Math.round(bpm(S.k.bpm) * 10) + ' ' + Math.max(0, Math.min(15, +(keep('ch') || 0))) + ' ' + p.len + ' ' + o.join(' ');
+}
+var sentLine = '';
+function toPanel() { try {
+    if (!S.out || !timer || !up)
+        return;
+    var l = riff();
+    if (l != sentLine) {
+        sentLine = l;
+        ws.send(l);
+    }
+}
+catch (e) { } }
+function heard(k) { if (!S.out || !timer)
+    return; var p = pat(), i = k % p.len, s = p.n[i]; lamp(i); if (s.on == 1) {
+    hz = freq(LOW + s.p + 12 * s.o + semi());
+    env = { t: performance.now() / 1000, acc: s.a };
+} }
+function panelRuns(on) { if (on && !timer && !busy && up) {
+    if (!S.out) {
+        S.out = 1;
+        outs();
+        live();
+    }
+    sentLine = riff();
+    timer = setInterval(knobs, 25);
+    runs(1);
+}
+else if (!on && timer && S.out) {
+    clearInterval(timer);
+    timer = 0;
+    for (var c in sent)
+        delete sent[c];
+    lamp(-1);
+    runs(0);
+} }
 function knobs() {
     var e_8, _a;
     if (S.out && timer)
@@ -9267,7 +9328,8 @@ function off(n) { if (held !== null && (n === undefined || n === held)) {
 } }
 var outs = function () { $('out').setAttribute('aria-pressed', !!S.out); $('out').querySelector('.led').classList.toggle('on', !!S.out); $('out').disabled = !up && !S.out; $('snd').disabled = !up; };
 $('out').onclick = function () { if (!S.out && !up)
-    return; if (S.out) {
+    return; if (timer)
+    stop(); if (S.out) {
     jobs.forEach(clearTimeout);
     jobs.clear();
     rest();
@@ -9276,10 +9338,20 @@ $('out').onclick = function () { if (!S.out && !up)
     return; $('back').hidden = 0; try {
     ws = new WebSocket('ws://' + location.hostname + ':81/');
     ws.binaryType = 'arraybuffer';
-    ws.onopen = function () { up = 1; outs(); };
-    ws.onmessage = function (e) { if (typeof e.data == 'string' && e.data.startsWith('theme '))
-        theme(+e.data.slice(6)); };
-    ws.onclose = function () { up = 0; held = null; for (var c in sent)
+    ws.onopen = function () { up = 1; outs(); ws.send('303'); };
+    ws.onmessage = function (e) { var d = e.data; if (typeof d != 'string')
+        return; if (d.startsWith('theme '))
+        theme(+d.slice(6));
+    else if (d.startsWith('bstep '))
+        heard(+d.slice(6));
+    else if (d.startsWith('brun '))
+        panelRuns(d[5] == '1'); };
+    ws.onclose = function () { up = 0; if (timer && S.out) {
+        clearInterval(timer);
+        timer = 0;
+        lamp(-1);
+        runs(0);
+    } held = null; for (var c in sent)
         delete sent[c]; if (S.out) {
         S.out = 0;
         live();
@@ -9529,7 +9601,7 @@ function draw() {
     var c = $('scope'), W = c.nx, H = c.ny;
     if (!W)
         return;
-    var now = ac ? ac.currentTime : 0;
+    var now = S.out && timer ? performance.now() / 1000 : ac ? ac.currentTime : 0;
     while (marks.length && marks[0].t <= now && timer) {
         var m = marks.shift();
         lamp(m.i);

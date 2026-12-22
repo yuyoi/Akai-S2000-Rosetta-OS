@@ -2,7 +2,7 @@
    python test_303.py            needs Chrome, nothing else. Pictures: python test_303.py shots FOLDER"""
 import http.server, os, subprocess, sys, tempfile, threading, shutil
 sys.stdout.reconfigure(encoding="utf-8"); D = os.path.dirname(os.path.abspath(__file__)); CH = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
-STUB = "<script>window.LOG=[];window.WebSocket=class{constructor(){this.readyState=1;window.WS=this;setTimeout(()=>this.onopen&&this.onopen(),50)}send(b){LOG.push([performance.now(),...(typeof b=='string'?[b[0]]:b)])}};</script>"
+STUB = "<script>window.LOG=[];window.WebSocket=class{constructor(){this.readyState=1;window.WS=this;setTimeout(()=>this.onopen&&this.onopen(),50)}send(b){LOG.push([performance.now(),...(typeof b=='string'?[b[0],b]:b)])}};</script>"
 WEB = os.environ.get('WEB', '')   # WEB=conv: the page as the panel serves it (firmware/build/web, made by web/oldweb.js); WEB=emu: that page as an old tablet sees it
 WD = os.path.join(D, '..', 'firmware', 'build', 'web', *(['emu'] if WEB == 'emu' else []))
 def web_extra(p):   # the files the emu pages ask for

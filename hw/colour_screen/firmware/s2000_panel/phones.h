@@ -22,6 +22,8 @@ struct Phones : WebSocketsServer {
   void screen(uint8_t* b, size_t n) { for (int i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) if (here(i)) { behind[i] = !takes(i); if (!behind[i]) sendBIN(i, b, n); } }
   void tell(String s) { for (int i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) if (here(i) && takes(i)) sendTXT(i, s); }
   uint32_t drums = 0;                                // the pages that said "drums": only they hear the sequencer (other pages would read it as S2000 news)
+  uint32_t basses = 0;                               // the 303 pages (they said "303"): they hear the 303 clock (bass.h)
+  void tellBass(String s) { for (int i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) if (basses >> i & 1 && here(i) && takes(i)) sendTXT(i, s); }
   void tellDrums(String s) { for (int i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) if (drums >> i & 1 && here(i) && takes(i)) sendTXT(i, s); }
   int late() { for (int i = 0; i < WEBSOCKETS_SERVER_CLIENT_MAX; i++) if (behind[i]) { if (!here(i)) behind[i] = false; else if (takes(i)) { behind[i] = false; return i; } } return -1; }
 };

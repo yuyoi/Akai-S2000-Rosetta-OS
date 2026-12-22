@@ -255,6 +255,8 @@ function doJS(js, where, report) {
   // colours written the new way (no commas: hsl(30 100% 50%)): old browsers throw on them in canvas and ignore them in styles
   for (const m of js.matchAll(/\b(hsla?|rgba?)\((?![^()]*,)[^()]*\s[^()]*\)/g)) report.push(where + ': colour without commas, old browsers cannot read it: ' + m[0]);
 
+  // the page as written must be good JavaScript for a new browser too (a name made twice stops the whole script there)
+  try { acorn.parse(js, { ecmaVersion: 'latest', sourceType: 'script', allowAwaitOutsideFunction: false }); } catch (e) { report.push(where + ': not valid JavaScript as written: ' + e.message + ' near ' + JSON.stringify(js.slice(Math.max(0, e.pos - 50), e.pos + 30))); }
   const r = ts.transpileModule(js, { reportDiagnostics: true, compilerOptions: { target: ts.ScriptTarget.ES5, downlevelIteration: true, removeComments: true, newLine: ts.NewLineKind.LineFeed, noEmitHelpers: false } });
   for (const d of r.diagnostics || []) report.push(where + ': ' + ts.flattenDiagnosticMessageText(d.messageText, '\n'));
   let out = r.outputText;
@@ -327,4 +329,4 @@ fs.writeFileSync(path.join(SK, 'web_es5.h'), h);
 const sz = PAGES.map(p => p.name + ' ' + (made[p.name].length / 1024).toFixed(1) + 'K').join(', ');
 console.log('web_es5.h: ' + sz);
 if (report.length) { console.log('\nTO CHECK:\n' + report.map(x => '  ' + x).join('\n')); }
-process.exitCode = report.some(x => /not ES5|built-in browser name|which no global rule|no <meta/.test(x)) ? 1 : 0;
+process.exitCode = report.some(x => /not ES5|not valid JavaScript as written|colour without commas|built-in browser name|which no global rule|no <meta/.test(x)) ? 1 : 0;
