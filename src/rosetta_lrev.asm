@@ -148,6 +148,7 @@ lr_want:
         shl bx, 1
         shl bx, 1
         mov al, [cs:rev_tab + bx]
+        and al, 1                 ; REVERSE types only (2 = CRUSH)
 .n:     pop bx
         pop es
 .r:     ret

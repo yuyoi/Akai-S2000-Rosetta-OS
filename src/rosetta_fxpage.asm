@@ -48,6 +48,7 @@ fx_page:
         rep movsb
         shl bx, 1
         mov al, [rev_tab + bx]
+        and al, 1                 ; 1 = a REVERSE type (2 = CRUSH: plain knobs)
         stosb
         xor ax, ax
         stosw

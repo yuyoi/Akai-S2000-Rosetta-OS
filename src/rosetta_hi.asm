@@ -78,7 +78,7 @@ hi_init:
 .z:     mov byte [cs:poff + bx - 1], 0
         dec bx
         jnz .z
-        call tr_install       ; debug 12-18: the crash reporter (src/rosetta_trap.asm)
+        call int0_os          ; the divide error back to the OS's own report (0.50: the 12-18 crash reporter is gone)
         call apply
         call hi_setup
         call kn_load          ; the knobs saved on the floppy (REV menu SAV)
@@ -162,6 +162,16 @@ apply:  pushf                 ; 0.34 fix (12-18): no interrupts while the OS cod
         ret
 
 patches:
+        dw 0x2345, 0x5377     ; a voice's dry L/R (reg 7 word 0, 2345:536C-5387): `ja 5384` -> 5380, where both the stock gate's
+        db 1                  ; ways meet with ZF = 1 for "stereo mix off: no dry" ...
+        db 0x0C
+        db 0x08
+        dw 0x2345, 0x5380     ; ... `jne 5384 / sub ax,ax / pop bx / out 82h,ax / ret`  ->  pop bx / dry_out / ret
+        db 8
+        db 0x75, 0x02, 0x2B, 0xC0, 0x5B, 0xE7, 0x82, 0xC3
+        db 0x5B, 0x9A
+        dw dry_out, HI_SEG
+        db 0xC3, 0x90
         dw 0x2345, 0x5611     ; push cs / call 52A3 / add ax,[si+0B6h]  ->  pitch_in
         db 8
         db 0x0E, 0xE8, 0x8E, 0xFC, 0x03, 0x84, 0xB6, 0x00
@@ -409,7 +419,6 @@ fx_ccrun:
 hi_tick:
         pusha
         push es
-        call tr_install       ; debug 12-18: re-arm the crash reporter every tick
         cmp byte [cs:inited], 0
         jne .go
         mov byte [cs:inited], 1   ; sent in over SysEx: hook the OS ourselves
@@ -435,8 +444,11 @@ hi_tick:
 .nomb:  cmp byte [0x762B], 4      ; SAMPLE page (incl. armed / recording): the OS records through the same
         jne .dma                  ; sample-RAM DMA, so reverse + live stop here (they hung it on hw 0.23)
         cmp byte [cs:rv_act], 0
-        je .nr
+        je .nc
         call rev_stop
+.nc:    cmp byte [cs:cr_act], 0
+        je .nr
+        call cr_stop              ; (and the voices' dry back)
 .nr:    call lr_run
         call mfx_run
         jmp .ndma
@@ -795,6 +807,7 @@ msg_ok:   db "ROSETTA+ READY  SYNTH CC 20-25  "
 msg_pf:   db "ROSETTA+ READY  PATCH MISMATCH! "
 
 %include "rosetta_rev.asm"
+%include "rosetta_crush.asm"
 %include "rosetta_lrev.asm"
 %include "rosetta_rvui.asm"
 %include "rosetta_knobs.asm"
@@ -809,7 +822,17 @@ msg_pf:   db "ROSETTA+ READY  PATCH MISMATCH! "
 %include "hi_fx.inc"
 %include "lo_syms.inc"
 %include "hi_tables.inc"      ; hsin (256 x Q14), dtab (32 x signed detune spread), from mkbaby.py
-%include "rosetta_trap.asm"    ; debug 12-18: the crash reporter, at the end
+
+int0_os:                      ; INT 0 -> 2345:170B, as the OS sets it at boot (emulator 12-22). 0.34-0.49 pointed it at
+        push es               ; their crash reporter in this segment: a hot swap from one of those must not leave it there
+        xor ax, ax
+        mov es, ax
+        cli
+        mov word [es:0], 0x170B
+        mov word [es:2], 0x2345
+        sti
+        pop es
+        ret
 
         align 1024, db 0
 kn_blk:   times 1024 db 0     ; the saved knobs: its own floppy block, loaded with the code (rosetta_knobs.asm)
