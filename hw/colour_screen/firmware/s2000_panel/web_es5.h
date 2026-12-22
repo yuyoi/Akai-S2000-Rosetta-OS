@@ -555,7 +555,25 @@ static const char WEB_PAGE[] PROGMEM = R"WPAGE(<!doctype html><html lang=en><met
         if (!RealAC)
             tell('no Web Audio in this browser');
         else {
-            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
+            var fixNode = function (n) {
+                var P = n && O.getPrototypeOf(n);
+                if (!P || P.__fixed)
+                    return;
+                P.__fixed = 1;
+                each([['start', 'noteOn'], ['stop', 'noteOff']], function (k) {
+                    var f = P[k[0]] || P[k[1]];
+                    if (!f)
+                        return;
+                    P[k[0]] = function (when) { return arguments.length ? f.apply(this, arguments) : f.call(this, 0); };
+                });
+            };
+            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); try {
+                fixNode(c.createOscillator());
+                fixNode(c.createBufferSource());
+            }
+            catch (e) {
+                tell('sound nodes: ' + e.message);
+            } unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
             Wrap.prototype = RealAC.prototype;
             var unlock = function () { each(ctxs, function (c) { if (c.currentTime > 0 && c.__un)
                 return; try {
@@ -2024,7 +2042,25 @@ static const char WEB_KNOBS[] PROGMEM = R"WKNOB(<!doctype html><html lang=en><me
         if (!RealAC)
             tell('no Web Audio in this browser');
         else {
-            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
+            var fixNode = function (n) {
+                var P = n && O.getPrototypeOf(n);
+                if (!P || P.__fixed)
+                    return;
+                P.__fixed = 1;
+                each([['start', 'noteOn'], ['stop', 'noteOff']], function (k) {
+                    var f = P[k[0]] || P[k[1]];
+                    if (!f)
+                        return;
+                    P[k[0]] = function (when) { return arguments.length ? f.apply(this, arguments) : f.call(this, 0); };
+                });
+            };
+            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); try {
+                fixNode(c.createOscillator());
+                fixNode(c.createBufferSource());
+            }
+            catch (e) {
+                tell('sound nodes: ' + e.message);
+            } unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
             Wrap.prototype = RealAC.prototype;
             var unlock = function () { each(ctxs, function (c) { if (c.currentTime > 0 && c.__un)
                 return; try {
@@ -3715,7 +3751,25 @@ static const char WEB_SPACE[] PROGMEM = R"WSPAC(<!doctype html><html lang=en><me
         if (!RealAC)
             tell('no Web Audio in this browser');
         else {
-            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
+            var fixNode = function (n) {
+                var P = n && O.getPrototypeOf(n);
+                if (!P || P.__fixed)
+                    return;
+                P.__fixed = 1;
+                each([['start', 'noteOn'], ['stop', 'noteOff']], function (k) {
+                    var f = P[k[0]] || P[k[1]];
+                    if (!f)
+                        return;
+                    P[k[0]] = function (when) { return arguments.length ? f.apply(this, arguments) : f.call(this, 0); };
+                });
+            };
+            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); try {
+                fixNode(c.createOscillator());
+                fixNode(c.createBufferSource());
+            }
+            catch (e) {
+                tell('sound nodes: ' + e.message);
+            } unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
             Wrap.prototype = RealAC.prototype;
             var unlock = function () { each(ctxs, function (c) { if (c.currentTime > 0 && c.__un)
                 return; try {
@@ -5605,7 +5659,25 @@ static const char WEB_SOUNDS[] PROGMEM = R"WSOUN(<!doctype html><html lang=en><m
         if (!RealAC)
             tell('no Web Audio in this browser');
         else {
-            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
+            var fixNode = function (n) {
+                var P = n && O.getPrototypeOf(n);
+                if (!P || P.__fixed)
+                    return;
+                P.__fixed = 1;
+                each([['start', 'noteOn'], ['stop', 'noteOff']], function (k) {
+                    var f = P[k[0]] || P[k[1]];
+                    if (!f)
+                        return;
+                    P[k[0]] = function (when) { return arguments.length ? f.apply(this, arguments) : f.call(this, 0); };
+                });
+            };
+            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); try {
+                fixNode(c.createOscillator());
+                fixNode(c.createBufferSource());
+            }
+            catch (e) {
+                tell('sound nodes: ' + e.message);
+            } unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
             Wrap.prototype = RealAC.prototype;
             var unlock = function () { each(ctxs, function (c) { if (c.currentTime > 0 && c.__un)
                 return; try {
@@ -7296,7 +7368,25 @@ static const char WEB_FORM[] PROGMEM = R"WFORM(<!doctype html><html lang=en><met
         if (!RealAC)
             tell('no Web Audio in this browser');
         else {
-            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
+            var fixNode = function (n) {
+                var P = n && O.getPrototypeOf(n);
+                if (!P || P.__fixed)
+                    return;
+                P.__fixed = 1;
+                each([['start', 'noteOn'], ['stop', 'noteOff']], function (k) {
+                    var f = P[k[0]] || P[k[1]];
+                    if (!f)
+                        return;
+                    P[k[0]] = function (when) { return arguments.length ? f.apply(this, arguments) : f.call(this, 0); };
+                });
+            };
+            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); try {
+                fixNode(c.createOscillator());
+                fixNode(c.createBufferSource());
+            }
+            catch (e) {
+                tell('sound nodes: ' + e.message);
+            } unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
             Wrap.prototype = RealAC.prototype;
             var unlock = function () { each(ctxs, function (c) { if (c.currentTime > 0 && c.__un)
                 return; try {
@@ -8055,7 +8145,25 @@ static const char WEB_303[] PROGMEM = R"W303(<!doctype html><html lang=en><meta 
         if (!RealAC)
             tell('no Web Audio in this browser');
         else {
-            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
+            var fixNode = function (n) {
+                var P = n && O.getPrototypeOf(n);
+                if (!P || P.__fixed)
+                    return;
+                P.__fixed = 1;
+                each([['start', 'noteOn'], ['stop', 'noteOff']], function (k) {
+                    var f = P[k[0]] || P[k[1]];
+                    if (!f)
+                        return;
+                    P[k[0]] = function (when) { return arguments.length ? f.apply(this, arguments) : f.call(this, 0); };
+                });
+            };
+            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); try {
+                fixNode(c.createOscillator());
+                fixNode(c.createBufferSource());
+            }
+            catch (e) {
+                tell('sound nodes: ' + e.message);
+            } unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
             Wrap.prototype = RealAC.prototype;
             var unlock = function () { each(ctxs, function (c) { if (c.currentTime > 0 && c.__un)
                 return; try {
@@ -10028,7 +10136,25 @@ static const char WEB_DRUMS[] PROGMEM = R"WDRUM(<!doctype html><html lang=en><me
         if (!RealAC)
             tell('no Web Audio in this browser');
         else {
-            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
+            var fixNode = function (n) {
+                var P = n && O.getPrototypeOf(n);
+                if (!P || P.__fixed)
+                    return;
+                P.__fixed = 1;
+                each([['start', 'noteOn'], ['stop', 'noteOff']], function (k) {
+                    var f = P[k[0]] || P[k[1]];
+                    if (!f)
+                        return;
+                    P[k[0]] = function (when) { return arguments.length ? f.apply(this, arguments) : f.call(this, 0); };
+                });
+            };
+            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); try {
+                fixNode(c.createOscillator());
+                fixNode(c.createBufferSource());
+            }
+            catch (e) {
+                tell('sound nodes: ' + e.message);
+            } unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
             Wrap.prototype = RealAC.prototype;
             var unlock = function () { each(ctxs, function (c) { if (c.currentTime > 0 && c.__un)
                 return; try {

@@ -16,6 +16,10 @@
   var P = 'onpointerdown onpointermove onpointerup onpointercancel onpointerover onpointerout onpointerenter onpointerleave ongotpointercapture onlostpointercapture onpointerrawupdate';
   del(HTMLElement.prototype, P); del(SVGElement.prototype, P); del(Document.prototype, P); del(Window.prototype, P); del(W, P);
   if (W.AudioContext) { W.webkitAudioContext = W.AudioContext; del(W, 'AudioContext'); }
+  // old Web Audio wanted a time in start()/stop(): make a bare call fail here like it does there
+  [W.OscillatorNode, W.AudioBufferSourceNode, W.ConstantSourceNode].forEach(function (C) { if (!C) return; var P = C.prototype, s0 = P.start, s1 = P.stop;
+    P.start = function () { if (!arguments.length) throw new TypeError("Failed to execute 'start' on 'OscillatorNode': 1 argument required, but only 0 present."); return s0.apply(this, arguments); };
+    P.stop = function () { if (!arguments.length) throw new TypeError("Failed to execute 'stop': 1 argument required, but only 0 present."); return s1.apply(this, arguments); }; });
   var sup = CSS.supports; CSS.supports = function (a, b) { var s = a + ' ' + (b || ''); if (/--|grid|aspect-ratio|\bgap\b|inset|touch-action|^transform|user-select|conic|color-mix|:where|:has/.test(s)) return false; return sup.apply(CSS, arguments); };
   var rect = Element.prototype.getBoundingClientRect; Element.prototype.getBoundingClientRect = function () { var r = rect.call(this); return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height }; };
   // a pretend mouse event never comes after a touch in tests; the 300 ms tap delay is not copied either

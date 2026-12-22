@@ -300,7 +300,15 @@
     var RealAC = W.AudioContext || W.webkitAudioContext, ctxs = [];
     if (!RealAC) tell('no Web Audio in this browser');
     else {
-      var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
+      // old Web Audio: start()/stop() need a time (0 = now), very old ones call them noteOn/noteOff
+      var fixNode = function (n) {
+        var P = n && O.getPrototypeOf(n); if (!P || P.__fixed) return; P.__fixed = 1;
+        each([['start', 'noteOn'], ['stop', 'noteOff']], function (k) {
+          var f = P[k[0]] || P[k[1]]; if (!f) return;
+          P[k[0]] = function (when) { return arguments.length ? f.apply(this, arguments) : f.call(this, 0); };
+        });
+      };
+      var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); try { fixNode(c.createOscillator()); fixNode(c.createBufferSource()); } catch (e) { tell('sound nodes: ' + e.message); } unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
       Wrap.prototype = RealAC.prototype;
       var unlock = function () { each(ctxs, function (c) { if (c.currentTime > 0 && c.__un) return; try { var b = c.createBuffer(1, 1, c.sampleRate), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); (s.start || s.noteOn).call(s, 0); c.__un = 1; if (c.resume) c.resume(); } catch (e) { tell('sound unlock: ' + e.message); } }); };
       D.addEventListener('touchend', unlock, true); D.addEventListener('click', unlock, true); D.addEventListener('touchstart', unlock, true);
