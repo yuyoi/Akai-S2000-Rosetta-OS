@@ -188,6 +188,20 @@ function track(ti){const p=P(),t=p.t[ti],h=el('h2','','<i></i>');h.firstChild.st
   rw('SHIFT',key('&#9664; EARLIER',()=>{const v=t.v.slice(0,t.len);v.push(v.shift());t.v.splice(0,t.len,...v);sync()}),key('LATER &#9654;',()=>{const v=t.v.slice(0,t.len);v.unshift(v.pop());t.v.splice(0,t.len,...v);sync()})),
   rw('FILL',...[1,2,4,8].map(n=>key('EVERY '+n,()=>{for(let i=0;i<t.len;i++)t.v[i]=i%n?t.v[i]:(t.v[i]||NORMAL);sync()})),key('CLEAR',()=>{t.v.fill(0);sync()})),
   rw('',key('REMOVE TRACK',()=>{if(p.t.length>1){p.t.splice(ti,1);sync();shut()}}),key('DONE',shut)));show();sl()}
+// ---- BEATS (Looney Tuney): TR-style starting points. A beat sets the steps, tempo and swing of this pattern; the tracks keep their sounds.
+// One line per track of KIT (kick, snare, clap, closed hat, open hat, low tom, high tom, crash): X = accent, x = normal, o = soft, . = rest
+const BEATS={HOUSE:[124,54,'X...X...X...X...','','....x.......x...','o...o...o...o...','..x...x...x...x.'],
+ TECHNO:[132,50,'X...X...X...X...','','....x.......x...','xoxoxoxoxoxoxoxo','..x...x...x...x.','','','x...............'],
+ ELECTRO:[118,52,'X......x..X.....','....X.......X...','....x.......x...','x.x.x.x.x.x.x.x.','','..........o..o..','.............o..'],
+ 'HIP HOP':[90,62,'X......xX.x.....','....X.......X...','','x.x.x.x.x.x.x.x.','..............o.'],
+ BREAKS:[132,54,'X.x.......xx......xX......x.....','....X..o.o..X..o.o..X..o.o..X...','','x.x.x.x.x.x.x.x.','..............x...............x.','','','x...............................'],
+ DNB:[174,50,'X.........X.....X.........x..x..','....X.......X.......X..o....X..o','','x.o.x.o.x.o.x.o.','..............x...............x.','','','x...............................'],
+ GABBA:[190,50,'X...X...X...X...','','....o.......o...','..x...x...x...x.','','','','x...............']};
+let before=null;                                         // the pattern as it was before the last beat, for UNDO BEAT
+function beat(name){const[b,sw,...r]=BEATS[name],p=P(),L=r.reduce((m,s)=>Math.max(m,s.length),16);before={i:S.cur,p:JSON.parse(JSON.stringify(p))};
+ KIT.forEach(([n,no],i)=>{if(!p.t[i])p.t.push({n,no,len:L,m:0,c:i,v:[]})});
+ p.t.forEach((t,i)=>{const s=r[i]||'';t.len=L;t.m=0;t.v=Array.from({length:L},(_,j)=>s?{X:ACCENT,x:NORMAL,o:SOFT}[s[j%s.length]]||0:0)});      // a 16-step line repeats in a 32-step beat
+ p.bpm=b;p.sw=sw;S.view=0;sync();say(name+' in pattern '+'ABCDEFGH'[S.cur]+', '+b+' BPM. Yours is back with \u22ef then UNDO BEAT.')}
 let names=null;
 async function programs(sel){sel.replaceChildren(new Option('Asking the S2000...',''));sel.disabled=1;
  try{const AK='0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ#+-.',hex=a=>a.map(b=>b.toString(16).padStart(2,0)).join('');
@@ -201,6 +215,8 @@ $('more').onclick=()=>{const p=P(),ch=el('select');for(let i=0;i<16;i++)ch.add(n
  const pr=el('select');pr.onchange=()=>{if(pr.value!=='')midi(0xC0,+pr.value,0)};programs(pr);
  sheet(el('h2','','PATTERN '+'ABCDEFGH'[S.cur]),rw('S2000',ch,pr),
   rw('TRACKS',key('+ ADD TRACK',()=>{if(p.t.length<16){const L=Math.max(...p.t.map(t=>t.len));p.t.push({n:'TRACK '+(p.t.length+1),no:37+p.t.length,len:L,m:0,c:p.t.length,v:Array(L).fill(0)});sync();shut()}}),key('UNMUTE ALL',()=>{p.t.forEach(t=>t.m=0);sync();shut()})),
+  rw('BEATS',...Object.keys(BEATS).slice(0,4).map(n=>key(n,()=>{beat(n);shut()}))),
+  rw('',...Object.keys(BEATS).slice(4).map(n=>key(n,()=>{beat(n);shut()})),key('UNDO BEAT',()=>{if(!before)return say('No beat to undo');S.p[before.i]=before.p;S.cur=before.i;before=null;sync();shut();say('Your pattern is back')})),
   rw('COPY TO',...'ABCDEFGH'.split('').map((c,i)=>key(c,()=>{if(i!=S.cur){S.p[i]=JSON.parse(JSON.stringify(p));save();say('Copied to '+c)}}))),
   rw('',key('CLEAR STEPS',()=>{p.t.forEach(t=>t.v.fill(0));sync();shut()}),key('NEW KIT',()=>{S.p[S.cur]=fresh();sync();shut()}),key('DONE',shut)))};
 draw();lamp();go();

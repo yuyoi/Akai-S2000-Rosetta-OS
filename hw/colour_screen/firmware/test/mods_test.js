@@ -42,6 +42,11 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));let bad=0;const check=(ok,t)=>{
  if(PIC){await js('scrollTo(0,0)');await sleep(200);await shot(PIC);await js("$('w2').scrollIntoView({block:'start'})");await sleep(300);await shot(PIC.replace('.png','_rows.png'))}
  await js("$('u').onclick()");await sleep(300);await until(idle);check(await js(fresh)==first,'Undo all takes it back');
  await js("$('q2').onclick()");await until(idle);s=await S();check(s.h[0x4C]==8&&s.h[0x59]==50,'Auto pan: LFO 2 into Pan 1 at +50');await js("$('u').onclick()");await sleep(300);await until(idle);
+ // SPACE movers (OG SYSTEMs): Plane = LFO 2 triangle, slow, into Pan 1 +50 and the pitch -4; Whale = slower, pitch +5, Filter 2 +20, pan +25
+ await js("$('q3').onclick()");await until(idle);s=await S();check(s.h[0x62]==0&&s.h[0x1D]==10&&s.h[0x1E]==99&&s.h[0x4C]==8&&s.h[0x59]==50&&s.h[0x57]==8&&s.k.every(k=>k[0x9A]==256-4),'Plane: LFO 2 tri speed 10 into Pan 1 +50, pitch -4 on every keygroup');
+ await js("$('q4').onclick()");await until(idle);s=await S();check(s.h[0x61]==0&&s.h[0x21]==72&&s.h[0x22]==35&&s.k.every(k=>k[0x96]==8)&&s.h[0x62]==3&&s.h[0x4F]==8&&s.h[0x5C]==10,'Drone: LFO 1 buzz on the vibrato, LFO 2 random into pan and Volume 1');
+ await js("$('u').onclick()");await sleep(300);await until(idle);await js("$('q6').onclick()");await until(idle);s=await S();check(s.h[0x1D]==4&&s.h[0x57]==8&&s.k.every(k=>k[0x9A]==5&&k[0x98]==20)&&s.h[0x55]==8&&s.h[0x59]==25,'Whale: LFO 2 speed 4 into pitch +5, Filter 2 +20, Pan 1 +25');
+ await js("$('u').onclick()");await sleep(300);await until(idle);
  // a fast swipe ends on the last value
  await js("for(let v=-50;v<=33;v++){$('a2').value=v;$('a2').oninput()}");await until(idle);s=await S();check(s.k[0][0x97]==33,'a fast swipe ends on the last value');
  await js("$('u').onclick()");await sleep(300);await until(idle);check(await js(fresh)==first,'and Undo all again');

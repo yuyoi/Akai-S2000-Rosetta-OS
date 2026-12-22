@@ -40,6 +40,12 @@ LOG.length=0;keys[1].click();await zz(60);ok('C# makes the kick 37 and plays it'
 document.querySelector('#veil').click();await zz(30);ok('the row shows C#1',document.querySelector('.tr .hd em').textContent=='C#1');
 // another phone changed the pattern
 tell('seq 900 60 0 2 36 4 0 f0f0 38 3 1 0c0');await zz(30);ok('a pattern from the panel shows here',document.querySelectorAll('.tr').length==2&&$('bpm').textContent=='90.0'&&$('sw').textContent=='60%');
+// BEATS (Looney Tuney): BREAKS fills the KIT, 32 steps, its tempo and swing; UNDO BEAT gives the 2-track pattern back
+LOG.length=0;$('more').click();await zz(30);const bk=[...document.querySelectorAll('.sh .key')].find(b=>b.textContent=='BREAKS');ok('the sheet has BEATS',!!bk&&[...document.querySelectorAll('.sh .key')].some(b=>b.textContent=='GABBA'));bk.click();await zz(60);
+ok('BREAKS: 132 BPM, swing 54, 8 tracks',lastSeq().startsWith('seq 1320 54 0 8 '),lastSeq().slice(0,20));ok('its kick: 32 steps, accents and ghost-free',lastSeq().includes(' 36 32 0 f0c0000000cc000000cf000000c00000 '),lastSeq().split(' 36 ')[1].slice(0,40));
+ok('a 16-step hat line repeats to 32',lastSeq().includes(' 42 32 0 '+'c0c0c0c0c0c0c0c0'.repeat(2)));ok('VIEW shows 2 pages',$('pages').children.length==2);
+$('more').click();await zz(30);[...document.querySelectorAll('.sh .key')].find(b=>b.textContent=='UNDO BEAT').click();await zz(60);ok('UNDO BEAT: the old pattern is back',lastSeq().startsWith('seq 900 60 0 2 36 4 0 f0f0 38 3 1 0c0'),lastSeq().slice(0,40));
+$('more').click();await zz(30);[...document.querySelectorAll('.sh .key')].find(b=>b.textContent=='GABBA').click();await zz(60);ok('GABBA: 190 BPM, four on the floor, all accents',lastSeq().startsWith('seq 1900 50 0 8 ')&&lastSeq().includes(' 36 16 0 f000f000f000f000 '),lastSeq().slice(0,60));
 await fetch('/r',{method:'POST',body:R.join('\n')})})().catch(e=>fetch('/r',{method:'POST',body:'FAIL '+e.stack}));
 """
 got = {}; ready = threading.Event()
@@ -58,7 +64,9 @@ class H(http.server.BaseHTTPRequestHandler):
         elif p == '/rs.js': self.out(b'', 'text/javascript')
         else: self.send_error(404)
     def do_POST(self):
-        b = self.rfile.read(int(self.headers['Content-Length'])).decode(); self.out(b'')
+        b = self.rfile.read(int(self.headers['Content-Length'])).decode()
+        if self.path == '/sx': self.send_error(500); return   # no S2000 here: the more-sheet's program list says so
+        self.out(b'')
         if self.path.startswith('/jserr'):   # an old browser telling the panel (web/compat.js): only errors count
             if not ('| loaded,' in b or '| after 8 s' in b or '| sound: clock' in b or '| drag ' in b): got.setdefault('js', []).append(b)
             return

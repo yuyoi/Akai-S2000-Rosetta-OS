@@ -43,6 +43,13 @@ int main() {
      ta == "b 65 0,9 36 84,8 36 0,b 65 0,9 41 84,b 65 127,9 43 84,8 41 0,8 43 0,b 65 0,b 121 0", ta);
   ok("a note that is not held lets go 55% into its step", near(a[2].step, 0.55) && near(a[8].step, 3.55));
 
+  // DEVILFISH: a 4th number = CC 75 just before that note on, a slide too; notes without it send none; a bad one = no pattern
+  auto f = play("bass 1900 0 4 36,84,0,20 41,120,1,90 43,84,0 r", 4);
+  std::string tf = text(f);
+  ok("DEVILFISH: CC 75 = the note's decay right before it",
+     tf == "b 65 0,b 75 20,9 36 84,8 36 0,b 65 0,b 75 90,9 41 120,b 65 127,9 43 84,8 41 0,8 43 0,b 65 0,b 121 0", tf);
+  { Pat q; ok("a decay over 127 is refused", !parse("bass 1900 0 1 36,84,0,128", q)); ok("so is a 5th number", !parse("bass 1900 0 1 36,84,0,20,1", q)); }
+
   // ties: note, tie, tie, rest, note, tie with slide, note, rests = 3 hits, 36 rings 2.55 steps, 41 slides on into 43
   auto b = play("bass 1900 0 16 36,84,1 t1 t0 r 41,84,1 t1 43,84,0 r r r r r r r r r", 16);
   std::string ons; for (auto& e : b) if (e.a >> 4 == 9) ons += (ons.empty() ? "" : ",") + std::to_string(e.b);

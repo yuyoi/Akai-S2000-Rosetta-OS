@@ -3,6 +3,8 @@
 // From the page (socket text): "303" (a 303 page opened)
 //   "bass BPM10 CH LEN  T1 .. TLEN"   T = "r" rest, "t0"/"t1" tie, "N,V,0"/"N,V,1" note N at velocity V.
 //     The last digit of a tie or a note = 1: it is still held when the next step comes (a slide, or a tie follows).
+//     A note may carry a 4th number, "N,V,H,D": CC 75 (DECAY) = D goes out just before it (DEVILFISH on the page: accents get
+//     their own decay). Without it the page's DECAY knob is the only CC 75.
 //     The page works out note, octave, TUNE and ACCENT; the panel only keeps time and does the MIDI order below.
 //   "bplay"   "bstop"
 // To the 303 pages: "brun 1" / "brun 0", "bstep K" (steps since PLAY).
@@ -21,7 +23,7 @@
 #endif
 
 namespace bass {
-struct Step { uint8_t on, n, v, h; };                 // on: 0 rest, 1 note, 2 tie
+struct Step { uint8_t on, n, v, h, d; };              // on: 0 rest, 1 note, 2 tie; d: CC 75 before the note, 255 = none
 struct Pat { uint16_t bpm10 = 1200; uint8_t ch = 0, len = 0; Step s[16]; };
 struct Out { uint8_t m[8][3]; int n = 0; void add(uint8_t a, uint8_t b, uint8_t c) { if (n < 8) { m[n][0] = a; m[n][1] = b; m[n][2] = c; n++; } } };
 struct Voice { int held = -1; };                       // the note the S2000 is holding now
@@ -35,12 +37,13 @@ static bool parse(const char* c, Pat& p) {            // "bass ..." -> p; false 
   for (int i = 0; i < n; i++) {
     while (*c == ' ') c++;
     Step& s = q.s[i];
-    if (*c == 'r') { s = {0, 0, 0, 0}; c++; }
-    else if (*c == 't') { c++; if (*c != '0' && *c != '1') return false; s = {2, 0, 0, (uint8_t)(*c - '0')}; c++; }
+    if (*c == 'r') { s = {0, 0, 0, 0, 255}; c++; }
+    else if (*c == 't') { c++; if (*c != '0' && *c != '1') return false; s = {2, 0, 0, (uint8_t)(*c - '0'), 255}; c++; }
     else {
       long no = strtol(c, &e, 10); if (e == c || no < 0 || no > 127 || *e != ',') return false; c = e + 1;
       long v = strtol(c, &e, 10); if (e == c || v < 1 || v > 127 || *e != ',') return false; c = e + 1;
-      if (*c != '0' && *c != '1') return false; s = {1, (uint8_t)no, (uint8_t)v, (uint8_t)(*c - '0')}; c++;
+      if (*c != '0' && *c != '1') return false; s = {1, (uint8_t)no, (uint8_t)v, (uint8_t)(*c - '0'), 255}; c++;
+      if (*c == ',') { c++; long d = strtol(c, &e, 10); if (e == c || d < 0 || d > 127) return false; s.d = d; c = e; }
     }
     if (*c && *c != ' ') return false;
   }
@@ -55,7 +58,7 @@ static int step(Voice& v, const Pat& p, int i, Out& o) {
   if (s.on == 2 && v.held >= 0) return s.h ? -1 : v.held;                   // a tie: nothing new, it rings on
   if (s.on != 1) { if (v.held >= 0) { o.add(0x80 | ch, v.held, 0); v.held = -1; } return -1; }
   int old = v.held;
-  if (old != s.n) { v.held = s.n; o.add(0xB0 | ch, 65, old < 0 ? 0 : 127); o.add(0x90 | ch, s.n, s.v); if (old >= 0) o.add(0x80 | ch, old, 0); }
+  if (old != s.n) { v.held = s.n; o.add(0xB0 | ch, 65, old < 0 ? 0 : 127); if (s.d < 128) o.add(0xB0 | ch, 75, s.d); o.add(0x90 | ch, s.n, s.v); if (old >= 0) o.add(0x80 | ch, old, 0); }
   return s.h ? -1 : s.n;
 }
 static void let(Voice& v, uint8_t ch, int n, Out& o) { if (v.held == n) { o.add(0x80 | ch, n, 0); v.held = -1; } }

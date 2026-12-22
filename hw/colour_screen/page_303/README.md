@@ -19,6 +19,12 @@ open it in any browser to play it. Not in the panel's firmware yet, not heard on
 - **SOUND** = the S2000's programs. A tap gives one what the slide needs, over /sx like the knobs page: Mono Legato on (header +48h = 1), portamento rate (+6Eh = 40, about 0.1 s an
   octave), its own portamento off (+70h = 0). It reads them back to check. A second tap puts the old values back (as long as the page is open). Only in the S2000's memory.
 - Slide on a step = it glides into the NEXT one, with no new filter hit, like the original.
+- **DEVILFISH** (OG SYSTEMs, 2026-12-22): a drawer that drops down over the knobs. DEVILFISH on / CLASSIC (the 303 as it was) / CLOSE, and 5 knobs; turning one switches it on.
+  ACC DECAY = accents get their own decay (S2000: the panel's clock sends CC 75 just before each note, `bass.h` "N,V,H,D"). SLIDE = glide time (S2000: the RS program's
+  portamento rate +6Eh; higher = faster, measured in the emulator: 90 near at once, 40 about 0.1 s an octave, 15 slow). SOFT ATK = softer start on notes without accent
+  (S2000: ENV1 attack, every note). TRACK = how much the cutoff follows the notes (S2000: filter key track 0-24, the middle 12 = 1:1 = what the RS programs have).
+  DRIVE = overdrive, this phone only. Untouched, DEVILFISH = CLASSIC on the S2000. CLASSIC puts the RS program's own bytes back (while the page is open).
+  The writes are checked against the real OS in the emulator; nobody has heard it yet.
 - Phone upright or rotation locked: the page turns itself.
 - Test: `python test_303.py` (headless Chrome, pretend S2000). Pictures: `python test_303.py shots FOLDER`.
 
