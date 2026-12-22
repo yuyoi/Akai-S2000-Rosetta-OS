@@ -8,6 +8,7 @@
 #include "phones.h"
 #include "nv3007.h"
 #include "web_es5.h"   // every page as served: made from the page sources by web/oldweb.js, so old tablets (Chrome 31 and up) get the same pages
+static String jsErr;   // what old browsers told /jserr
 #include "hd44780.h"
 #include "lcdtap.h"
 #include "scsi.h"
@@ -300,6 +301,8 @@ void setup() {
   http.on("/lite", [] { seenBy(); String p = FPSTR(LITE); p.replace("__CH__", String(MIDI_CHANNEL - 1)); http.sendHeader("Cache-Control", "no-store"); http.send(200, "text/html", p); });   // old tablets (lite.h)
   http.on("/303", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", WEB_303); });
   http.on("/space", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", WEB_SPACE); });
+  http.on("/jserr", HTTP_POST, [] { if (jsErr.length() < 6000) jsErr += http.arg("plain").substring(0, 700) + "\n"; http.send(200, "text/plain", "ok"); });   // old browsers tell their script errors (web/compat.js)
+  http.on("/jserr", HTTP_GET, [] { http.sendHeader("Cache-Control", "no-store"); http.send(200, "text/plain", jsErr.length() ? jsErr : String("nothing yet\n")); });
   http.on("/rs.js", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "application/javascript", WEB_RSJS); });   // RESAMPLE, every page that plays
   http.onNotFound([] { http.sendHeader("Location", "/"); http.send(302, "text/plain", ""); });
   http.on("/ua", [] { String s; for (auto& u : uas) if (u.length()) s += u + "\n"; http.send(200, "text/plain", s.length() ? s : String("nobody yet\n")); });   // which browsers opened the page

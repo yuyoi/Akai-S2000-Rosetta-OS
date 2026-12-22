@@ -5,6 +5,15 @@
   function def(o, n, v) { if (o && !(n in o)) try { O.defineProperty(o, n, { value: v, writable: true, configurable: true }); } catch (e) { o[n] = v; } }
   function each(list, f) { for (var i = 0; i < list.length; i++) f(list[i], i); }
 
+  // ---- an old browser's script errors go to the panel (GET /jserr shows them): an old tablet has no console to look at
+  var oldOne = !(W.CSS && CSS.supports && CSS.supports('display', 'grid')), told = {}, nTold = 0;
+  var tell = function (s) { if (told[s] || nTold > 15) return; told[s] = 1; nTold++; try { var x = new XMLHttpRequest(); x.open('POST', '/jserr', true); x.setRequestHeader('Content-Type', 'text/plain'); x.send(location.pathname + ' | ' + s); } catch (e) {} };
+  if (oldOne) {
+    W.addEventListener('error', function (e) { tell((e.message || 'error') + ' @' + (e.lineno || '?') + ':' + (e.colno || '?') + (e.error && e.error.stack ? ' | ' + String(e.error.stack).slice(0, 300) : '')); }, true);
+    W.addEventListener('load', function () { tell('loaded, ' + innerWidth + 'x' + innerHeight + ' ' + navigator.userAgent); setTimeout(function () { tell('after 8 s: ' + String(D.body && D.body.innerText || '').replace(/\s+/g, ' ').slice(0, 160)); }, 8000); });
+    W.__tell = tell;
+  }
+
   // ---- Symbol.iterator, so for..of and [...x] work on arrays, strings, node lists, Map, Set
   if (typeof W.Symbol != 'function') { var sid = 0; W.Symbol = function (d) { return '@@' + (d || '') + '@' + sid++; }; W.Symbol.iterator = '@@iterator'; }
   var IT = W.Symbol.iterator;
@@ -44,11 +53,11 @@
     var Pr = function (run) {
       var self = this; self._s = 0; self._q = [];
       function settle(s, v) { if (self._s) return; if (s == 1 && v && (typeof v == 'object' || typeof v == 'function')) { var t; try { t = v.then; } catch (e) { return settle(2, e); } if (typeof t == 'function') { var done = 0; try { t.call(v, function (x) { if (!done++) settle(1, x); }, function (x) { if (!done++) settle(2, x); }); } catch (e) { if (!done++) settle(2, e); } return; } }
-        self._s = s; self._v = v; var q = self._q; self._q = []; each(q, function (h) { later(h); }); }
+        self._s = s; self._v = v; var q = self._q; self._q = []; if (s == 2 && W.__tell) setTimeout(function () { if (!self._h) W.__tell('promise failed: ' + (v && (v.stack || v.message) || v)); }, 0); each(q, function (h) { later(h); }); }
       try { run(function (v) { settle(1, v); }, function (e) { settle(2, e); }); } catch (e) { settle(2, e); }
     };
     Pr.prototype.then = function (ok, no) {
-      var self = this;
+      var self = this; self._h = 1;
       return new Pr(function (res, rej) {
         function h() { var f = self._s == 1 ? ok : no; if (typeof f != 'function') return (self._s == 1 ? res : rej)(self._v); try { res(f(self._v)); } catch (e) { rej(e); } }
         if (self._s) later(h); else self._q.push(h);
@@ -283,6 +292,21 @@
         var b = o.body; x.send(b == null ? null : b instanceof ArrayBuffer || typeof b == 'string' || (W.Blob && b instanceof Blob) || (W.FormData && b instanceof FormData) ? b : b.buffer ? b : String(b));
       });
     };
+  }
+
+  // ---- sound on old tablets: it stays locked (the clock does not move) until a sound starts inside a tap, so one silent
+  // sample is played on every tap until it runs; and the panel is told whether it runs
+  if (oldOne) {
+    var RealAC = W.AudioContext || W.webkitAudioContext, ctxs = [];
+    if (!RealAC) tell('no Web Audio in this browser');
+    else {
+      var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
+      Wrap.prototype = RealAC.prototype;
+      var unlock = function () { each(ctxs, function (c) { if (c.currentTime > 0 && c.__un) return; try { var b = c.createBuffer(1, 1, c.sampleRate), s = c.createBufferSource(); s.buffer = b; s.connect(c.destination); (s.start || s.noteOn).call(s, 0); c.__un = 1; if (c.resume) c.resume(); } catch (e) { tell('sound unlock: ' + e.message); } }); };
+      D.addEventListener('touchend', unlock, true); D.addEventListener('click', unlock, true); D.addEventListener('touchstart', unlock, true);
+      if (W.webkitAudioContext) W.webkitAudioContext = Wrap;
+      if (W.AudioContext) W.AudioContext = Wrap;
+    }
   }
 
   // ---- sound: old Chrome calls it webkitAudioContext and decodeAudioData had no promise

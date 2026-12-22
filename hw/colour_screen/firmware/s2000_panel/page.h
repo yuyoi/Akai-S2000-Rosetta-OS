@@ -96,7 +96,7 @@ TH.forEach((n,i)=>$('th').add(new Option('THEME: '+n,i)));
 function theme(i){if(!TH[i])return;document.body.dataset.theme=TH[i];$('th').value=i;keep('th',i);const c=getComputedStyle(document.body);const on=c.getPropertyValue('--lcd-on').trim();document.body.style.setProperty('--mix',on=='rainbow'?'linear-gradient(90deg,red,#ff0,#0f0,#0ff,#44f,#f0f)':on.includes(',')?`linear-gradient(90deg,${on})`:`linear-gradient(90deg,${on} 60%,${c.getPropertyValue('--lcd').trim()} 60%)`);document.querySelector('[name=theme-color]').content=c.getPropertyValue('--case').trim();draw(cells)}
 const swap=i=>{theme(i);if(ws.readyState==1)ws.send('theme '+i)};$('th').onchange=()=>swap(+$('th').value);$('col').onclick=()=>swap((+$('th').value+1)%TH.length);
 function draw(b){cells=b;const c=getComputedStyle(document.body),v=n=>c.getPropertyValue(n).trim(),no=v('--lcd-off');let yes=v('--lcd-on');g.fillStyle=v('--lcd');g.fillRect(0,0,856,200);
- if(yes=='rainbow'){yes=g.createLinearGradient(0,0,856,0);for(let i=0;i<=12;i++)yes.addColorStop(i/12,`hsl(${i*30} 100% ${i>6&&i<10?68:55}%)`)}
+ if(yes=='rainbow'){yes=g.createLinearGradient(0,0,856,0);for(let i=0;i<=12;i++)yes.addColorStop(i/12,`hsl(${i*30},100%,${i>6&&i<10?68:55}%)`)}
  else if(yes.includes(',')){const a=yes.split(',');yes=g.createLinearGradient(0,0,856,0);a.forEach((x,i)=>yes.addColorStop(i/(a.length-1),x.trim()))}
  for(let c=0;c<32;c++)for(let y=0;y<8;y++){const r=b[1+c*8+y];for(let x=0;x<5;x++){g.fillStyle=r>>(4-x)&1?yes:no;g.fillRect(16+(c&15)*52+x*9,12+(c>>4)*92+y*10,8,9)}}}
 theme(+(keep('th')||0));

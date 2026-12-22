@@ -12,6 +12,20 @@ static const char WEB_PAGE[] PROGMEM = R"WPAGE(<!doctype html><html lang=en><met
         } }
     function each(list, f) { for (var i = 0; i < list.length; i++)
         f(list[i], i); }
+    var oldOne = !(W.CSS && CSS.supports && CSS.supports('display', 'grid')), told = {}, nTold = 0;
+    var tell = function (s) { if (told[s] || nTold > 15)
+        return; told[s] = 1; nTold++; try {
+        var x = new XMLHttpRequest();
+        x.open('POST', '/jserr', true);
+        x.setRequestHeader('Content-Type', 'text/plain');
+        x.send(location.pathname + ' | ' + s);
+    }
+    catch (e) { } };
+    if (oldOne) {
+        W.addEventListener('error', function (e) { tell((e.message || 'error') + ' @' + (e.lineno || '?') + ':' + (e.colno || '?') + (e.error && e.error.stack ? ' | ' + String(e.error.stack).slice(0, 300) : '')); }, true);
+        W.addEventListener('load', function () { tell('loaded, ' + innerWidth + 'x' + innerHeight + ' ' + navigator.userAgent); setTimeout(function () { tell('after 8 s: ' + String(D.body && D.body.innerText || '').replace(/\s+/g, ' ').slice(0, 160)); }, 8000); });
+        W.__tell = tell;
+    }
     if (typeof W.Symbol != 'function') {
         var sid = 0;
         W.Symbol = function (d) { return '@@' + (d || '') + '@' + sid++; };
@@ -97,6 +111,9 @@ static const char WEB_PAGE[] PROGMEM = R"WPAGE(<!doctype html><html lang=en><met
                 self._v = v;
                 var q = self._q;
                 self._q = [];
+                if (s == 2 && W.__tell)
+                    setTimeout(function () { if (!self._h)
+                        W.__tell('promise failed: ' + (v && (v.stack || v.message) || v)); }, 0);
                 each(q, function (h) { later(h); });
             }
             try {
@@ -108,6 +125,7 @@ static const char WEB_PAGE[] PROGMEM = R"WPAGE(<!doctype html><html lang=en><met
         };
         Pr.prototype.then = function (ok, no) {
             var self = this;
+            self._h = 1;
             return new Pr(function (res, rej) {
                 function h() { var f = self._s == 1 ? ok : no; if (typeof f != 'function')
                     return (self._s == 1 ? res : rej)(self._v); try {
@@ -531,6 +549,35 @@ static const char WEB_PAGE[] PROGMEM = R"WPAGE(<!doctype html><html lang=en><met
                 x.send(b == null ? null : b instanceof ArrayBuffer || typeof b == 'string' || (W.Blob && b instanceof Blob) || (W.FormData && b instanceof FormData) ? b : b.buffer ? b : String(b));
             });
         };
+    }
+    if (oldOne) {
+        var RealAC = W.AudioContext || W.webkitAudioContext, ctxs = [];
+        if (!RealAC)
+            tell('no Web Audio in this browser');
+        else {
+            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
+            Wrap.prototype = RealAC.prototype;
+            var unlock = function () { each(ctxs, function (c) { if (c.currentTime > 0 && c.__un)
+                return; try {
+                var b = c.createBuffer(1, 1, c.sampleRate), s = c.createBufferSource();
+                s.buffer = b;
+                s.connect(c.destination);
+                (s.start || s.noteOn).call(s, 0);
+                c.__un = 1;
+                if (c.resume)
+                    c.resume();
+            }
+            catch (e) {
+                tell('sound unlock: ' + e.message);
+            } }); };
+            D.addEventListener('touchend', unlock, true);
+            D.addEventListener('click', unlock, true);
+            D.addEventListener('touchstart', unlock, true);
+            if (W.webkitAudioContext)
+                W.webkitAudioContext = Wrap;
+            if (W.AudioContext)
+                W.AudioContext = Wrap;
+        }
     }
     if (!W.AudioContext && W.webkitAudioContext) {
         W.AudioContext = W.webkitAudioContext;
@@ -1108,7 +1155,7 @@ function draw(b) {
     if (yes == 'rainbow') {
         yes = g.createLinearGradient(0, 0, 856, 0);
         for (var i = 0; i <= 12; i++)
-            yes.addColorStop(i / 12, "hsl(".concat(i * 30, " 100% ").concat(i > 6 && i < 10 ? 68 : 55, "%)"));
+            yes.addColorStop(i / 12, "hsl(".concat(i * 30, ",100%,").concat(i > 6 && i < 10 ? 68 : 55, "%)"));
     }
     else if (yes.includes(',')) {
         var a_1 = yes.split(',');
@@ -1434,6 +1481,20 @@ static const char WEB_KNOBS[] PROGMEM = R"WKNOB(<!doctype html><html lang=en><me
         } }
     function each(list, f) { for (var i = 0; i < list.length; i++)
         f(list[i], i); }
+    var oldOne = !(W.CSS && CSS.supports && CSS.supports('display', 'grid')), told = {}, nTold = 0;
+    var tell = function (s) { if (told[s] || nTold > 15)
+        return; told[s] = 1; nTold++; try {
+        var x = new XMLHttpRequest();
+        x.open('POST', '/jserr', true);
+        x.setRequestHeader('Content-Type', 'text/plain');
+        x.send(location.pathname + ' | ' + s);
+    }
+    catch (e) { } };
+    if (oldOne) {
+        W.addEventListener('error', function (e) { tell((e.message || 'error') + ' @' + (e.lineno || '?') + ':' + (e.colno || '?') + (e.error && e.error.stack ? ' | ' + String(e.error.stack).slice(0, 300) : '')); }, true);
+        W.addEventListener('load', function () { tell('loaded, ' + innerWidth + 'x' + innerHeight + ' ' + navigator.userAgent); setTimeout(function () { tell('after 8 s: ' + String(D.body && D.body.innerText || '').replace(/\s+/g, ' ').slice(0, 160)); }, 8000); });
+        W.__tell = tell;
+    }
     if (typeof W.Symbol != 'function') {
         var sid = 0;
         W.Symbol = function (d) { return '@@' + (d || '') + '@' + sid++; };
@@ -1519,6 +1580,9 @@ static const char WEB_KNOBS[] PROGMEM = R"WKNOB(<!doctype html><html lang=en><me
                 self._v = v;
                 var q = self._q;
                 self._q = [];
+                if (s == 2 && W.__tell)
+                    setTimeout(function () { if (!self._h)
+                        W.__tell('promise failed: ' + (v && (v.stack || v.message) || v)); }, 0);
                 each(q, function (h) { later(h); });
             }
             try {
@@ -1530,6 +1594,7 @@ static const char WEB_KNOBS[] PROGMEM = R"WKNOB(<!doctype html><html lang=en><me
         };
         Pr.prototype.then = function (ok, no) {
             var self = this;
+            self._h = 1;
             return new Pr(function (res, rej) {
                 function h() { var f = self._s == 1 ? ok : no; if (typeof f != 'function')
                     return (self._s == 1 ? res : rej)(self._v); try {
@@ -1953,6 +2018,35 @@ static const char WEB_KNOBS[] PROGMEM = R"WKNOB(<!doctype html><html lang=en><me
                 x.send(b == null ? null : b instanceof ArrayBuffer || typeof b == 'string' || (W.Blob && b instanceof Blob) || (W.FormData && b instanceof FormData) ? b : b.buffer ? b : String(b));
             });
         };
+    }
+    if (oldOne) {
+        var RealAC = W.AudioContext || W.webkitAudioContext, ctxs = [];
+        if (!RealAC)
+            tell('no Web Audio in this browser');
+        else {
+            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
+            Wrap.prototype = RealAC.prototype;
+            var unlock = function () { each(ctxs, function (c) { if (c.currentTime > 0 && c.__un)
+                return; try {
+                var b = c.createBuffer(1, 1, c.sampleRate), s = c.createBufferSource();
+                s.buffer = b;
+                s.connect(c.destination);
+                (s.start || s.noteOn).call(s, 0);
+                c.__un = 1;
+                if (c.resume)
+                    c.resume();
+            }
+            catch (e) {
+                tell('sound unlock: ' + e.message);
+            } }); };
+            D.addEventListener('touchend', unlock, true);
+            D.addEventListener('click', unlock, true);
+            D.addEventListener('touchstart', unlock, true);
+            if (W.webkitAudioContext)
+                W.webkitAudioContext = Wrap;
+            if (W.AudioContext)
+                W.AudioContext = Wrap;
+        }
     }
     if (!W.AudioContext && W.webkitAudioContext) {
         W.AudioContext = W.webkitAudioContext;
@@ -3078,6 +3172,20 @@ static const char WEB_SPACE[] PROGMEM = R"WSPAC(<!doctype html><html lang=en><me
         } }
     function each(list, f) { for (var i = 0; i < list.length; i++)
         f(list[i], i); }
+    var oldOne = !(W.CSS && CSS.supports && CSS.supports('display', 'grid')), told = {}, nTold = 0;
+    var tell = function (s) { if (told[s] || nTold > 15)
+        return; told[s] = 1; nTold++; try {
+        var x = new XMLHttpRequest();
+        x.open('POST', '/jserr', true);
+        x.setRequestHeader('Content-Type', 'text/plain');
+        x.send(location.pathname + ' | ' + s);
+    }
+    catch (e) { } };
+    if (oldOne) {
+        W.addEventListener('error', function (e) { tell((e.message || 'error') + ' @' + (e.lineno || '?') + ':' + (e.colno || '?') + (e.error && e.error.stack ? ' | ' + String(e.error.stack).slice(0, 300) : '')); }, true);
+        W.addEventListener('load', function () { tell('loaded, ' + innerWidth + 'x' + innerHeight + ' ' + navigator.userAgent); setTimeout(function () { tell('after 8 s: ' + String(D.body && D.body.innerText || '').replace(/\s+/g, ' ').slice(0, 160)); }, 8000); });
+        W.__tell = tell;
+    }
     if (typeof W.Symbol != 'function') {
         var sid = 0;
         W.Symbol = function (d) { return '@@' + (d || '') + '@' + sid++; };
@@ -3163,6 +3271,9 @@ static const char WEB_SPACE[] PROGMEM = R"WSPAC(<!doctype html><html lang=en><me
                 self._v = v;
                 var q = self._q;
                 self._q = [];
+                if (s == 2 && W.__tell)
+                    setTimeout(function () { if (!self._h)
+                        W.__tell('promise failed: ' + (v && (v.stack || v.message) || v)); }, 0);
                 each(q, function (h) { later(h); });
             }
             try {
@@ -3174,6 +3285,7 @@ static const char WEB_SPACE[] PROGMEM = R"WSPAC(<!doctype html><html lang=en><me
         };
         Pr.prototype.then = function (ok, no) {
             var self = this;
+            self._h = 1;
             return new Pr(function (res, rej) {
                 function h() { var f = self._s == 1 ? ok : no; if (typeof f != 'function')
                     return (self._s == 1 ? res : rej)(self._v); try {
@@ -3597,6 +3709,35 @@ static const char WEB_SPACE[] PROGMEM = R"WSPAC(<!doctype html><html lang=en><me
                 x.send(b == null ? null : b instanceof ArrayBuffer || typeof b == 'string' || (W.Blob && b instanceof Blob) || (W.FormData && b instanceof FormData) ? b : b.buffer ? b : String(b));
             });
         };
+    }
+    if (oldOne) {
+        var RealAC = W.AudioContext || W.webkitAudioContext, ctxs = [];
+        if (!RealAC)
+            tell('no Web Audio in this browser');
+        else {
+            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
+            Wrap.prototype = RealAC.prototype;
+            var unlock = function () { each(ctxs, function (c) { if (c.currentTime > 0 && c.__un)
+                return; try {
+                var b = c.createBuffer(1, 1, c.sampleRate), s = c.createBufferSource();
+                s.buffer = b;
+                s.connect(c.destination);
+                (s.start || s.noteOn).call(s, 0);
+                c.__un = 1;
+                if (c.resume)
+                    c.resume();
+            }
+            catch (e) {
+                tell('sound unlock: ' + e.message);
+            } }); };
+            D.addEventListener('touchend', unlock, true);
+            D.addEventListener('click', unlock, true);
+            D.addEventListener('touchstart', unlock, true);
+            if (W.webkitAudioContext)
+                W.webkitAudioContext = Wrap;
+            if (W.AudioContext)
+                W.AudioContext = Wrap;
+        }
     }
     if (!W.AudioContext && W.webkitAudioContext) {
         W.AudioContext = W.webkitAudioContext;
@@ -4921,6 +5062,20 @@ static const char WEB_SOUNDS[] PROGMEM = R"WSOUN(<!doctype html><html lang=en><m
         } }
     function each(list, f) { for (var i = 0; i < list.length; i++)
         f(list[i], i); }
+    var oldOne = !(W.CSS && CSS.supports && CSS.supports('display', 'grid')), told = {}, nTold = 0;
+    var tell = function (s) { if (told[s] || nTold > 15)
+        return; told[s] = 1; nTold++; try {
+        var x = new XMLHttpRequest();
+        x.open('POST', '/jserr', true);
+        x.setRequestHeader('Content-Type', 'text/plain');
+        x.send(location.pathname + ' | ' + s);
+    }
+    catch (e) { } };
+    if (oldOne) {
+        W.addEventListener('error', function (e) { tell((e.message || 'error') + ' @' + (e.lineno || '?') + ':' + (e.colno || '?') + (e.error && e.error.stack ? ' | ' + String(e.error.stack).slice(0, 300) : '')); }, true);
+        W.addEventListener('load', function () { tell('loaded, ' + innerWidth + 'x' + innerHeight + ' ' + navigator.userAgent); setTimeout(function () { tell('after 8 s: ' + String(D.body && D.body.innerText || '').replace(/\s+/g, ' ').slice(0, 160)); }, 8000); });
+        W.__tell = tell;
+    }
     if (typeof W.Symbol != 'function') {
         var sid = 0;
         W.Symbol = function (d) { return '@@' + (d || '') + '@' + sid++; };
@@ -5006,6 +5161,9 @@ static const char WEB_SOUNDS[] PROGMEM = R"WSOUN(<!doctype html><html lang=en><m
                 self._v = v;
                 var q = self._q;
                 self._q = [];
+                if (s == 2 && W.__tell)
+                    setTimeout(function () { if (!self._h)
+                        W.__tell('promise failed: ' + (v && (v.stack || v.message) || v)); }, 0);
                 each(q, function (h) { later(h); });
             }
             try {
@@ -5017,6 +5175,7 @@ static const char WEB_SOUNDS[] PROGMEM = R"WSOUN(<!doctype html><html lang=en><m
         };
         Pr.prototype.then = function (ok, no) {
             var self = this;
+            self._h = 1;
             return new Pr(function (res, rej) {
                 function h() { var f = self._s == 1 ? ok : no; if (typeof f != 'function')
                     return (self._s == 1 ? res : rej)(self._v); try {
@@ -5440,6 +5599,35 @@ static const char WEB_SOUNDS[] PROGMEM = R"WSOUN(<!doctype html><html lang=en><m
                 x.send(b == null ? null : b instanceof ArrayBuffer || typeof b == 'string' || (W.Blob && b instanceof Blob) || (W.FormData && b instanceof FormData) ? b : b.buffer ? b : String(b));
             });
         };
+    }
+    if (oldOne) {
+        var RealAC = W.AudioContext || W.webkitAudioContext, ctxs = [];
+        if (!RealAC)
+            tell('no Web Audio in this browser');
+        else {
+            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
+            Wrap.prototype = RealAC.prototype;
+            var unlock = function () { each(ctxs, function (c) { if (c.currentTime > 0 && c.__un)
+                return; try {
+                var b = c.createBuffer(1, 1, c.sampleRate), s = c.createBufferSource();
+                s.buffer = b;
+                s.connect(c.destination);
+                (s.start || s.noteOn).call(s, 0);
+                c.__un = 1;
+                if (c.resume)
+                    c.resume();
+            }
+            catch (e) {
+                tell('sound unlock: ' + e.message);
+            } }); };
+            D.addEventListener('touchend', unlock, true);
+            D.addEventListener('click', unlock, true);
+            D.addEventListener('touchstart', unlock, true);
+            if (W.webkitAudioContext)
+                W.webkitAudioContext = Wrap;
+            if (W.AudioContext)
+                W.AudioContext = Wrap;
+        }
     }
     if (!W.AudioContext && W.webkitAudioContext) {
         W.AudioContext = W.webkitAudioContext;
@@ -6565,6 +6753,20 @@ static const char WEB_FORM[] PROGMEM = R"WFORM(<!doctype html><html lang=en><met
         } }
     function each(list, f) { for (var i = 0; i < list.length; i++)
         f(list[i], i); }
+    var oldOne = !(W.CSS && CSS.supports && CSS.supports('display', 'grid')), told = {}, nTold = 0;
+    var tell = function (s) { if (told[s] || nTold > 15)
+        return; told[s] = 1; nTold++; try {
+        var x = new XMLHttpRequest();
+        x.open('POST', '/jserr', true);
+        x.setRequestHeader('Content-Type', 'text/plain');
+        x.send(location.pathname + ' | ' + s);
+    }
+    catch (e) { } };
+    if (oldOne) {
+        W.addEventListener('error', function (e) { tell((e.message || 'error') + ' @' + (e.lineno || '?') + ':' + (e.colno || '?') + (e.error && e.error.stack ? ' | ' + String(e.error.stack).slice(0, 300) : '')); }, true);
+        W.addEventListener('load', function () { tell('loaded, ' + innerWidth + 'x' + innerHeight + ' ' + navigator.userAgent); setTimeout(function () { tell('after 8 s: ' + String(D.body && D.body.innerText || '').replace(/\s+/g, ' ').slice(0, 160)); }, 8000); });
+        W.__tell = tell;
+    }
     if (typeof W.Symbol != 'function') {
         var sid = 0;
         W.Symbol = function (d) { return '@@' + (d || '') + '@' + sid++; };
@@ -6650,6 +6852,9 @@ static const char WEB_FORM[] PROGMEM = R"WFORM(<!doctype html><html lang=en><met
                 self._v = v;
                 var q = self._q;
                 self._q = [];
+                if (s == 2 && W.__tell)
+                    setTimeout(function () { if (!self._h)
+                        W.__tell('promise failed: ' + (v && (v.stack || v.message) || v)); }, 0);
                 each(q, function (h) { later(h); });
             }
             try {
@@ -6661,6 +6866,7 @@ static const char WEB_FORM[] PROGMEM = R"WFORM(<!doctype html><html lang=en><met
         };
         Pr.prototype.then = function (ok, no) {
             var self = this;
+            self._h = 1;
             return new Pr(function (res, rej) {
                 function h() { var f = self._s == 1 ? ok : no; if (typeof f != 'function')
                     return (self._s == 1 ? res : rej)(self._v); try {
@@ -7084,6 +7290,35 @@ static const char WEB_FORM[] PROGMEM = R"WFORM(<!doctype html><html lang=en><met
                 x.send(b == null ? null : b instanceof ArrayBuffer || typeof b == 'string' || (W.Blob && b instanceof Blob) || (W.FormData && b instanceof FormData) ? b : b.buffer ? b : String(b));
             });
         };
+    }
+    if (oldOne) {
+        var RealAC = W.AudioContext || W.webkitAudioContext, ctxs = [];
+        if (!RealAC)
+            tell('no Web Audio in this browser');
+        else {
+            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
+            Wrap.prototype = RealAC.prototype;
+            var unlock = function () { each(ctxs, function (c) { if (c.currentTime > 0 && c.__un)
+                return; try {
+                var b = c.createBuffer(1, 1, c.sampleRate), s = c.createBufferSource();
+                s.buffer = b;
+                s.connect(c.destination);
+                (s.start || s.noteOn).call(s, 0);
+                c.__un = 1;
+                if (c.resume)
+                    c.resume();
+            }
+            catch (e) {
+                tell('sound unlock: ' + e.message);
+            } }); };
+            D.addEventListener('touchend', unlock, true);
+            D.addEventListener('click', unlock, true);
+            D.addEventListener('touchstart', unlock, true);
+            if (W.webkitAudioContext)
+                W.webkitAudioContext = Wrap;
+            if (W.AudioContext)
+                W.AudioContext = Wrap;
+        }
     }
     if (!W.AudioContext && W.webkitAudioContext) {
         W.AudioContext = W.webkitAudioContext;
@@ -7277,6 +7512,20 @@ static const char WEB_303[] PROGMEM = R"W303(<!doctype html><html lang=en><meta 
         } }
     function each(list, f) { for (var i = 0; i < list.length; i++)
         f(list[i], i); }
+    var oldOne = !(W.CSS && CSS.supports && CSS.supports('display', 'grid')), told = {}, nTold = 0;
+    var tell = function (s) { if (told[s] || nTold > 15)
+        return; told[s] = 1; nTold++; try {
+        var x = new XMLHttpRequest();
+        x.open('POST', '/jserr', true);
+        x.setRequestHeader('Content-Type', 'text/plain');
+        x.send(location.pathname + ' | ' + s);
+    }
+    catch (e) { } };
+    if (oldOne) {
+        W.addEventListener('error', function (e) { tell((e.message || 'error') + ' @' + (e.lineno || '?') + ':' + (e.colno || '?') + (e.error && e.error.stack ? ' | ' + String(e.error.stack).slice(0, 300) : '')); }, true);
+        W.addEventListener('load', function () { tell('loaded, ' + innerWidth + 'x' + innerHeight + ' ' + navigator.userAgent); setTimeout(function () { tell('after 8 s: ' + String(D.body && D.body.innerText || '').replace(/\s+/g, ' ').slice(0, 160)); }, 8000); });
+        W.__tell = tell;
+    }
     if (typeof W.Symbol != 'function') {
         var sid = 0;
         W.Symbol = function (d) { return '@@' + (d || '') + '@' + sid++; };
@@ -7362,6 +7611,9 @@ static const char WEB_303[] PROGMEM = R"W303(<!doctype html><html lang=en><meta 
                 self._v = v;
                 var q = self._q;
                 self._q = [];
+                if (s == 2 && W.__tell)
+                    setTimeout(function () { if (!self._h)
+                        W.__tell('promise failed: ' + (v && (v.stack || v.message) || v)); }, 0);
                 each(q, function (h) { later(h); });
             }
             try {
@@ -7373,6 +7625,7 @@ static const char WEB_303[] PROGMEM = R"W303(<!doctype html><html lang=en><meta 
         };
         Pr.prototype.then = function (ok, no) {
             var self = this;
+            self._h = 1;
             return new Pr(function (res, rej) {
                 function h() { var f = self._s == 1 ? ok : no; if (typeof f != 'function')
                     return (self._s == 1 ? res : rej)(self._v); try {
@@ -7796,6 +8049,35 @@ static const char WEB_303[] PROGMEM = R"W303(<!doctype html><html lang=en><meta 
                 x.send(b == null ? null : b instanceof ArrayBuffer || typeof b == 'string' || (W.Blob && b instanceof Blob) || (W.FormData && b instanceof FormData) ? b : b.buffer ? b : String(b));
             });
         };
+    }
+    if (oldOne) {
+        var RealAC = W.AudioContext || W.webkitAudioContext, ctxs = [];
+        if (!RealAC)
+            tell('no Web Audio in this browser');
+        else {
+            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
+            Wrap.prototype = RealAC.prototype;
+            var unlock = function () { each(ctxs, function (c) { if (c.currentTime > 0 && c.__un)
+                return; try {
+                var b = c.createBuffer(1, 1, c.sampleRate), s = c.createBufferSource();
+                s.buffer = b;
+                s.connect(c.destination);
+                (s.start || s.noteOn).call(s, 0);
+                c.__un = 1;
+                if (c.resume)
+                    c.resume();
+            }
+            catch (e) {
+                tell('sound unlock: ' + e.message);
+            } }); };
+            D.addEventListener('touchend', unlock, true);
+            D.addEventListener('click', unlock, true);
+            D.addEventListener('touchstart', unlock, true);
+            if (W.webkitAudioContext)
+                W.webkitAudioContext = Wrap;
+            if (W.AudioContext)
+                W.AudioContext = Wrap;
+        }
     }
     if (!W.AudioContext && W.webkitAudioContext) {
         W.AudioContext = W.webkitAudioContext;
@@ -8419,7 +8701,7 @@ var FONT = {};
 FONT["'"] = [0, 5, 3];
 var LCDS = [['#080c10', '#101820', 'rainbow'], ['#b9c49a', '#b0bb91', '#1f2a1c'], ['#120a00', '#1f1300', '#ffa726'], ['#0b2d8f', '#1438a0', '#f2f8ff'], ['#0d0428', '#1b0c3c', '#ffd24a,#ff7f50,#ff4f9a'], ['#020a03', '#081407', '#3dff5a'], ['#0b0e10', '#171b1e', '#8d979e,#ffffff,#8d979e,#ffffff,#8d979e'], ['#070612', '#110f22', '#8f45ff,#6450ff,#4a74ff,#6450ff,#9a45ff,#d05cff']];
 var COL, TH = 0;
-var inks = function () { return COL[2] == 'rainbow' ? [0, 60, 120, 180, 240, 300, 360].map(function (h) { return "hsl(".concat(h, " 100% ").concat(h == 240 ? 70 : 55, "%)"); }) : COL[2].split(','); };
+var inks = function () { return COL[2] == 'rainbow' ? [0, 60, 120, 180, 240, 300, 360].map(function (h) { return "hsl(".concat(h, ",100%,").concat(h == 240 ? 70 : 55, "%)"); }) : COL[2].split(','); };
 var HUES = '#ff3b30 #ff6f4d #ff9a1f #ffc81f #f4f03a #a6f02c #2fe05a #1fe0b4 #28c8ff #5a86ff #a46bff #ff55d0 #ff3b30'.split(' '), CODE = [0, '#1f2a1c', '#ff6a3d,#ffa726,#fff07a', '#63d2ff,#b9ecff,#ffffff', '#ffe36a,#ff7f50,#ff4fb4', '#19c9b0,#3dff5a,#e2ff5a', '#7d878e,#ffffff', '#4a8cff,#8f5aff,#ff6cf0'], DIM = '#9fb0bc #4c5a42 #b07020 #a9c4f2 #b08ad0 #2c9a41 #8d979e #8e86c8'.split(' ');
 var hue = function (n) { if (!CODE[TH])
     return HUES[n]; var a = CODE[TH].split(','), t = n / 12 * (a.length - 1), i = Math.min(a.length - 2, t | 0), v = function (x, k) { return parseInt(x.slice(k, k + 2), 16); }; return a[1] ? '#' + [1, 3, 5].map(function (k) { return Math.round(v(a[i], k) + (v(a[i + 1], k) - v(a[i], k)) * (t - i)).toString(16).padStart(2, '0'); }).join('') : a[0]; };
@@ -9203,6 +9485,20 @@ static const char WEB_DRUMS[] PROGMEM = R"WDRUM(<!doctype html><html lang=en><me
         } }
     function each(list, f) { for (var i = 0; i < list.length; i++)
         f(list[i], i); }
+    var oldOne = !(W.CSS && CSS.supports && CSS.supports('display', 'grid')), told = {}, nTold = 0;
+    var tell = function (s) { if (told[s] || nTold > 15)
+        return; told[s] = 1; nTold++; try {
+        var x = new XMLHttpRequest();
+        x.open('POST', '/jserr', true);
+        x.setRequestHeader('Content-Type', 'text/plain');
+        x.send(location.pathname + ' | ' + s);
+    }
+    catch (e) { } };
+    if (oldOne) {
+        W.addEventListener('error', function (e) { tell((e.message || 'error') + ' @' + (e.lineno || '?') + ':' + (e.colno || '?') + (e.error && e.error.stack ? ' | ' + String(e.error.stack).slice(0, 300) : '')); }, true);
+        W.addEventListener('load', function () { tell('loaded, ' + innerWidth + 'x' + innerHeight + ' ' + navigator.userAgent); setTimeout(function () { tell('after 8 s: ' + String(D.body && D.body.innerText || '').replace(/\s+/g, ' ').slice(0, 160)); }, 8000); });
+        W.__tell = tell;
+    }
     if (typeof W.Symbol != 'function') {
         var sid = 0;
         W.Symbol = function (d) { return '@@' + (d || '') + '@' + sid++; };
@@ -9288,6 +9584,9 @@ static const char WEB_DRUMS[] PROGMEM = R"WDRUM(<!doctype html><html lang=en><me
                 self._v = v;
                 var q = self._q;
                 self._q = [];
+                if (s == 2 && W.__tell)
+                    setTimeout(function () { if (!self._h)
+                        W.__tell('promise failed: ' + (v && (v.stack || v.message) || v)); }, 0);
                 each(q, function (h) { later(h); });
             }
             try {
@@ -9299,6 +9598,7 @@ static const char WEB_DRUMS[] PROGMEM = R"WDRUM(<!doctype html><html lang=en><me
         };
         Pr.prototype.then = function (ok, no) {
             var self = this;
+            self._h = 1;
             return new Pr(function (res, rej) {
                 function h() { var f = self._s == 1 ? ok : no; if (typeof f != 'function')
                     return (self._s == 1 ? res : rej)(self._v); try {
@@ -9722,6 +10022,35 @@ static const char WEB_DRUMS[] PROGMEM = R"WDRUM(<!doctype html><html lang=en><me
                 x.send(b == null ? null : b instanceof ArrayBuffer || typeof b == 'string' || (W.Blob && b instanceof Blob) || (W.FormData && b instanceof FormData) ? b : b.buffer ? b : String(b));
             });
         };
+    }
+    if (oldOne) {
+        var RealAC = W.AudioContext || W.webkitAudioContext, ctxs = [];
+        if (!RealAC)
+            tell('no Web Audio in this browser');
+        else {
+            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
+            Wrap.prototype = RealAC.prototype;
+            var unlock = function () { each(ctxs, function (c) { if (c.currentTime > 0 && c.__un)
+                return; try {
+                var b = c.createBuffer(1, 1, c.sampleRate), s = c.createBufferSource();
+                s.buffer = b;
+                s.connect(c.destination);
+                (s.start || s.noteOn).call(s, 0);
+                c.__un = 1;
+                if (c.resume)
+                    c.resume();
+            }
+            catch (e) {
+                tell('sound unlock: ' + e.message);
+            } }); };
+            D.addEventListener('touchend', unlock, true);
+            D.addEventListener('click', unlock, true);
+            D.addEventListener('touchstart', unlock, true);
+            if (W.webkitAudioContext)
+                W.webkitAudioContext = Wrap;
+            if (W.AudioContext)
+                W.AudioContext = Wrap;
+        }
     }
     if (!W.AudioContext && W.webkitAudioContext) {
         W.AudioContext = W.webkitAudioContext;

@@ -252,6 +252,9 @@ function doCSS(css, report, all, dyn) {
 // ---- code
 const WINDOW = fs.readFileSync(path.join(__dirname, 'window_names.txt'), 'utf8').split(/\s+/).filter(Boolean);
 function doJS(js, where, report) {
+  // colours written the new way (no commas: hsl(30 100% 50%)): old browsers throw on them in canvas and ignore them in styles
+  for (const m of js.matchAll(/\b(hsla?|rgba?)\((?![^()]*,)[^()]*\s[^()]*\)/g)) report.push(where + ': colour without commas, old browsers cannot read it: ' + m[0]);
+
   const r = ts.transpileModule(js, { reportDiagnostics: true, compilerOptions: { target: ts.ScriptTarget.ES5, downlevelIteration: true, removeComments: true, newLine: ts.NewLineKind.LineFeed, noEmitHelpers: false } });
   for (const d of r.diagnostics || []) report.push(where + ': ' + ts.flattenDiagnosticMessageText(d.messageText, '\n'));
   let out = r.outputText;
