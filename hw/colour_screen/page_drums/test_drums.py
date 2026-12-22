@@ -60,7 +60,7 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         b = self.rfile.read(int(self.headers['Content-Length'])).decode(); self.out(b'')
         if self.path.startswith('/jserr'):   # an old browser telling the panel (web/compat.js): only errors count
-            if not ('| loaded,' in b or '| after 8 s' in b or '| sound: clock' in b): got.setdefault('js', []).append(b)
+            if not ('| loaded,' in b or '| after 8 s' in b or '| sound: clock' in b or '| drag ' in b): got.setdefault('js', []).append(b)
             return
         got['r'] = b + ''.join('\nFAIL old browser told: ' + x for x in got.get('js', [])); ready.set()
 s = http.server.ThreadingHTTPServer(('127.0.0.1', 0), H); threading.Thread(target=s.serve_forever, daemon=True).start(); U = f'http://127.0.0.1:{s.server_port}'

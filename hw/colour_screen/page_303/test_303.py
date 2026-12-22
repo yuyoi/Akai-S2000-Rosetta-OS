@@ -27,7 +27,8 @@ class H(http.server.BaseHTTPRequestHandler):
     def do_POST(self):
         b = self.rfile.read(int(self.headers['Content-Length'])).decode(); self.out(b'')
         if self.path.startswith('/jserr'):   # an old browser telling the panel (web/compat.js): only errors count
-            if not ('| loaded,' in b or '| after 8 s' in b or '| sound: clock' in b): got.setdefault('js', []).append(b)
+            if not ('| loaded,' in b or '| after 8 s' in b or '| sound: clock' in b or '| drag ' in b): got.setdefault('js', []).append(b)
+            if '| drag ' in b: print('   ', b[:400])
             return
         got['r'] = b + ''.join('\nFAIL old browser told: ' + x for x in got.get('js', [])); ready.set()
 SHOT = "ac={currentTime:1};timer=1;env={t:1,acc:0};lamp(6);runs(1);location.search.slice(6)&&theme(+location.search.slice(6));if(location.search.includes('box')){fetch=async()=>({ok:false,text:async()=>''});$('box').hidden=0;tell('Tap a program to make it slide like a 303: one note at a time, with glide.');'RS SAW,RS SQUARE,ACID 1,ACID 2,SUB BASS,FM BASS,STRINGS,PIANO,CHOIR,BRASS,ORGAN,PAD 1,PAD 2,KICKS,SNARES,HATS,VOX,FX 1,FX 2,BELLS'.split(',').forEach((t,i)=>{const k=el('button','',$('list'));el('span','led'+(i?'':' on'),k);el('span','',k).textContent=i+1+'  '+t;el('em','',k).textContent=i?'':'UNDO'})}"

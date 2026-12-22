@@ -341,6 +341,26 @@
         } });
       });
     });
+    // a knob that drags badly on an old tablet: the first 3 drags on a slider are written down and told to the panel (/jserr)
+    var TR = null, nTR = 0, slider = function (el) { for (var n = el; n && n.nodeType == 1; n = n.parentNode) if (n.getAttribute('role') == 'slider') return n; return null; };
+    var trace = function (el) {
+      var s = slider(el); if (!s || nTR >= 3 || TR) return; nTR++;
+      var at = Date.now(), last = 0, gaps = [], hand = [], seq = [], vals = [], kinds = {}, ids = {}, downs = 0, raw = 0, y0 = null, y1 = null;
+      TR = { ev: function (type, id, kind, src, ms, target) {
+          var now = Date.now() - at; kinds[kind] = 1; ids[id] = 1;
+          if (type == 'pointerdown') downs++;
+          if (type == 'pointermove') { if (last) gaps.push(now - last); last = now; hand.push(ms); if (y0 == null) y0 = src.clientY; y1 = src.clientY; vals.push(s.getAttribute('aria-valuenow')); }
+          if (seq.length < 20 && !/over|out|enter|leave|capture/.test(type)) seq.push(type.slice(7, 9) + id + '@' + now + (ms > 8 ? '!' + ms : ''));
+          if (type == 'pointerup' || type == 'pointercancel') done(type);
+        }, raw: function () { raw++; } };
+      var mx = function (a) { return a.length ? Math.max.apply(null, a) : 0; }, av = function (a) { var x = 0; a.forEach(function (v) { x += v; }); return a.length ? Math.round(x / a.length) : 0; };
+      var done = function (how) { if (!TR) return; TR = null; clearTimeout(tm);
+        tell('drag ' + nTR + ' on ' + (s.getAttribute('aria-label') || s.id || s.className) + ' ' + (Date.now() - at) + ' ms, ended by ' + how + '; finger moves ' + raw + ', pointer moves ' + (gaps.length + 1) +
+          ', gap avg/max ' + av(gaps) + '/' + mx(gaps) + ' ms, page took avg/max ' + av(hand) + '/' + mx(hand) + ' ms, downs ' + downs + ', ids ' + O.keys(ids) + ', kinds ' + O.keys(kinds) +
+          ', y ' + Math.round(y0) + '>' + Math.round(y1) + ', values ' + vals.filter(function (v, i) { return i % Math.max(1, Math.ceil(vals.length / 12)) == 0; }).join(' ') + ' | ' + seq.join(' ')); };
+      var tm = setTimeout(function () { done('3 s'); }, 3000);
+    };
+    if (oldOne) { D.addEventListener('touchmove', function () { if (TR) TR.raw(); }, true); D.addEventListener('mousemove', function () { if (TR) TR.raw(); }, true); }
     var cap = {}, downAt = {}, lastTouch = 0, PRIMARY = null;
     var fire = function (type, target, src, id, kind, button, buttons) {
       if (!target) return true;
@@ -350,7 +370,8 @@
         clientX: src.clientX, clientY: src.clientY, pageX: src.pageX, pageY: src.pageY, screenX: src.screenX, screenY: src.screenY, offsetX: src.clientX - r.left, offsetY: src.clientY - r.top, x: src.clientX, y: src.clientY,
         shiftKey: !!src.shiftKey, ctrlKey: !!src.ctrlKey, altKey: !!src.altKey, metaKey: !!src.metaKey, getCoalescedEvents: function () { return [e]; }, getPredictedEvents: function () { return []; } };
       for (var k in p) try { O.defineProperty(e, k, { value: p[k], configurable: true }); } catch (x) { e[k] = p[k]; }
-      return target.dispatchEvent(e);
+      if (!TR) return target.dispatchEvent(e);
+      var t0 = Date.now(), ok = target.dispatchEvent(e); TR.ev(type, id, kind, src, Date.now() - t0, target); return ok;
     };
     var setCap = function (id, el) { var old = cap[id]; cap[id] = el; if (old !== el) { if (old) fire('lostpointercapture', old, downAt[id] || {}, id, 'touch', -1, 0); if (el) fire('gotpointercapture', el, downAt[id] || {}, id, 'touch', -1, 0); } };
     def(EP, 'setPointerCapture', function (id) { if (id in cap || id == 1) setCap(id, this); });
@@ -373,7 +394,7 @@
         if (PRIMARY == null) PRIMARY = id;
         downAt[id] = { t: el, x: t.clientX, y: t.clientY, at: Date.now(), grab: grabs(el) }; cap[id] = el; moved[id] = 0;
         fire('pointerover', el, t, id, 'touch', 0, 1); fire('pointerenter', el, t, id, 'touch', 0, 1);
-        fire('pointerdown', el, t, id, 'touch', 0, 1);
+        trace(el); fire('pointerdown', el, t, id, 'touch', 0, 1);
       });
     }, true);
     D.addEventListener('touchmove', function (ev) {
@@ -399,7 +420,7 @@
     // mouse: one pointer, id 1. Old Chrome also sends pretend mouse events after a touch: those are skipped
     var mb = 0, ghost = function () { return Date.now() - lastTouch < 1000; };
     var bit = function (b) { return b == 0 ? 1 : b == 1 ? 4 : b == 2 ? 2 : 0; };
-    D.addEventListener('mousedown', function (e) { if (ghost()) return; mb |= bit(e.button); downAt[1] = { t: e.target }; if (!cap[1]) cap[1] = null; fire('pointerdown', e.target, e, 1, 'mouse', e.button, mb); }, true);
+    D.addEventListener('mousedown', function (e) { if (ghost()) return; trace(e.target); mb |= bit(e.button); downAt[1] = { t: e.target }; if (!cap[1]) cap[1] = null; fire('pointerdown', e.target, e, 1, 'mouse', e.button, mb); }, true);
     D.addEventListener('mousemove', function (e) { if (ghost()) return; fire('pointermove', cap[1] || e.target, e, 1, 'mouse', -1, mb); }, true);
     D.addEventListener('mouseup', function (e) { if (ghost()) return; mb &= ~bit(e.button); var el = cap[1] || e.target; fire('pointerup', el, e, 1, 'mouse', e.button, mb); if (!mb && cap[1]) { var c = cap[1]; cap[1] = null; fire('lostpointercapture', c, e, 1, 'mouse', -1, 0); } }, true);
     D.addEventListener('mouseover', function (e) { if (ghost()) return; fire('pointerover', e.target, e, 1, 'mouse', -1, mb); }, true);
