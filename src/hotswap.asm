@@ -7,6 +7,7 @@
 MENU_SEG  equ 0x3EA0
 HI_SEG    equ 0x4000
 LOAD_SEG  equ 0x3E02
+PANEL_SEG equ 0x3E48
         jmp near go
 status: dw 0                  ; +3  0 = not run, 1 = swapped, 2 = the bytes did not arrive whole (nothing changed), 3 = waiting
 tries:  dw 0                  ; +5  passes it waited because our own code was further down the stack
@@ -35,6 +36,8 @@ go:     pushf
         cmp ax, MENU_SEG
         je .wait
         cmp ax, HI_SEG
+        je .wait
+        cmp ax, PANEL_SEG     ; the panel's code moves too (0.49J)
         je .wait
         add si, 2
         loop .scan

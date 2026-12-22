@@ -24,6 +24,7 @@ static String jsErr;   // what old browsers told /jserr
 #include "seq.h"
 #include "bass.h"
 #include "drums.h"
+#include "scope.h"
 #include "space.h"
 #include "rs.h"
 #include "fwupdate.h"
@@ -47,7 +48,7 @@ static String uas[4]; static uint8_t uaAt = 0;
 static void seenBy() { String u = http.header("User-Agent"); for (auto& x : uas) if (x == u) return; uas[uaAt++ & 3] = u; }   // the last 4 different browsers, for /ua
 Phones ws(81);
 
-enum View { LIVE, HOME, DANCE, SHOW, FIT, COLOURS, INFO, NVIEWS };
+enum View { LIVE, HOME, DANCE, SHOW, FIT, COLOURS, INFO, SCOPE, NVIEWS };
 int view = HEADLESS ? LIVE : SHOW;                                     // the boot screen, then the home page
 bool redraw = true, demo = true, apUp = false;
 uint8_t rom[256][8];                                 // 5x8 dots per character, bit 4 = left
@@ -169,6 +170,74 @@ void drawInfo() {
   tft.setTextPadding(0);
 }
 
+// ---------------------------------------------------------------- the scopes (OG SYSTEMs + Looney Tuney, 12-22): every voice on top,
+// MIDI channels below (the 8 busiest). As on the phone's /scope: notes and loudness come from the S2000's voice table (akai::readVox),
+// the wave's shape is drawn (the panel has no audio input). Also the screen saver: theme::saver minutes with nobody at the S2000.
+static lgfx::LGFX_Sprite* scopeSpr = nullptr;
+struct SV { uint8_t ch, key; float lvl, want, ph, f; bool used; };
+static SV sv[48];
+static uint16_t hue565(int h, int l) {               // h 0-359, l 0-255 (brightness)
+  float s = h / 60.f; int i = (int)s % 6; float f = s - (int)s, r, g, b;
+  switch (i) { case 0: r = 1; g = f; b = 0; break; case 1: r = 1 - f; g = 1; b = 0; break; case 2: r = 0; g = 1; b = f; break;
+               case 3: r = 0; g = 1 - f; b = 1; break; case 4: r = f; g = 0; b = 1; break; default: r = 1; g = 0; b = 1 - f; }
+  return tft.color565(r * l, g * l, b * l);
+}
+static float waveAt(int shape, float ph) {
+  float p = ph - floorf(ph);
+  switch (shape) { case 0: return 1 - 2 * p; case 1: return p < .5f ? .8f : -.8f; case 2: return p < .5f ? 4 * p - 1 : 3 - 4 * p; case 3: return sinf(6.2832f * p);
+    default: { float n = sinf(ph * 91.7f) * 43758.5453f; return (n - floorf(n)) * 2 - 1; } }
+}
+static const int16_t HUE[16] = {150, 190, 90, 40, 280, 330, 210, 20, 60, 0, 170, 250, 120, 300, 230, 10};
+static void scopeBox(lgfx::LGFX_Sprite& s, int x, int y, int w, int h, int ch, float now) {
+  s.fillRect(x, y, w, h, 0x0861); s.drawRect(x, y, w, h, 0x1925);
+  for (int i = 1; i < 4; i++) s.drawFastVLine(x + w * i / 4, y + 1, h - 2, 0x10C3);
+  s.drawFastHLine(x + 1, y + h / 2, w - 2, 0x10C3);
+  const SV* lo = nullptr; int n = 0; float sum = 0;
+  for (auto& v : sv) if (v.used && (ch < 0 || v.ch == ch)) { n++; sum += v.lvl; if (!lo || v.key < lo->key) lo = &v; }
+  float f0 = lo ? lo->f : 110, win = fminf(.04f, fmaxf(.004f, 3 / f0)), t0 = lo ? now - fmodf(now * f0, 1.f) / f0 : now, g = .9f / fmaxf(1.f, sqrtf(n));
+  int hue = ch < 0 ? 140 : HUE[ch]; uint16_t c = hue565(hue, n ? 255 : 110), dim = hue565(hue, 70);
+  int py = 0;
+  for (int i = 0; i < w - 2; i++) {
+    float tt = t0 + win * i / (w - 2), a = 0;
+    for (auto& v : sv) if (v.used && (ch < 0 || v.ch == ch)) a += v.lvl * waveAt(v.ch == 9 ? 4 : v.ch % 4, tt * v.f + (&v == lo ? 0 : v.ph));
+    a = fmaxf(-1, fminf(1, a * g)); int yy = y + h / 2 - (int)(a * (h / 2 - 3));
+    if (i) { s.drawLine(x + i, py, x + 1 + i, yy, c); s.drawPixel(x + 1 + i, yy + 1, dim); s.drawPixel(x + 1 + i, yy - 1, dim); }
+    py = yy;
+  }
+  int m = (int)(fminf(1, sum) * (h - 4)); s.fillRect(x + w - 4, y + h - 2 - m, 2, m, c);
+  s.setTextColor(hue565(hue, 200)); s.setCursor(x + 4, y + 3); if (ch < 0) s.print("ALL"); else s.printf("CH %d", ch + 1);
+}
+void drawScope() {
+  static uint32_t gen = 0, last = 0;
+  akai::voxWant = millis() + 3000;
+  if (!redraw && millis() - last < 45) return;
+  float dt = fminf(.1f, (millis() - last) / 1000.f); last = millis();
+  if (!scopeSpr) {
+    scopeSpr = new lgfx::LGFX_Sprite(&tft); scopeSpr->setPsram(true); scopeSpr->setColorDepth(16);
+    if (!scopeSpr->createSprite(tft.width(), tft.height())) { delete scopeSpr; scopeSpr = nullptr; return; }
+  }
+  akai::Vx v[32]; uint32_t g = akai::takeVox(v);
+  if (g != gen) {                                    // a new sweep: what sounds now
+    gen = g; for (auto& s : sv) s.want = 0;
+    for (int i = 0; i < 32; i++) if (v[i].lvl) {
+      SV* hit = nullptr; for (auto& s : sv) if (s.used && s.ch == v[i].ch && s.key == v[i].key) hit = &s;
+      if (!hit) for (auto& s : sv) if (!s.used) { hit = &s; s = {v[i].ch, v[i].key, 0, 0, (float)(esp_random() % 1000) / 1000, 440 * powf(2, (v[i].key - 69) / 12.f), true}; break; }
+      if (hit) hit->want = fmaxf(hit->want, v[i].lvl / 16383.f);
+    }
+  }
+  for (auto& s : sv) if (s.used) { s.lvl += (s.want - s.lvl) * fminf(1, dt * (s.want > s.lvl ? 18 : 6)); if (s.want == 0 && s.lvl < .004f) s.used = false; }
+  float busy[16] = {}; for (auto& s : sv) if (s.used) busy[s.ch] += s.lvl + (s.want > 0);
+  int pick[8], np = 0; bool taken[16] = {};
+  for (int k = 0; k < 8; k++) { int b = -1; for (int c = 0; c < 16; c++) if (!taken[c] && (b < 0 || busy[c] > busy[b])) b = c; taken[b] = true; pick[np++] = b; }
+  for (int i = 0; i < 8; i++) for (int j = i + 1; j < 8; j++) if (pick[j] < pick[i]) { int q = pick[i]; pick[i] = pick[j]; pick[j] = q; }
+  auto& s = *scopeSpr; int W = s.width(), H = s.height(); float now = millis() / 1000.f;
+  s.fillScreen(0x0020); s.setFont(&lgfx::fonts::Font0); s.setTextSize(1);
+  scopeBox(s, 2, 2, W - 4, H * 52 / 100, -1, now);
+  int y = H * 52 / 100 + 5, h = H - y - 2, w = (W - 4) / 8;
+  for (int i = 0; i < 8; i++) scopeBox(s, 2 + i * w, y, w - 2, h, pick[i], now);
+  s.pushSprite(0, 0); redraw = false;
+}
+
 void drawUpdate(int kb, bool first) {
   if (first) tft.fillScreen(0);
   tft.setTextDatum(textdatum_t::middle_center); tft.setFont(&lgfx::fonts::FreeSansBold18pt7b); tft.setTextColor(0xFFFF, 0);
@@ -182,7 +251,8 @@ void sendLcd(int client = -1) {                      // 'L' + 32 cells x 8 rows:
   if (client < 0) ws.screen(b, sizeof b); else ws.sendBIN(client, b, sizeof b);
 }
 
-int shows() { return view == DANCE ? 2 : view == HOME ? 3 : view != LIVE ? 4 : theme::plain ? 0 : 1; }      // for the phones: 16 x 2, lists, she dances, something else
+int shows() { return view == DANCE ? 2 : view == HOME ? 3 : view == SCOPE ? 5 : view != LIVE ? 4 : theme::plain ? 0 : 1; }      // for the phones: 16 x 2, lists, she dances, something else, scopes
+static uint32_t touched = 0; static bool saving = false; static int beforeSaver = 0;   // the screen saver: last time somebody was at the S2000
 void show1(int v) { if (HEADLESS) return; view = v % NVIEWS; redraw = true; }
 void nextView() { show1(view + 1); }
 #if !HEADLESS
@@ -241,15 +311,17 @@ String akaiLine() {                                  // for the page: 0 = no S20
 }
 
 void onWs(uint8_t id, WStype_t type, uint8_t* p, size_t n) {
-  if (type == WStype_CONNECTED) { ws.drums &= ~(1u << id); ws.basses &= ~(1u << id); sendLcd(id); String s = String("build ") + fwupdate::VERSION; ws.sendTXT(id, s); s = akaiLine(); ws.sendTXT(id, s); s = "theme " + String(theme::now); ws.sendTXT(id, s); s = "show " + String(shows()); ws.sendTXT(id, s); }
-  else if (type == WStype_DISCONNECTED) { ws.drums &= ~(1u << id); ws.basses &= ~(1u << id); midi::allOff(); }      // the drum clock keeps going
+  if (type == WStype_CONNECTED) { ws.scopes &= ~(1u << id); ws.drums &= ~(1u << id); ws.basses &= ~(1u << id); sendLcd(id); String s = String("build ") + fwupdate::VERSION; ws.sendTXT(id, s); s = akaiLine(); ws.sendTXT(id, s); s = "theme " + String(theme::now); ws.sendTXT(id, s); s = "show " + String(shows()); ws.sendTXT(id, s); s = "saver " + String(theme::saver); ws.sendTXT(id, s); }
+  else if (type == WStype_DISCONNECTED) { ws.scopes &= ~(1u << id); ws.drums &= ~(1u << id); ws.basses &= ~(1u << id); midi::allOff(); }      // the drum clock keeps going
   else if (type == WStype_BIN && n == 3) {           // see page.h
-    if (p[0] == akai::KEY) akai::key(p[1], p[2]); else if (p[0] == akai::WHEEL) akai::wheel((int8_t)p[1]); else midi::send(p[0], p[1], p[2]);
+    if (p[0] == akai::KEY) { touched = millis(); akai::key(p[1], p[2]); } else if (p[0] == akai::WHEEL) { touched = millis(); akai::wheel((int8_t)p[1]); } else midi::send(p[0], p[1], p[2]);
   }
+  else if (type == WStype_TEXT && n == 5 && !memcmp(p, "scope", 5)) ws.scopes |= 1u << id;
   else if (type == WStype_TEXT && seq::socket(ws, id, p, n)) {}
   else if (type == WStype_TEXT && bass::socket(ws, id, p, n)) {}
   else if (type == WStype_TEXT && n == 4 && !memcmp(p, "view", 4)) nextView();
-  else if (type == WStype_TEXT && n == 6 && !memcmp(p, "show ", 5) && p[5] >= '0' && p[5] <= '3') { if (p[5] < '2') { theme::plain = p[5] == '0'; theme::save(); } show1(p[5] == '2' ? DANCE : p[5] == '3' ? HOME : LIVE); }
+  else if (type == WStype_TEXT && n == 6 && !memcmp(p, "show ", 5) && p[5] >= '0' && p[5] <= '5' && p[5] != '4') { touched = millis(); saving = false; if (p[5] < '2') { theme::plain = p[5] == '0'; theme::save(); } show1(p[5] == '2' ? DANCE : p[5] == '3' ? HOME : p[5] == '5' ? SCOPE : LIVE); }
+  else if (type == WStype_TEXT && n > 6 && n < 10 && !memcmp(p, "saver ", 6)) { theme::saver = constrain(atoi((const char*)p + 6), 0, 60); theme::save(); touched = millis(); String s = "saver " + String(theme::saver); ws.tell(s); }
   else if (type == WStype_TEXT && n == 3 && !memcmp(p, "tap", 3)) show::tapped = true;
   else if (type == WStype_TEXT && n > 6 && n < 10 && !memcmp(p, "theme ", 6)) { theme::use(atoi((const char*)p + 6)); theme::save(); redraw = true; String s = "theme " + String(theme::now); ws.tell(s); }
 }
@@ -300,6 +372,12 @@ void setup() {
   wires::begin(http);
   scsi::page(http); store::page(http); cd::begin(http); sx::page(http);
   http.on("/drums", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", WEB_DRUMS); });
+  http.on("/scope", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", WEB_SCOPE); });
+  http.on("/vox", [] {                               // the voices as the scopes see them, for a PC: ?w=1 asks for them for 3 s
+    if (http.hasArg("w")) akai::voxWant = millis() + 3000;
+    akai::Vx v[32]; uint32_t g = akai::takeVox(v); String s = "sweep " + String(g) + ", " + String(akai::voxUs) + " us" + (akai::voxNo ? ", OLD BUILD" : "") + "\n";
+    for (int i = 0; i < 32; i++) s += String(i) + " stage " + String(v[i].stage) + " ch " + String(v[i].ch + 1) + " key " + String(v[i].key) + " lvl " + String(v[i].lvl) + "\n";
+    http.send(200, "text/plain", s); });
   http.on("/lite", [] { seenBy(); String p = FPSTR(LITE); p.replace("__CH__", String(MIDI_CHANNEL - 1)); http.sendHeader("Cache-Control", "no-store"); http.send(200, "text/html", p); });   // old tablets (lite.h)
   http.on("/303", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", WEB_303); });
   http.on("/space", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", WEB_SPACE); });
@@ -346,7 +424,14 @@ void loop() {
     if (demo) { demo = false; lcd.reset(); view = LIVE; redraw = true; }
     if (rs) lcd.data(d); else lcd.cmd(d);
   }
-  if (akai::take(lcd) && demo) demo = false;
+  if (akai::take(lcd)) {
+    if (demo) demo = false;
+    static uint8_t seenText[32]; uint8_t tx[32]; memcpy(tx, lcd.dd, 16); memcpy(tx + 16, lcd.dd + 0x40, 16);
+    if (memcmp(tx, seenText, 32)) { memcpy(seenText, tx, 32); touched = millis(); }      // somebody works the S2000 (notes alone don't change it)
+  }
+  if (saving && view == SCOPE && millis() - touched < 1000) { saving = false; show1(beforeSaver); }
+  else if (saving && view != SCOPE) saving = false;
+  if (!saving && theme::saver && view <= DANCE && view != SCOPE && fwupdate::kb < 0 && millis() - touched > theme::saver * 60000u) { saving = true; beforeSaver = view; show1(SCOPE); }
   if (!demo && view == SHOW && showtask::still) { view = LIVE; redraw = true; }      // the boot screen is over and the S2000 is talking
   static uint8_t wasAkai = 99;
   if (akai::state != wasAkai) { wasAkai = akai::state; String s = akaiLine(); ws.tell(s); }
@@ -357,11 +442,20 @@ void loop() {
   static uint32_t drawn = 0, told = 0; static bool was = true;
   bool now = digitalRead(PIN_BUTTON);
   static uint32_t pressed = 0;
-  if (was && !now && millis() - pressed > 200) { pressed = millis(); nextView(); }
+  if (was && !now && millis() - pressed > 200) { pressed = millis(); touched = millis(); if (saving) { saving = false; show1(beforeSaver); } else nextView(); }
   was = now;
 
   static int kbShown = -1;
   static int showed = -1;                            // only here: the phones' line belongs to this loop
+  if (ws.scopes) {                                   // the scope pages: the S2000's voices, each new sweep (akai::readVox)
+    static uint32_t voxSent = 0, oldSaid = 0; akai::voxWant = millis() + 3000;
+    if (akai::voxNo) { if (millis() - oldSaid > 2000) { oldSaid = millis(); ws.tellScopes("vox old"); } }
+    else if (akai::voxGen != voxSent) {
+      akai::Vx v[32]; voxSent = akai::takeVox(v); String s = "vox"; char b[8];
+      for (int i = 0; i < 32; i++) if (v[i].lvl) { snprintf(b, sizeof b, " %x%02x%03x", v[i].ch, v[i].key, v[i].lvl >> 2); s += b; }
+      ws.tellScopes(s);
+    }
+  }
   if (showed != shows()) { showed = shows(); showtask::dance = showed == 2; String s = "show " + String(showed); ws.tell(s); }
   bool play = (view == SHOW || view == DANCE || view == HOME) && fwupdate::kb < 0;
 #if !HEADLESS
@@ -387,6 +481,7 @@ void loop() {
     if (view == FIT) drawFit();
     if (view == COLOURS) drawColours();
     if (view == INFO) drawInfo();
+    if (view == SCOPE) drawScope();
     redraw = false;
     if (play) showtask::want = true;
     static uint8_t sent[257];

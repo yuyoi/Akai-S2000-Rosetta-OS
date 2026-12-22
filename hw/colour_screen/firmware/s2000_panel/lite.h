@@ -73,7 +73,7 @@ function go(){if(!window.WebSocket){say('This browser cannot talk to the panel (
  try{ws=new WebSocket('ws://'+location.hostname+':81/')}catch(e){say('No socket: '+e.message,1);return}
  ws.binaryType='arraybuffer';
  ws.onmessage=function(e){if(typeof e.data!='string'){draw(new Uint8Array(e.data));return}
-  var a=e.data.split(' ');if(a[0]=='build'||a[0]=='theme'||a[0]=='show')return;
+  var a=e.data.split(' ');if(a[0]=='build'||a[0]=='theme'||a[0]=='show'||a[0]=='saver')return;
   if(a[0]=='2')say('v'+a[1]);else if(a[0]=='1')say('Start the S2000 with the Rosetta stick in',1);else say('Waiting for the S2000',1)};
  ws.onclose=function(){letGo();say('Panel is gone, trying again',1);setTimeout(go,1000)}}
 go();

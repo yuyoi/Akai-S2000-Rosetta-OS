@@ -18,6 +18,13 @@ if (Test-Path $html) {
   if ($t.Contains(')PDRUM"')) { throw "page_drums.html holds the end mark of the C++ string" }
   [IO.File]::WriteAllText((Join-Path $PSScriptRoot "drums.h"), "// The page /drums. Made by build.ps1 from hw/colour_screen/page_drums/page_drums.html: change that one, not this.`n#pragma once`nstatic const char PAGEDRUMS[] PROGMEM = R`"PDRUM($t)PDRUM`";`n")
 }
+# scope.h is made from ..\..\page_scope\page_scope.html the same way
+$html = Join-Path $PSScriptRoot "..\..\page_scope\page_scope.html"
+if (Test-Path $html) {
+  $t = [IO.File]::ReadAllText($html).Replace("`r`n", "`n")
+  if ($t.Contains(')PSCOP"')) { throw "page_scope.html holds the end mark of the C++ string" }
+  [IO.File]::WriteAllText((Join-Path $PSScriptRoot "scope.h"), "// The page /scope. Made by build.ps1 from hw/colour_screen/page_scope/page_scope.html: change that one, not this.`n#pragma once`nstatic const char PAGESCOPE[] PROGMEM = R`"PSCOP($t)PSCOP`";`n")
+}
 # web_es5.h: every page as the panel serves it, turned into old-browser JavaScript + CSS (web/oldweb.js, needs node + TypeScript)
 $conv = Join-Path $PSScriptRoot "..\web\oldweb.js"
 if (Get-Command node -ErrorAction SilentlyContinue) { node $conv; if ($LASTEXITCODE) { throw "web/oldweb.js found a problem in a page (see above)" } }

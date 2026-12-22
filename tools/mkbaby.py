@@ -32,7 +32,7 @@ LOAD_SEG = 0x3E02                     # hi-code loader (src/rosetta_load.asm) in
 LOAD_SPAN = 0x1E0                     # up to the dragon (0x3E200)
 LCD_WAIT = 0x1CA                      # LOAD_SEG: busy wait with a time limit (src/rosetta_load.asm), so no LCD is needed
 PANEL_SEG = 0x3E48                    # the colour panel's side (src/rosetta_panel.asm) at linear 0x3E480: after the dragon's code
-PANEL_SPAN = 0x420                    # code; the 200 bytes after it are a buffer once the OS runs, and all of it stays
+PANEL_SPAN = 0x438                    # code (0x438 = the real room: 0.49J); the 200 bytes after it are a buffer once the OS runs, and all of it stays
 #                                         under the boot dragon's stack (it starts at 0x3EA00; the dragon runs first)
 VERSION_W = "0x%02d%02d" % tuple(int(x) for x in VERSION.split("."))
 # stock LCD access: in al,62h / test al,80h / jnz back (forever) / push ax / pop ax / ...

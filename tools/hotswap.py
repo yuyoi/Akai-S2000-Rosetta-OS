@@ -63,7 +63,9 @@ def package(old, new, knobs):
             i += 1
         rec.append((a, bytes(new[a:(i + 1) & ~1])))
     menu = new[MENU:HI].rstrip(b"\0")
-    rec += [(MENU, menu + bytes(len(menu) & 1)), (HI, bytes(hi))]
+    if old[MENU:HI] != new[MENU:HI]:                    # the same menu code needn't travel (it made 0.49J too big for the room)
+        rec.append((MENU, menu + bytes(len(menu) & 1)))
+    rec.append((HI, bytes(hi)))
     data = b"".join(struct.pack("<HHH", len(d) // 2, a & 15, a >> 4) + d for a, d in rec) + b"\0\0"
     out = os.path.join(ROOT, "build", "hotswap.bin")
     subprocess.run([NASM, "-f", "bin", "-o", out, os.path.join(ROOT, "src", "hotswap.asm")], check=True)
@@ -124,11 +126,12 @@ def main():
             raise SystemExit(f"not swapped (status {st}, waited {tries}): the old build runs on")
         print(f"  swapped in (it waited {tries} passes); the S2000 says {lab.ping():#06x}")
         bad = 0
-        for a, d in rec[:-2]:
+        osrec = [(a, d) for a, d in rec if a < MENU]
+        for a, d in osrec:
             bad += lab.peek(a >> 4, a & 15, len(d)) != d
         code = new[HI:][:0x2800]                        # (its variables live in between: compare the code most of it is)
         got = lab.peek(HI >> 4, 0, len(code))
-        print(f"  read back: OS bytes wrong in {bad} of {len(rec) - 2} places, hi code {sum(x != y for x, y in zip(code, got))} of {len(code)} B "
+        print(f"  read back: OS bytes wrong in {bad} of {len(osrec)} places, hi code {sum(x != y for x, y in zip(code, got))} of {len(code)} B "
               f"differ (variables), {time.time() - t:.0f} s")
         if was["on"] or was["WET"] != 99 or was["IN"]:
             if was["on"]:

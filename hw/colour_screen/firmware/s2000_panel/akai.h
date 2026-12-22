@@ -39,6 +39,35 @@ static void readFx() {
   }
   xSemaphoreTake(look, portMAX_DELAY); memcpy(fx, in, 36); if (rename) { memcpy(fxName, nm, 9); named = in[1]; } fxSeen = millis() | 1; xSemaphoreGive(look);
 }
+// The voices, for the scopes (0.49J, src/rosetta_panel.asm page >= 5 = a read-only look at 2D95:xxxx): per voice its MIDI channel,
+// key, envelope stage (0 = silent) and loudness 0-3FFF, straight from the OS's voice table (2D95:9F80, 32 x 1BCh). 8 voices a pass,
+// so a sweep takes 4 passes (about 120 ms) and notes from the phones never wait for more than a few looks.
+struct Vx { uint8_t ch, key, stage; uint16_t lvl; };
+static Vx vox[32]; static volatile uint32_t voxGen = 0, voxUs = 0, voxWant = 0;  // voxWant: millis() until which somebody watches
+static volatile bool voxNo = false;                                   // the running build answers the LCD page instead: it is older than 0.49J
+static bool peek36(uint16_t off, uint8_t out[36]) {                   // a page byte under 5 is one of the old pages: start 5 sooner
+  uint8_t s = (off & 0xFF) < 5 ? 5 : 0, in[36]; uint16_t a = off - s; const uint8_t c[3] = {(uint8_t)a, (uint8_t)(a >> 8), 36};
+  if (!ask(0x12, 0x12, c, nullptr, 0, in, 36)) return false;
+  memcpy(out, in + s, 36 - s); return true;
+}
+static void readVox() {
+  static uint8_t part = 0; static Vx got[32]; static uint32_t t0;
+  static uint32_t retry = 0;
+  if ((int32_t)(voxWant - millis()) < 0 || state != READY || version < 0x49 || scsi::driveActive(1000)) { part = 0; return; }
+  if (voxNo && millis() - retry < 10000) return;
+  if (!part) t0 = micros();
+  for (int v = part * 8; v < part * 8 + 8; v++) {
+    uint16_t at = 0x9F80 + v * 0x1BC; uint8_t b[36];
+    if (!peek36(at + 0x10C, b)) { part = 0; return; }
+    if (!v) { voxNo = b[0] == 'R'; retry = millis(); if (voxNo) return; }   // voice 0's stage is 0-6; the LCD page starts with 'R'
+    got[v].stage = b[0]; got[v].lvl = b[28] | b[29] << 8;
+    if (got[v].stage && got[v].lvl) { if (!peek36(at + 0x0A, b)) { part = 0; return; } got[v].ch = b[0] & 15; got[v].key = b[1] & 127; }
+    else got[v].lvl = 0;
+  }
+  if (++part < 4) return;
+  part = 0; xSemaphoreTake(look, portMAX_DELAY); memcpy(vox, got, sizeof vox); voxUs = micros() - t0; voxGen = voxGen + 1; xSemaphoreGive(look);
+}
+static uint32_t takeVox(Vx out[32]) { xSemaphoreTake(look, portMAX_DELAY); memcpy(out, vox, sizeof vox); uint32_t g = voxGen; xSemaphoreGive(look); return g; }
 static bool takeFx(uint8_t out[36], char name[9]) {                   // main loop: false = not known (lately)
   uint32_t seen = fxSeen; if (!seen || (int32_t)(millis() - seen) > 20000) return false;      // seen first: the akai task may write it while we look (it blinked)      // a look that fails or reads wrong now and then keeps the last one: no blinking. Gone 20 s = blank
   xSemaphoreTake(look, portMAX_DELAY); memcpy(out, fx, 36); memcpy(name, fxName, 9); xSemaphoreGive(look); return true;
@@ -100,7 +129,7 @@ static void talk(void*) {
       if (millis() - last < 80) continue;                             // playing comes first, but the screen never stops
     } else if (millis() - last < every) continue;
     last = millis();
-    if (readGlass()) { bad = 0; readFx(); } else if (scsi::driveActive(3000)) bad = 0; else if (++bad >= 5) { bad = 5; state = AWAY; }
+    if (readGlass()) { bad = 0; readFx(); readVox(); } else if (scsi::driveActive(3000)) bad = 0; else if (++bad >= 5) { bad = 5; state = AWAY; }
   }
 }
 
