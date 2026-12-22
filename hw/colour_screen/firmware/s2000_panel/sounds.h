@@ -2,7 +2,7 @@
 // Everything Akai is made in the browser: 44.1 kHz mono samples, the program, the folder. Layout as in tools/hdisk.py.
 #pragma once
 static const char SOUNDS[] PROGMEM = R"HTML(<!doctype html><html lang=en><meta charset=utf-8>
-<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#15131f"><title>S2000 sounds</title>
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#141516"><title>S2000 sounds</title>
 <style>*{box-sizing:border-box}body{margin:0 auto;padding:14px 14px 40px;background:#15131f;color:#eceaf6;font:600 15px/1.35 "Helvetica Neue",Arial,sans-serif;max-width:560px}
 h1{font-size:20px;margin:0;letter-spacing:-.4px}header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}a{color:#b9a5ff;padding:10px 0}
 button,input,label.b{font:inherit;color:inherit;border:0;border-radius:7px;background:#2c2841;padding:13px;min-height:48px}button:disabled{opacity:.4}
@@ -10,7 +10,47 @@ label.b,.go{display:block;width:100%;text-align:center;background:#6b4be8;color:
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.two .l{background:#eceaf6;color:#15131f}
 ul{list-style:none;padding:0;margin:10px 0}li{display:grid;grid-template-columns:40px 1fr auto 48px;gap:8px;align-items:center;border-bottom:1px solid #2c2841;padding:5px 0}li i{color:#9d97b8;font-style:normal;font-weight:500;font-size:13px}li input{width:100%;background:#0000;padding:8px 4px;text-transform:uppercase}li button{background:#0000;color:#ff9b8a}
 #name{width:100%;text-transform:uppercase;margin:4px 0 12px}small{color:#9d97b8;font-weight:500}#bar{height:10px;border-radius:5px;background:#2c2841;overflow:hidden;margin:8px 0 4px}#bar b{display:block;height:100%;width:0;background:#6b4be8}
-.c{display:flex;gap:10px;align-items:center;margin:0 0 12px;min-height:44px}.c input{width:24px;height:24px;min-height:0;accent-color:#6b4be8}#s{min-height:44px;margin:12px 0;white-space:pre-line}#s.bad{color:#ff9b8a}#s.ok{color:#7dea9c}h2{font-size:15px;margin:26px 0 0}</style>
+.c{display:flex;gap:10px;align-items:center;margin:0 0 12px;min-height:44px}.c input{width:24px;height:24px;min-height:0;accent-color:#6b4be8}#s{min-height:44px;margin:12px 0;white-space:pre-line}#s.bad{color:#ff9b8a}#s.ok{color:#7dea9c}h2{font-size:15px;margin:26px 0 0}/* SKIN (12-23): the look of /303 and /analog, Roland 1982 + the S2000: brushed silver, black print, grey keys, black windows. Only colours and shapes. */
+html{background:#c9cdd1}
+body{--print:#121315;color:var(--print);font-weight:700;letter-spacing:.2px;min-height:100vh;max-width:none;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='200'%3E%3Cfilter id='n' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .11 0 0 0 0 .13 0 0 0 1.1 -.4'/%3E%3C/filter%3E%3Crect width='600' height='200' filter='url(%23n)'/%3E%3C/svg%3E"),
+ linear-gradient(103deg,#dfe2e5,#f6f7f8 14%,#ccd0d4 30%,#eceef0 46%,#bcc1c6 63%,#e8eaec 80%,#c6cacf);background-attachment:fixed}
+body>*{max-width:600px;margin-left:auto;margin-right:auto}
+header{max-width:none;margin:-14px -14px 14px;padding:7px max(14px,calc(50% - 286px));background:#141516;color:#e4e6e8;box-shadow:0 1px 0 #fff}
+h1{font:italic 700 19px Georgia,"Times New Roman",serif;letter-spacing:0}
+header a{display:inline-flex;align-items:center;height:28px;padding:0 10px;color:#e4e6e8;background:#222427;border:1px solid #74777a;border-radius:2px;text-decoration:none;font-size:11px;letter-spacing:1px;text-transform:uppercase}
+a{color:var(--print)}
+h2{color:var(--print);font-size:12px;letter-spacing:2px;text-transform:uppercase;border-bottom:1.5px solid var(--print);padding-bottom:4px}
+/* keys: grey rubber with a light edge; pressed = lit */
+button,summary,label.b{color:var(--print);border-radius:3px;background:linear-gradient(#f4f5f6,#d3d6d9 30%,#aeb3b8);box-shadow:inset 0 1px 0 #fff,inset 1px 0 0 #fff9,0 0 0 1px #2a2c2f,0 2px 3px #0007;letter-spacing:.5px}
+button:active{background:#a3a8ad;box-shadow:inset 0 2px 3px #0006,0 0 0 1px #333}
+button[aria-pressed=true],details[open] summary,.two .l{color:var(--print);background:linear-gradient(#fff,#f0939f);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #2a2c2f,0 0 10px 1px #ff2d4699}
+.go,label.b{color:var(--print);background:linear-gradient(#fff,#a8e6b9);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #2a2c2f,0 2px 3px #0007,0 0 10px 1px #1fca4f66}
+button small,.quick small{color:#3a3d41}
+/* windows: black glass, amber like the drum machine */
+select,input[type=text],input:not([type]),#name,li input{color:#ffb547;background:#0b0906;border:0;border-radius:3px;box-shadow:inset 0 0 0 1px #000,inset 0 2px 6px #000,0 1px 0 #fff9;font-family:Consolas,"Courier New",monospace;font-weight:400}
+select{-webkit-appearance:none;appearance:none;padding-right:28px;background:#0b0906 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23ffb547'/%3E%3C/svg%3E") no-repeat right 10px center}
+li input{background:#0b0906;color:#ffb547}
+.f output{color:#ffb547;background:#0b0906;border-radius:3px;padding:6px 4px;box-shadow:inset 0 0 0 1px #000;font:400 14px Consolas,"Courier New",monospace}.f.new output{color:#ff6a7c}
+/* faders: a black slot and a silver cap with a line */
+input[type=range]{-webkit-appearance:none;appearance:none;background:none}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#0b0c0d;box-shadow:inset 0 1px 2px #000,0 1px 0 #fff}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#0b0c0d;box-shadow:inset 0 1px 2px #000,0 1px 0 #fff}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:32px;margin-top:-13px;border-radius:3px;border:0;background:linear-gradient(90deg,#9aa0a5,#f4f5f6 30%,#c8ccd0 46%,#0b0c0d 47%,#0b0c0d 53%,#c8ccd0 54%,#eef0f1 70%,#8d9398);box-shadow:0 0 0 1px #111,0 3px 4px #0008}
+input[type=range]::-moz-range-thumb{width:20px;height:32px;border-radius:3px;border:0;background:linear-gradient(90deg,#9aa0a5,#f4f5f6 30%,#c8ccd0 46%,#0b0c0d 47%,#0b0c0d 53%,#c8ccd0 54%,#eef0f1 70%,#8d9398);box-shadow:0 0 0 1px #111,0 3px 4px #0008}
+input[type=range]:disabled{opacity:.45}
+input[type=checkbox]{accent-color:#121315}
+#s,#xs,#gs,.hint,small,li i{color:#3a3d41}#s.bad,#xs.bad,#w.x,li button{color:#b3001b}#s.ok{color:#0a7d32}
+li{border-bottom-color:#0003}#bar{background:#0b0c0d;box-shadow:inset 0 1px 2px #000,0 1px 0 #fff}#bar b{background:linear-gradient(90deg,#1fca4f,#a8ffbf)}
+/* the keys at the bottom: a black strip, white keys, a red lamp when played */
+#k{max-width:none;background:#141516;box-shadow:0 -1px 0 #fff}
+#k button{color:#121315;background:linear-gradient(#fff,#e6e8ea 80%,#c9cdd1);box-shadow:inset 0 -3px 0 #b3b8bd,0 0 0 1px #000;border-radius:0 0 4px 4px}
+#k button.d{color:#fff;background:linear-gradient(#ffb3bd,#ff2d46);box-shadow:0 0 0 1px #000,0 0 12px 2px #ff2d4699}
+/* the mod matrix on black glass, LED dots */
+#mx{background:#191a1b;padding:6px;border-radius:3px;box-shadow:inset 0 0 0 1px #000,0 1px 0 #fff7}
+#mx span{color:#9fa3a8}#mx .d{color:#e4e6e8}#mx .c{background:#2a2c2f}#mx .c.no{background:#1e1f21}
+#mx .c i{background:#3ddc84;box-shadow:0 0 6px #3ddc84}#mx .c i.n{background:#ffb300;box-shadow:0 0 6px #ffb300}#mx .c i.z{background:none;border-color:#e4e6e8;box-shadow:none}
+</style>
 <header><h1>Sounds to the S2000</h1><a href="/">Pads</a></header>
 <label class=b>Pick sounds<input type=file id=f multiple accept="audio/*,.wav,.mp3,.m4a,.aac,.ogg,.flac,.aif,.aiff"></label>
 <div class=two><button id=kit>One sound per pad</button><button id=keys>Across the keys</button></div>
@@ -66,7 +106,7 @@ const put=(at,data,tick)=>new Promise((ok,no)=>{const x=new XMLHttpRequest,d=new
 const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.ceil(n/1024)+' KB';
 async function drive(){const r=await fetch('/scsi?on=1');if(!r.ok)throw Error('The drive does not start.');H=await get(0,3*CL);if(!good(H)){const any=H.some(x=>x);H=blank();if(any)say('The drive holds something I can\'t read. Sending will replace it.','bad')}
  const f=freeList(H).length;$('bar').firstChild.style.width=100-100*f/(NC-3)+'%';$('free').textContent=kb(f*CL)+' free of '+kb(NC*CL);
- $('v').replaceChildren(...volumes(H).map(v=>{const l=document.createElement('li'),n=document.createElement('span'),b=document.createElement('button'),a=document.createElement('button');l.style.gridTemplateColumns='1fr auto auto';n.textContent=v.name;a.textContent='Load';a.style.color='#b9a5ff';b.textContent='Erase';
+ $('v').replaceChildren(...volumes(H).map(v=>{const l=document.createElement('li'),n=document.createElement('span'),b=document.createElement('button'),a=document.createElement('button');l.style.gridTemplateColumns='1fr auto auto';n.textContent=v.name;a.textContent='Load';a.style.color='#0a7d32';b.textContent='Erase';
   a.onclick=()=>run(()=>load(v));b.onclick=()=>{if(b.dataset.sure){run(()=>erase(v))}else{b.dataset.sure=1;b.textContent='Erase it?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Erase'},3000)}};l.append(n,a,b);return l}))}
 async function erase(v){const dir=await get(v.dir*CL,CL);let all=dir;const d=new DataView(H.buffer),n=d.getUint16(FAT+2*v.dir,true);if(n>2&&n<NC){const b=await get(n*CL,CL);all=new Uint8Array(2*CL);all.set(dir);all.set(b,CL);all=all.subarray(0,24*512)}
  dropVolume(H,v,all);await put(0,H);await drive();say(v.name+' is gone from the drive. What the S2000 has loaded still plays.')}
