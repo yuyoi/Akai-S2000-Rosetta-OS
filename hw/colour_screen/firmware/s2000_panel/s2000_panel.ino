@@ -26,6 +26,7 @@ static String jsErr;   // what old browsers told /jserr
 #include "drums.h"
 #include "scope.h"
 #include "mods.h"
+#include "analog.h"
 #include "space.h"
 #include "rs.h"
 #include "fwupdate.h"
@@ -373,6 +374,7 @@ void setup() {
   wires::begin(http);
   scsi::page(http); store::page(http); cd::begin(http); sx::page(http);
   http.on("/drums", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", WEB_DRUMS); });
+  http.on("/analog", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", WEB_ANALOG); });   // ANALOG: the program as a patchable synth
   http.on("/mods", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", WEB_MODS); });   // the mod matrix (Looney Tuney + OG SYSTEMs)
   http.on("/scope", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", WEB_SCOPE); });
   http.on("/vox", [] {                               // the voices as the scopes see them, for a PC: ?w=1 asks for them for 3 s

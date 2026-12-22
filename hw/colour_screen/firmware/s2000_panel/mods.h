@@ -28,7 +28,7 @@ input[type=range]{width:100%;height:44px;margin:0;background:#0000;accent-color:
 #k{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#0d0b15;touch-action:none;-webkit-user-select:none;user-select:none}
 #k button{flex:1;padding:0;min-height:62px;background:#eceaf6;color:#15131f;border-radius:5px}#k button.d{background:#6b4be8;color:#fff}
 </style>
-<header><h1>Mod matrix</h1><span id=rsslot></span><a href="/knobs">Knobs</a>&nbsp;&nbsp;<a href="/">Pads</a></header>
+<header><h1>Mod matrix</h1><span id=rsslot></span><a href="/analog">Analog</a>&nbsp;&nbsp;<a href="/knobs">Knobs</a>&nbsp;&nbsp;<a href="/">Pads</a></header>
 <div class=pick><select id=p aria-label=Program disabled></select><select id=g aria-label=Keygroup disabled></select><button id=u disabled>Undo all</button></div>
 <p id=s role=status>Asking the S2000...</p>
 <h2>Quick starts</h2>

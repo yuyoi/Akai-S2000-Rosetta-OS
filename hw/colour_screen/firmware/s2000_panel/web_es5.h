@@ -1,5 +1,5 @@
 // Every panel page as the panel serves it: made by web/oldweb.js from the page sources (page.h, knobs.h, space.h, sounds.h,
-// fwupdate.h, rs.h, page_303.html, page_drums.html, page_scope.html, page_mods.html). Change those, not this. It runs on old browsers too.
+// fwupdate.h, rs.h, page_303.html, page_drums.html, page_scope.html, page_mods.html, page_analog.html). Change those, not this. It runs on old browsers too.
 #pragma once
 static const char WEB_PAGE[] PROGMEM = R"WPAGE(<!doctype html><html lang=en><meta charset=utf-8><script>window.__CSSV=[["body",{"--case":"#cbc6b8","--edge":"#a9a493","--ink":"#33322e","--soft":"#6d695d","--bad":"#b3301a","--key":"#e6e2d6","--keyink":"var(--ink)","--pad":"#45474b","--padink":"#b9b7ae","--hot":"#e4572e","--rec":"#c22d12","--play":"#1d7a48","--case-bg":"var(--case)","--key-bg":"var(--key)","--tray-bg":"#b7b2a3","--pad-bg":"linear-gradient(#505257,var(--pad) 40%,#3a3c40)","--glass-bg":"#2b2a27","--soft-bg":"#54524c","--wheel-bg":"radial-gradient(circle at 50% 42%,#f0ede3,#d8d3c5 62%,#b9b4a4 64%,#8f8a7b 70%,#b3ae9e 71%)","--dent-bg":"radial-gradient(circle at 50% 70%,#d9d4c6,#a29d8d)","--xy-bg":"#36383c","--lcd":"#b9c49a","--lcd-off":"#b0bb91","--lcd-on":"#1f2a1c"}],["body[data-theme=RAINBOW]",{"--lcd":"#080c10","--lcd-off":"#101820","--lcd-on":"rainbow"}],["body[data-theme=AMBER]",{"--rec":"#ff6b52","--play":"#4fe08a","--case":"#1d1813","--edge":"#0c0a07","--ink":"#ffc46b","--soft":"#a98352","--bad":"#ff7a5c","--key":"#352a1e","--pad":"#2b231a","--padink":"#d79b4a","--hot":"#c96a00","--tray-bg":"#120f0b","--pad-bg":"linear-gradient(#3b3023,var(--pad) 40%,#211a12)","--glass-bg":"#0c0a07","--soft-bg":"#352a1e","--wheel-bg":"radial-gradient(circle at 50% 42%,#4a3b29,#33281b 62%,#1c150d 64%,#0c0906 70%,#2a2117 71%)","--dent-bg":"radial-gradient(circle at 50% 70%,#5a4731,#241b11)","--xy-bg":"#15110c","--lcd":"#120a00","--lcd-off":"#1f1300","--lcd-on":"#ffa726"}],["body[data-theme=ICE]",{"--case":"#c9d5de","--edge":"#93a5b3","--ink":"#1d3142","--soft":"#557083","--key":"#eaf2f7","--pad":"#2d4a63","--padink":"#b9d5e8","--hot":"#1677c9","--tray-bg":"#a9bac7","--pad-bg":"linear-gradient(#3d5f7c,var(--pad) 40%,#233c52)","--glass-bg":"#14222e","--soft-bg":"#34506a","--wheel-bg":"radial-gradient(circle at 50% 42%,#f7fbfd,#dbe7ef 62%,#a9bac7 64%,#7c91a1 70%,#b4c4cf 71%)","--dent-bg":"radial-gradient(circle at 50% 70%,#e3edf3,#93a5b3)","--xy-bg":"#1f3547","--lcd":"#0b2d8f","--lcd-off":"#1438a0","--lcd-on":"#f2f8ff"}],["body[data-theme=SUNSET]",{"--rec":"#ff6b52","--play":"#4fe08a","--case":"#24103f","--edge":"#12061f","--ink":"#ffd9f0","--soft":"#b08ad0","--bad":"#ff8a7a","--key":"#45206b","--pad":"#331654","--padink":"#7de3f4","--hot":"#e0407f","--case-bg":"linear-gradient(#180a35,#4a1468 55%,#8f2468) fixed","--tray-bg":"#1a0a30","--pad-bg":"linear-gradient(#4a2474,var(--pad) 40%,#260f40)","--glass-bg":"#0f0620","--soft-bg":"#45206b","--wheel-bg":"radial-gradient(circle at 50% 42%,#ffc94d,#ff7a59 45%,#d63384 62%,#3a1560 64%,#1b0833 70%,#5a2488 71%)","--dent-bg":"radial-gradient(circle at 50% 70%,#ffd98a,#c43a78)","--xy-bg":"#1a0a30","--lcd":"#0d0428","--lcd-off":"#1b0c3c","--lcd-on":"#ff9a5a"}],["body[data-theme=GREEN]",{"--rec":"#ff6b52","--play":"#4fe08a","--case":"#0e1510","--edge":"#050806","--ink":"#8dfc9c","--soft":"#58a065","--bad":"#ff8a6b","--key":"#1b2a1f","--pad":"#162219","--padink":"#63c974","--hot":"#17803a","--tray-bg":"#070b08","--pad-bg":"linear-gradient(#22352a,var(--pad) 40%,#101912)","--glass-bg":"#050806","--soft-bg":"#1b2a1f","--wheel-bg":"radial-gradient(circle at 50% 42%,#2a4232,#1c2d22 62%,#0d1610 64%,#050806 70%,#1a281e 71%)","--dent-bg":"radial-gradient(circle at 50% 70%,#34523e,#101912)","--xy-bg":"#0a100c","--lcd":"#020a03","--lcd-off":"#081407","--lcd-on":"#3dff5a"}],["body[data-theme=STEEL]",{"--case":"#8f969c","--edge":"#4b5156","--ink":"#14181b","--soft":"#343b40","--bad":"#7c1405","--key":"#c3c9ce","--pad":"#2b2f33","--padink":"#c8ced3","--hot":"#c2410c","--case-bg":"repeating-linear-gradient(90deg,rgba(255,255,255,0.067) 0 1px,rgba(0,0,0,0) 1px 3px),linear-gradient(115deg,#a7aeb4,#7f868c 30%,#b4bbc0 52%,#858c92 75%,#a1a8ae) fixed","--key-bg":"linear-gradient(#e3e7ea,#b2b9be 48%,#9ba2a8 52%,#c6ccd0)","--tray-bg":"linear-gradient(#3f4549,#5d6469)","--pad-bg":"linear-gradient(160deg,#4c5257,var(--pad) 45%,#1d2023)","--glass-bg":"linear-gradient(#1a1d20,#2b2f33)","--soft-bg":"linear-gradient(#5d6469,#3a3f44)","--wheel-bg":"radial-gradient(circle,rgba(0,0,0,0) 61%,#4b5156 64%,#23272a 70%,#8f969c 71%),conic-gradient(#eef1f3,#8d949a 12%,#dfe3e6 25%,#7f868c 38%,#eef1f3 50%,#8d949a 62%,#dfe3e6 75%,#7f868c 88%,#eef1f3)","--dent-bg":"radial-gradient(circle at 50% 70%,#dfe3e6,#767d83)","--xy-bg":"#23272a","--lcd":"#0b0e10","--lcd-off":"#171b1e","--lcd-on":"#d8dee3"}],["body[data-theme=PURPLE]",{"--hot":"#6b4be8","--lcd":"#070612","--lcd-off":"#110f22","--lcd-on":"#8f45ff,#6450ff,#4a74ff,#6450ff,#9a45ff,#d05cff"}]];window.__CSSR=[["#col i",[["display","block"],["height","8px"],["border-radius","4px"],["margin","0 10px 5px"],["background","var(--mix,#fff)"]]]];window.__TA=["#lcd","button,select","#pads","#wheel","#xy"];window.__AR=[[".p",1],["#wheel",1],["#xy",1]];window.__GF=[["#tabs","",[1,1,1,1],8],["#pads","",[1,1,1,1],9],[".r6","",[1,1,1,1,1.4,1.4,1.5],6],[".r4","",[1,1,1,1],8],[".r5","",[1,1,1,1,1],8],[".r2","",[1,1],8],[".r3","",[1.2,1,1],8],["#deck","",[1,1],14]];(function () {
     var W = window, D = document, O = Object;
@@ -1159,7 +1159,7 @@ body[data-theme=STEEL] #tabs [data-t=keys]{background:#14181b;color:#c3c9ce}}}
 <div class="row r2"><button data-k=1>EDIT</button><button data-k=5>EXIT</button></div></div></div>
 <div class="row r4"><button data-k=8>LOAD</button><button data-k=25>SAVE</button><button data-k=17>MULTI</button><button data-k=12>EFFECTS</button></div>
 <div class="row r4"><button data-k=13>GLOBAL</button><button data-k=29>&#9679; REC</button><button data-k=24>&#9654; PLAY</button><select id=ch aria-label="MIDI channel"></select></div>
-<button id=snd style="width:100%;margin-bottom:10px">SOUNDS FROM THIS PHONE</button><button id=knb style="width:100%;margin-bottom:10px">KNOBS: FILTER, ENVELOPES</button><button id=bmx style="width:100%;margin-bottom:10px">MOD MATRIX: LFOS, WHEEL, VELOCITY</button><div class="row r2"><button id=b303>303 BASS LINE</button><button id=bdr>DRUM MACHINE</button></div><button id=bsc style="width:100%;margin-bottom:10px">SCOPES: ALL + EVERY CHANNEL</button><div class="row r4" role=group aria-label="Screen saver: the scopes on the S2000's screen when nobody is at it"><button data-v=0>SAVER OFF</button><button data-v=1>1 MIN</button><button data-v=5>5 MIN</button><button data-v=15>15 MIN</button></div><button id=bsp style="width:100%;margin-bottom:10px;display:flex;align-items:center;gap:14px;text-align:left;padding:12px 14px;background:#1d3b31;color:#cfeee0"><svg viewBox="0 0 120 96" width=120 height=96 aria-hidden=true style="flex:none" fill=none stroke=currentColor stroke-width=3 stroke-linecap=round stroke-linejoin=round><rect x=36 y=4 width=48 height=26 rx=3 /><path d="M52 34h16"/><rect x=8 y=10 width=14 height=20 rx=3 /><circle cx=15 cy=22 r=3 /><rect x=98 y=10 width=14 height=20 rx=3 /><circle cx=105 cy=22 r=3 /><rect x=8 y=68 width=14 height=20 rx=3 /><circle cx=15 cy=80 r=3 /><rect x=98 y=68 width=14 height=20 rx=3 /><circle cx=105 cy=80 r=3 /><ellipse cx=60 cy=72 rx=20 ry=8 /><circle cx=60 cy=62 r=10 fill="rgba(0,0,0,0.2)"/><path d="M50 60c-4 0-4 6 0 6M70 60c4 0 4 6 0 6M57 52.5l3-4 3 4"/><path d="M34 50a30 30 0 0 1 0-18M86 50a30 30 0 0 0 0-18" stroke-width=2.5 opacity=.7 /></svg><span><span style="display:block;font-size:22px;letter-spacing:1px">SPACE</span><span style="font-weight:500;font-size:13px">Surround sound design: animals, cars, planes, dragons and whales moving around you</span></span></button><div class="row r3"><select id=th aria-label="Theme"></select><button id=view>NEXT VIEW</button><button id=upd>UPDATE PANEL</button></div></section>
+<button id=snd style="width:100%;margin-bottom:10px">SOUNDS FROM THIS PHONE</button><button id=knb style="width:100%;margin-bottom:10px">KNOBS: FILTER, ENVELOPES</button><button id=ban style="width:100%;margin-bottom:10px">ANALOG: PATCH CABLES</button><button id=bmx style="width:100%;margin-bottom:10px">MOD MATRIX: LFOS, WHEEL, VELOCITY</button><div class="row r2"><button id=b303>303 BASS LINE</button><button id=bdr>DRUM MACHINE</button></div><button id=bsc style="width:100%;margin-bottom:10px">SCOPES: ALL + EVERY CHANNEL</button><div class="row r4" role=group aria-label="Screen saver: the scopes on the S2000's screen when nobody is at it"><button data-v=0>SAVER OFF</button><button data-v=1>1 MIN</button><button data-v=5>5 MIN</button><button data-v=15>15 MIN</button></div><button id=bsp style="width:100%;margin-bottom:10px;display:flex;align-items:center;gap:14px;text-align:left;padding:12px 14px;background:#1d3b31;color:#cfeee0"><svg viewBox="0 0 120 96" width=120 height=96 aria-hidden=true style="flex:none" fill=none stroke=currentColor stroke-width=3 stroke-linecap=round stroke-linejoin=round><rect x=36 y=4 width=48 height=26 rx=3 /><path d="M52 34h16"/><rect x=8 y=10 width=14 height=20 rx=3 /><circle cx=15 cy=22 r=3 /><rect x=98 y=10 width=14 height=20 rx=3 /><circle cx=105 cy=22 r=3 /><rect x=8 y=68 width=14 height=20 rx=3 /><circle cx=15 cy=80 r=3 /><rect x=98 y=68 width=14 height=20 rx=3 /><circle cx=105 cy=80 r=3 /><ellipse cx=60 cy=72 rx=20 ry=8 /><circle cx=60 cy=62 r=10 fill="rgba(0,0,0,0.2)"/><path d="M50 60c-4 0-4 6 0 6M70 60c4 0 4 6 0 6M57 52.5l3-4 3 4"/><path d="M34 50a30 30 0 0 1 0-18M86 50a30 30 0 0 0 0-18" stroke-width=2.5 opacity=.7 /></svg><span><span style="display:block;font-size:22px;letter-spacing:1px">SPACE</span><span style="font-weight:500;font-size:13px">Surround sound design: animals, cars, planes, dragons and whales moving around you</span></span></button><div class="row r3"><select id=th aria-label="Theme"></select><button id=view>NEXT VIEW</button><button id=upd>UPDATE PANEL</button></div></section>
 <section id=C><div class=row id=xfx><select id=xe aria-label=Effect disabled><option>Asking the S2000...</option></select><button id=xo aria-pressed=false disabled>OFF</button></div><div id=xy><div id=dot></div><span class=ax style="left:10px;bottom:8px" id=lx></span><span class=ax style="left:10px;top:8px" id=ly></span></div>
 <div class="row r2"><label><small>Sideways</small><select id=cx style="width:100%"></select></label><label><small>Up and down</small><select id=cy style="width:100%"></select></label></div></section>
 <div class="row r5" id=show role=group aria-label="On the S2000's screen" style="grid-template-columns:repeat(6,1fr);gap:6px"><button data-s=0>16 x 2</button><button data-s=1>LISTS</button><button data-s=3>HOME</button><button data-s=2>DANCE</button><button data-s=5>SCOPE</button><button id=tap>TAP BEAT</button></div>
@@ -1585,6 +1585,7 @@ $('upd').onclick = function () { return location = '/update'; };
 $('snd').onclick = function () { return location = '/sounds'; };
 $('knb').onclick = function () { return location = '/knobs'; };
 $('bmx').onclick = function () { return location = '/mods'; };
+$('ban').onclick = function () { return location = '/analog'; };
 $('b303').onclick = function () { return location = '/303'; };
 $('bdr').onclick = function () { return location = '/drums'; };
 $('bsc').onclick = function () { return location = '/scope'; };
@@ -13907,7 +13908,7 @@ input[type=range]{width:100%;height:44px;margin:0;background:rgba(0,0,0,0);accen
 .quick>*:nth-child(3n+2){width:calc((100% - 16px) * 0.33333);-webkit-flex:none;flex:none;margin-right:8px;margin-top:0;margin-left:0}
 .quick>*:nth-child(3n+3){width:calc((100% - 16px) * 0.33333);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
 .quick>*:nth-child(n+4){margin-top:8px}}</style>
-<header><h1>Mod matrix</h1><span id=rsslot></span><a href="/knobs">Knobs</a>&nbsp;&nbsp;<a href="/">Pads</a></header>
+<header><h1>Mod matrix</h1><span id=rsslot></span><a href="/analog">Analog</a>&nbsp;&nbsp;<a href="/knobs">Knobs</a>&nbsp;&nbsp;<a href="/">Pads</a></header>
 <div class=pick><select id=p aria-label=Program disabled></select><select id=g aria-label=Keygroup disabled></select><button id=u disabled>Undo all</button></div>
 <p id=s role=status>Asking the S2000...</p>
 <h2>Quick starts</h2>
@@ -14505,6 +14506,1612 @@ kb.oncontextmenu = function (e) { return e.preventDefault(); };
 start();
 </script><script src=/rs.js></script></html>
 )WMODS";
+static const char WEB_ANALOG[] PROGMEM = R"WANAL(<!doctype html><html lang=en><meta charset=utf-8><script>window.__CSSV=[["body",{"--print":"#121315"}]];window.__TA=["body",".k",".h","#keys button"];window.__GF=[["#r1","",[0.8,1.5,1.25,1.05],0],["#r2","",[1,1,1.55,1.1,1.15],0]];(function () {
+    var W = window, D = document, O = Object;
+    function def(o, n, v) { if (o && !(n in o))
+        try {
+            O.defineProperty(o, n, { value: v, writable: true, configurable: true });
+        }
+        catch (e) {
+            o[n] = v;
+        } }
+    function each(list, f) { for (var i = 0; i < list.length; i++)
+        f(list[i], i); }
+    var oldOne = !(W.CSS && CSS.supports && CSS.supports('display', 'grid')), told = {}, nTold = 0;
+    var tell = function (s) { if (told[s] || nTold > 15)
+        return; told[s] = 1; nTold++; try {
+        var x = new XMLHttpRequest();
+        x.open('POST', '/jserr', true);
+        x.setRequestHeader('Content-Type', 'text/plain');
+        x.send(location.pathname + ' | ' + s);
+    }
+    catch (e) { } };
+    if (oldOne) {
+        W.addEventListener('error', function (e) { tell((e.message || 'error') + ' @' + (e.lineno || '?') + ':' + (e.colno || '?') + (e.error && e.error.stack ? ' | ' + String(e.error.stack).slice(0, 300) : '')); }, true);
+        W.addEventListener('load', function () { tell('loaded, ' + innerWidth + 'x' + innerHeight + ' ' + navigator.userAgent); setTimeout(function () { tell('after 8 s: ' + String(D.body && D.body.innerText || '').replace(/\s+/g, ' ').slice(0, 160)); }, 8000); });
+        W.__tell = tell;
+    }
+    if (typeof W.Symbol != 'function') {
+        var sid = 0;
+        W.Symbol = function (d) { return '@@' + (d || '') + '@' + sid++; };
+        W.Symbol.iterator = '@@iterator';
+    }
+    var IT = W.Symbol.iterator;
+    function arrIter() { var a = this, i = 0, it = { next: function () { return i < a.length ? { value: a[i++], done: false } : { value: void 0, done: true }; } }; it[IT] = function () { return this; }; return it; }
+    each([Array, String, W.NodeList, W.HTMLCollection, W.Int8Array, W.Uint8Array, W.Uint8ClampedArray, W.Int16Array, W.Uint16Array, W.Int32Array, W.Uint32Array, W.Float32Array, W.Float64Array], function (C) { if (C)
+        def(C.prototype, IT, arrIter); });
+    function Coll(kind) {
+        function C(src) { this._k = []; this._v = []; var self = this; if (src)
+            Array.from(src).forEach(function (x) { kind ? self.add(x) : self.set(x[0], x[1]); }); }
+        var P = C.prototype;
+        P._i = function (k) { for (var i = 0; i < this._k.length; i++)
+            if (this._k[i] === k || (k !== k && this._k[i] !== this._k[i]))
+                return i; return -1; };
+        P.has = function (k) { return this._i(k) >= 0; };
+        P.get = function (k) { var i = this._i(k); return i < 0 ? void 0 : this._v[i]; };
+        P.set = function (k, v) { var i = this._i(k); if (i < 0) {
+            this._k.push(k);
+            this._v.push(v);
+        }
+        else
+            this._v[i] = v; return this; };
+        P.add = function (k) { return this.set(k, k); };
+        P['delete'] = function (k) { var i = this._i(k); if (i < 0)
+            return false; this._k.splice(i, 1); this._v.splice(i, 1); return true; };
+        P.clear = function () { this._k = []; this._v = []; };
+        P.forEach = function (f, t) { for (var i = 0; i < this._k.length; i++)
+            f.call(t, this._v[i], this._k[i], this); };
+        O.defineProperty(P, 'size', { get: function () { return this._k.length; } });
+        P.keys = function () { return arrIter.call(this._k.slice()); };
+        P.values = function () { return arrIter.call(this._v.slice()); };
+        P.entries = function () { var k = this._k, v = this._v; return arrIter.call(k.map(function (x, i) { return kind ? [x, x] : [x, v[i]]; })); };
+        P[IT] = kind ? P.values : P.entries;
+        return C;
+    }
+    if (!W.Map)
+        W.Map = Coll(0);
+    if (!W.Set)
+        W.Set = Coll(1);
+    if (!W.Promise) {
+        var MO = W.MutationObserver || W.WebKitMutationObserver, later;
+        if (MO) {
+            var q = [], tick = D.createTextNode(''), flip = 0;
+            new MO(function () { var a = q; q = []; for (var i = 0; i < a.length; i++)
+                a[i](); }).observe(tick, { characterData: true });
+            later = function (f) { q.push(f); if (q.length == 1)
+                tick.data = (flip ^= 1) ? 'a' : 'b'; };
+        }
+        else
+            later = function (f) { setTimeout(f, 0); };
+        var Pr = function (run) {
+            var self = this;
+            self._s = 0;
+            self._q = [];
+            function settle(s, v) {
+                if (self._s)
+                    return;
+                if (s == 1 && v && (typeof v == 'object' || typeof v == 'function')) {
+                    var t;
+                    try {
+                        t = v.then;
+                    }
+                    catch (e) {
+                        return settle(2, e);
+                    }
+                    if (typeof t == 'function') {
+                        var done = 0;
+                        try {
+                            t.call(v, function (x) { if (!done++)
+                                settle(1, x); }, function (x) { if (!done++)
+                                settle(2, x); });
+                        }
+                        catch (e) {
+                            if (!done++)
+                                settle(2, e);
+                        }
+                        return;
+                    }
+                }
+                self._s = s;
+                self._v = v;
+                var q = self._q;
+                self._q = [];
+                if (s == 2 && W.__tell)
+                    setTimeout(function () { if (!self._h)
+                        W.__tell('promise failed: ' + (v && (v.stack || v.message) || v)); }, 0);
+                each(q, function (h) { later(h); });
+            }
+            try {
+                run(function (v) { settle(1, v); }, function (e) { settle(2, e); });
+            }
+            catch (e) {
+                settle(2, e);
+            }
+        };
+        Pr.prototype.then = function (ok, no) {
+            var self = this;
+            self._h = 1;
+            return new Pr(function (res, rej) {
+                function h() { var f = self._s == 1 ? ok : no; if (typeof f != 'function')
+                    return (self._s == 1 ? res : rej)(self._v); try {
+                    res(f(self._v));
+                }
+                catch (e) {
+                    rej(e);
+                } }
+                if (self._s)
+                    later(h);
+                else
+                    self._q.push(h);
+            });
+        };
+        Pr.prototype['catch'] = function (no) { return this.then(null, no); };
+        Pr.prototype['finally'] = function (f) { return this.then(function (v) { f(); return v; }, function (e) { f(); throw e; }); };
+        Pr.resolve = function (v) { return v instanceof Pr ? v : new Pr(function (r) { r(v); }); };
+        Pr.reject = function (e) { return new Pr(function (r, j) { j(e); }); };
+        Pr.all = function (a) { a = Array.from(a); return new Pr(function (res, rej) { var out = [], n = a.length; if (!n)
+            res(out); each(a, function (p, i) { Pr.resolve(p).then(function (v) { out[i] = v; if (!--n)
+            res(out); }, rej); }); }); };
+        Pr.race = function (a) { return new Pr(function (res, rej) { each(Array.from(a), function (p) { Pr.resolve(p).then(res, rej); }); }); };
+        W.Promise = Pr;
+    }
+    def(Array, 'from', function (x, f, t) { var a = []; if (x == null)
+        return a; if ((typeof x[IT] == 'function' || typeof x.next == 'function') && !(x.length >= 0)) {
+        var it = typeof x[IT] == 'function' ? x[IT]() : x, s;
+        while (!(s = it.next()).done)
+            a.push(s.value);
+    }
+    else
+        for (var i = 0; i < x.length; i++)
+            a.push(x[i]); return f ? a.map(f, t) : a; });
+    def(Array, 'of', function () { return Array.prototype.slice.call(arguments); });
+    var AP = Array.prototype;
+    def(AP, 'includes', function (x, s) { for (var i = s || 0; i < this.length; i++)
+        if (this[i] === x || (x !== x && this[i] !== this[i]))
+            return true; return false; });
+    def(AP, 'find', function (f, t) { for (var i = 0; i < this.length; i++)
+        if (f.call(t, this[i], i, this))
+            return this[i]; });
+    def(AP, 'findIndex', function (f, t) { for (var i = 0; i < this.length; i++)
+        if (f.call(t, this[i], i, this))
+            return i; return -1; });
+    def(AP, 'findLast', function (f, t) { for (var i = this.length - 1; i >= 0; i--)
+        if (f.call(t, this[i], i, this))
+            return this[i]; });
+    def(AP, 'findLastIndex', function (f, t) { for (var i = this.length - 1; i >= 0; i--)
+        if (f.call(t, this[i], i, this))
+            return i; return -1; });
+    def(AP, 'fill', function (v, s, e) { var n = this.length; s = s == null ? 0 : s < 0 ? Math.max(n + s, 0) : Math.min(s, n); e = e == null ? n : e < 0 ? Math.max(n + e, 0) : Math.min(e, n); for (var i = s; i < e; i++)
+        this[i] = v; return this; });
+    def(AP, 'flat', function (d) { d = d == null ? 1 : d; return this.reduce(function (a, x) { return a.concat(Array.isArray(x) && d > 0 ? x.flat(d - 1) : [x]); }, []); });
+    def(AP, 'flatMap', function (f, t) { return this.map(f, t).flat(); });
+    def(AP, 'at', function (i) { i = Math.trunc(i) || 0; return this[i < 0 ? this.length + i : i]; });
+    def(AP, 'keys', function () { return arrIter.call(this.map(function (x, i) { return i; })); });
+    def(AP, 'values', AP[IT]);
+    def(AP, 'entries', function () { return arrIter.call(this.map(function (x, i) { return [i, x]; })); });
+    var SP = String.prototype;
+    def(SP, 'includes', function (s, i) { return this.indexOf(s, i || 0) >= 0; });
+    def(SP, 'startsWith', function (s, i) { i = i || 0; return this.substr(i, s.length) == s; });
+    def(SP, 'endsWith', function (s, e) { e = e == null ? this.length : e; return this.slice(Math.max(0, e - s.length), e) == s; });
+    def(SP, 'repeat', function (n) { var o = ''; for (var i = 0; i < n; i++)
+        o += this; return o; });
+    def(SP, 'padStart', function (n, f) { var s = String(this); f = f == null ? ' ' : String(f); while (s.length < n && f)
+        s = f.slice(0, n - s.length) + s; return s; });
+    def(SP, 'padEnd', function (n, f) { var s = String(this); f = f == null ? ' ' : String(f); while (s.length < n && f)
+        s += f.slice(0, n - s.length); return s; });
+    def(SP, 'trimStart', function () { return this.replace(/^\s+/, ''); });
+    def(SP, 'trimEnd', function () { return this.replace(/\s+$/, ''); });
+    def(SP, 'replaceAll', function (a, b) { return a instanceof RegExp ? this.replace(a, b) : this.split(a).join(b); });
+    def(SP, 'at', function (i) { i = Math.trunc(i) || 0; return this.charAt(i < 0 ? this.length + i : i) || void 0; });
+    def(SP, 'codePointAt', SP.charCodeAt);
+    def(Number, 'isFinite', function (x) { return typeof x == 'number' && isFinite(x); });
+    def(Number, 'isNaN', function (x) { return x !== x; });
+    def(Number, 'isInteger', function (x) { return typeof x == 'number' && isFinite(x) && Math.floor(x) === x; });
+    def(Number, 'EPSILON', Math.pow(2, -52));
+    def(Number, 'parseFloat', parseFloat);
+    def(Number, 'parseInt', parseInt);
+    def(Math, 'trunc', function (x) { return x < 0 ? Math.ceil(x) : Math.floor(x); });
+    def(Math, 'sign', function (x) { x = +x; return x > 0 ? 1 : x < 0 ? -1 : x; });
+    def(Math, 'log2', function (x) { return Math.log(x) / Math.LN2; });
+    def(Math, 'log10', function (x) { return Math.log(x) / Math.LN10; });
+    def(Math, 'log1p', function (x) { return Math.log(1 + x); });
+    def(Math, 'expm1', function (x) { return Math.exp(x) - 1; });
+    def(Math, 'cbrt', function (x) { return x < 0 ? -Math.pow(-x, 1 / 3) : Math.pow(x, 1 / 3); });
+    def(Math, 'hypot', function () { var s = 0; for (var i = 0; i < arguments.length; i++)
+        s += arguments[i] * arguments[i]; return Math.sqrt(s); });
+    def(Math, 'tanh', function (x) { if (x > 20)
+        return 1; if (x < -20)
+        return -1; var a = Math.exp(2 * x); return (a - 1) / (a + 1); });
+    def(Math, 'sinh', function (x) { return (Math.exp(x) - Math.exp(-x)) / 2; });
+    def(Math, 'cosh', function (x) { return (Math.exp(x) + Math.exp(-x)) / 2; });
+    def(Math, 'fround', function (x) { return new Float32Array([x])[0]; });
+    def(Math, 'clz32', function (x) { x >>>= 0; return x ? 31 - Math.floor(Math.log(x) / Math.LN2) : 32; });
+    def(O, 'assign', function (t) { for (var i = 1; i < arguments.length; i++) {
+        var s = arguments[i];
+        if (s)
+            for (var k in s)
+                if (O.prototype.hasOwnProperty.call(s, k))
+                    t[k] = s[k];
+    } return t; });
+    def(O, 'entries', function (o) { return O.keys(o).map(function (k) { return [k, o[k]]; }); });
+    def(O, 'values', function (o) { return O.keys(o).map(function (k) { return o[k]; }); });
+    def(O, 'fromEntries', function (a) { var o = {}; Array.from(a).forEach(function (e) { o[e[0]] = e[1]; }); return o; });
+    def(O, 'is', function (a, b) { return a === b ? a !== 0 || 1 / a === 1 / b : a !== a && b !== b; });
+    each(['Int8Array', 'Uint8Array', 'Uint8ClampedArray', 'Int16Array', 'Uint16Array', 'Int32Array', 'Uint32Array', 'Float32Array', 'Float64Array'], function (n) {
+        var C = W[n];
+        if (!C)
+            return;
+        var P = C.prototype;
+        def(P, 'slice', function (s, e) { var n = this.length; s = s == null ? 0 : s < 0 ? Math.max(n + s, 0) : Math.min(s, n); e = e == null ? n : e < 0 ? Math.max(n + e, 0) : Math.min(e, n); return new C(this.subarray(s, Math.max(s, e))); });
+        def(P, 'map', function (f, t) { var o = new C(this.length); for (var i = 0; i < this.length; i++)
+            o[i] = f.call(t, this[i], i, this); return o; });
+        def(P, 'filter', function (f, t) { return new C(AP.filter.call(this, f, t)); });
+        each(['fill', 'forEach', 'indexOf', 'lastIndexOf', 'join', 'reduce', 'reduceRight', 'every', 'some', 'find', 'findIndex', 'includes', 'reverse'], function (m) { def(P, m, AP[m]); });
+        def(P, 'sort', function (f) { var a = AP.slice.call(this).sort(f || function (x, y) { return x - y; }); this.set(a); return this; });
+        def(C, 'from', function (x, f, t) { return new C(Array.from(x, f, t)); });
+        def(C, 'of', function () { return new C(AP.slice.call(arguments)); });
+    });
+    if (W.ArrayBuffer)
+        def(ArrayBuffer.prototype, 'slice', function (s, e) { return new Uint8Array(this).slice(s, e).buffer; });
+    var EP = W.Element && Element.prototype;
+    def(EP, 'matches', EP.webkitMatchesSelector || EP.msMatchesSelector);
+    def(EP, 'closest', function (s) { for (var e = this; e && e.nodeType == 1; e = e.parentNode)
+        if (e.matches(s))
+            return e; return null; });
+    def(EP, 'remove', function () { if (this.parentNode)
+        this.parentNode.removeChild(this); });
+    def(EP, 'toggleAttribute', function (n, f) { if (f === void 0)
+        f = !this.hasAttribute(n); if (f)
+        this.setAttribute(n, '');
+    else
+        this.removeAttribute(n); return f; });
+    function nodes(a) { var f = D.createDocumentFragment(); each(a, function (x) { f.appendChild(x && typeof x == 'object' ? x : D.createTextNode(String(x))); }); return f; }
+    def(EP, 'append', function () { this.appendChild(nodes(arguments)); });
+    def(EP, 'prepend', function () { this.insertBefore(nodes(arguments), this.firstChild); });
+    def(EP, 'replaceWith', function () { if (this.parentNode)
+        this.parentNode.replaceChild(nodes(arguments), this); });
+    def(EP, 'before', function () { if (this.parentNode)
+        this.parentNode.insertBefore(nodes(arguments), this); });
+    def(EP, 'after', function () { if (this.parentNode)
+        this.parentNode.insertBefore(nodes(arguments), this.nextSibling); });
+    def(EP, 'replaceChildren', function () { while (this.firstChild)
+        this.removeChild(this.firstChild); this.appendChild(nodes(arguments)); });
+    def(EP, 'scrollTo', function (x, y) { if (typeof x == 'object') {
+        if (x.left != null)
+            this.scrollLeft = x.left;
+        if (x.top != null)
+            this.scrollTop = x.top;
+    }
+    else {
+        this.scrollLeft = x;
+        this.scrollTop = y;
+    } });
+    def(EP, 'scrollBy', function (x, y) { if (typeof x == 'object') {
+        this.scrollLeft += x.left || 0;
+        this.scrollTop += x.top || 0;
+    }
+    else {
+        this.scrollLeft += x;
+        this.scrollTop += y;
+    } });
+    if (W.NodeList)
+        def(NodeList.prototype, 'forEach', AP.forEach);
+    if (W.DOMTokenList)
+        def(DOMTokenList.prototype, 'replace', function (a, b) { if (!this.contains(a))
+            return false; this.remove(a); this.add(b); return true; });
+    if (EP && D.documentElement.getBoundingClientRect().x == null) {
+        var rect = EP.getBoundingClientRect;
+        EP.getBoundingClientRect = function () { var r = rect.call(this); if (r.x != null)
+            return r; return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height, x: r.left, y: r.top }; };
+    }
+    if (!('scrollBehavior' in D.documentElement.style)) {
+        var wst = W.scrollTo;
+        W.scrollTo = function (x, y) { if (x && typeof x == 'object')
+            return wst.call(W, x.left != null ? x.left : W.pageXOffset, x.top != null ? x.top : W.pageYOffset); return wst.apply(W, arguments); };
+    }
+    if (!W.requestAnimationFrame) {
+        W.requestAnimationFrame = W.webkitRequestAnimationFrame || function (f) { return setTimeout(function () { f(Date.now()); }, 16); };
+        W.cancelAnimationFrame = W.webkitCancelAnimationFrame || clearTimeout;
+    }
+    if (!W.performance)
+        W.performance = {};
+    def(W.performance, 'now', function () { return Date.now(); });
+    if (!('scrollingElement' in D))
+        def(D, 'scrollingElement', D.documentElement);
+    if (W.HTMLCanvasElement)
+        def(HTMLCanvasElement.prototype, 'toBlob', function (f, t, q) { var u = this.toDataURL(t, q), b = atob(u.split(',')[1]), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++)
+            a[i] = b.charCodeAt(i); setTimeout(function () { f(new Blob([a], { type: t || 'image/png' })); }); });
+    if (W.CanvasRenderingContext2D)
+        def(CanvasRenderingContext2D.prototype, 'ellipse', function (x, y, rx, ry, rot, a0, a1, ccw) { this.save(); this.translate(x, y); this.rotate(rot); this.scale(rx, ry); this.arc(0, 0, 1, a0, a1, ccw); this.restore(); });
+    var CS = W.CSSStyleDeclaration && CSSStyleDeclaration.prototype, probe = D.createElement('i').style;
+    each(['transform', 'transformOrigin', 'animation', 'userSelect', 'filter', 'transition', 'backfaceVisibility'], function (n) {
+        var w = 'webkit' + n[0].toUpperCase() + n.slice(1);
+        if (n in probe || !(w in probe))
+            return;
+        try {
+            O.defineProperty(CS, n, { get: function () { return this[w]; }, set: function (v) { this[w] = typeof v == 'string' ? v.replace(/(^|[^-])transform\b/g, '$1-webkit-transform') : v; }, configurable: true });
+        }
+        catch (e) { }
+    });
+    if (CS) {
+        var sp = CS.setProperty, gp = CS.getPropertyValue;
+        var hyph = function (n) { var c = n.replace(/-(\w)/g, function (m, x) { return x.toUpperCase(); }); return !(c in probe) && ('webkit' + c[0].toUpperCase() + c.slice(1)) in probe ? '-webkit-' + n : n; };
+        var VARS = 'CSS' in W && CSS.supports && CSS.supports('--a', '0');
+        var DYN = {};
+        var look = function (el, name) {
+            if (DYN[name] != null)
+                return DYN[name];
+            var v = null;
+            each(W.__CSSV || [], function (d) { var s = d[0], t = /^(:root|html)/.test(s) ? D.documentElement : D.body; if (d[1][name] != null && t && (el === t || t.contains(el)) && t.matches(s.replace(/^:root/, 'html')))
+                v = d[1][name]; });
+            return v == null ? '' : v.replace(/var\((--[\w-]+)(?:,([^)]*))?\)/g, function (m, n, fb) { var r = look(el, n); return r || (fb || '').trim(); });
+        };
+        var restyle = function () {
+            var st = D.getElementById('__dynvars');
+            if (!st) {
+                st = D.createElement('style');
+                st.id = '__dynvars';
+                (D.head || D.documentElement).appendChild(st);
+            }
+            var css = '';
+            each(W.__CSSR || [], function (r) { css += r[0] + '{' + r[1].map(function (d) { return hyph(d[0]) + ':' + d[1].replace(/var\((--[\w-]+)(?:,([^)]*))?\)/g, function (m, n, fb) { return look(D.body, n) || (fb || '').trim(); }); }).join(';') + '}'; });
+            st.textContent = css;
+        };
+        if (!VARS) {
+            CS.setProperty = function (n, v, p) { if (n.slice(0, 2) == '--') {
+                if (D.body && (this === D.body.style || this === D.documentElement.style)) {
+                    DYN[n] = String(v);
+                    restyle();
+                }
+                return;
+            } return sp.call(this, hyph(n), v, p); };
+            CS.removeProperty = (function (rp) { return function (n) { if (n.slice(0, 2) == '--') {
+                delete DYN[n];
+                restyle();
+                return '';
+            } return rp.call(this, hyph(n)); }; })(CS.removeProperty);
+            CS.getPropertyValue = function (n) { if (n.slice(0, 2) == '--')
+                return this.__el ? look(this.__el, n) : ''; return gp.call(this, hyph(n)); };
+            var gcs = W.getComputedStyle;
+            W.getComputedStyle = function (el, ps) { var s = gcs.call(W, el, ps); try {
+                s.__el = el;
+            }
+            catch (e) { } return s; };
+            if (W.MutationObserver)
+                D.addEventListener('DOMContentLoaded', function () { new MutationObserver(restyle).observe(D.body, { attributes: true }); });
+        }
+    }
+    if (W.__AR && !(W.CSS && CSS.supports && CSS.supports('aspect-ratio', '1'))) {
+        var arBusy = 0, arFix = function () { arBusy = 0; each(W.__AR, function (a) { each(D.querySelectorAll(a[0]), function (el) { var w = el.offsetWidth; if (w)
+            el.style.height = (w / a[1]) + 'px'; }); }); };
+        var arSoon = function () { if (!arBusy) {
+            arBusy = 1;
+            (W.requestAnimationFrame || setTimeout)(arFix);
+        } };
+        W.addEventListener('resize', arSoon);
+        W.addEventListener('orientationchange', arSoon);
+        W.addEventListener('load', arSoon);
+        D.addEventListener('DOMContentLoaded', function () { arFix(); if (W.MutationObserver)
+            new MutationObserver(arSoon).observe(D.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'data-t', 'data-theme'] }); });
+    }
+    if (W.__GF && !(W.CSS && CSS.supports && CSS.supports('display', 'grid'))) {
+        var gfBusy = 0, gfFix = function () {
+            gfBusy = 0;
+            each(W.__GF, function (g) {
+                if (g[1] && !(W.matchMedia && matchMedia(g[1]).matches))
+                    return;
+                var N = g[2].length, gap = g[3];
+                each(D.querySelectorAll(g[0]), function (box) {
+                    var kids = [].filter.call(box.children, function (k) { return k.nodeType == 1; });
+                    each(kids, function (k) { if (k.__gfw) {
+                        k.style.width = '';
+                        k.__gfw = 0;
+                    } });
+                    var need = [], any = false, i;
+                    for (i = 0; i < N; i++)
+                        need[i] = 0;
+                    each(kids, function (k, j) { if (!k.offsetWidth)
+                        return; var over = k.scrollWidth - k.clientWidth; if (over > 1) {
+                        any = true;
+                        need[j % N] = Math.max(need[j % N], k.offsetWidth + over);
+                    } });
+                    if (!any)
+                        return;
+                    var avail = box.clientWidth - gap * (N - 1), fixed = [], w = [], again = true;
+                    while (again) {
+                        again = false;
+                        var left = avail, fr = 0;
+                        for (i = 0; i < N; i++)
+                            if (fixed[i])
+                                left -= need[i];
+                            else
+                                fr += g[2][i];
+                        for (i = 0; i < N; i++)
+                            if (!fixed[i]) {
+                                w[i] = left * g[2][i] / fr;
+                                if (need[i] > w[i]) {
+                                    fixed[i] = true;
+                                    again = true;
+                                }
+                            }
+                            else
+                                w[i] = need[i];
+                    }
+                    each(kids, function (k, j) { k.style.width = w[j % N] + 'px'; k.__gfw = 1; });
+                });
+            });
+        };
+        var gfSoon = function () { if (!gfBusy) {
+            gfBusy = 1;
+            (W.requestAnimationFrame || setTimeout)(gfFix);
+        } };
+        W.addEventListener('resize', gfSoon);
+        W.addEventListener('orientationchange', gfSoon);
+        W.addEventListener('load', gfSoon);
+        D.addEventListener('DOMContentLoaded', function () { gfFix(); if (W.MutationObserver)
+            new MutationObserver(gfSoon).observe(D.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'data-t'] }); });
+    }
+    var opts = false;
+    try {
+        var o = O.defineProperty({}, 'passive', { get: function () { opts = true; } });
+        W.addEventListener('x', null, o);
+        W.removeEventListener('x', null, o);
+    }
+    catch (e) { }
+    var targets = [W.EventTarget && EventTarget.prototype, W.Node && Node.prototype, W.Window && Window.prototype, W.XMLHttpRequest && XMLHttpRequest.prototype, W.WebSocket && WebSocket.prototype, W.AudioNode && AudioNode.prototype];
+    var PTR = /^(pointer|gotpointer|lostpointer)/;
+    each(targets, function (P) {
+        if (!P || !O.prototype.hasOwnProperty.call(P, 'addEventListener'))
+            return;
+        var add = P.addEventListener, rem = P.removeEventListener;
+        P.addEventListener = function (t, f, o) {
+            if (PTR.test(t) && f)
+                this.__pl = 1;
+            if (opts || typeof o != 'object' || !o)
+                return add.call(this, t, f, o);
+            var g = f;
+            if (o.once && f) {
+                var self = this;
+                g = function (e) { rem.call(self, t, g, !!o.capture); return typeof f == 'function' ? f.call(this, e) : f.handleEvent(e); };
+                f.__once = g;
+            }
+            return add.call(this, t, g, !!o.capture);
+        };
+        P.removeEventListener = function (t, f, o) { return rem.call(this, t, (f && f.__once) || f, typeof o == 'object' && o ? !!o.capture : o); };
+    });
+    if (W.KeyboardEvent && !('key' in KeyboardEvent.prototype) && !('key' in D.createEvent('KeyboardEvent'))) {
+        var NAMES = { 8: 'Backspace', 9: 'Tab', 13: 'Enter', 16: 'Shift', 17: 'Control', 18: 'Alt', 20: 'CapsLock', 27: 'Escape', 32: ' ', 33: 'PageUp', 34: 'PageDown', 35: 'End', 36: 'Home', 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown', 45: 'Insert', 46: 'Delete', 91: 'Meta', 106: '*', 107: '+', 109: '-', 110: '.', 111: '/', 186: ';', 187: '=', 188: ',', 189: '-', 190: '.', 191: '/', 192: '`', 219: '[', 220: '\\', 221: ']', 222: "'" };
+        var SHIFTED = { 48: ')', 49: '!', 50: '@', 51: '#', 52: '$', 53: '%', 54: '^', 55: '&', 56: '*', 57: '(', 186: ':', 187: '+', 188: '<', 189: '_', 190: '>', 191: '?', 192: '~', 219: '{', 220: '|', 221: '}', 222: '"' };
+        O.defineProperty(KeyboardEvent.prototype, 'key', { configurable: true, get: function () {
+                var c = this.keyCode || this.which;
+                if (this.type == 'keypress')
+                    return c == 13 ? 'Enter' : String.fromCharCode(c);
+                if (this.shiftKey && SHIFTED[c])
+                    return SHIFTED[c];
+                if (c >= 65 && c <= 90) {
+                    var l = String.fromCharCode(c);
+                    return this.shiftKey ? l : l.toLowerCase();
+                }
+                if (c >= 48 && c <= 57)
+                    return String.fromCharCode(c);
+                if (c >= 96 && c <= 105)
+                    return String.fromCharCode(c - 48);
+                if (c >= 112 && c <= 123)
+                    return 'F' + (c - 111);
+                return NAMES[c] || 'Unidentified';
+            } });
+        O.defineProperty(KeyboardEvent.prototype, 'code', { configurable: true, get: function () {
+                var c = this.keyCode || this.which;
+                if (c >= 65 && c <= 90)
+                    return 'Key' + String.fromCharCode(c);
+                if (c >= 48 && c <= 57)
+                    return 'Digit' + (c - 48);
+                if (c >= 96 && c <= 105)
+                    return 'Numpad' + (c - 96);
+                return { 32: 'Space', 13: 'Enter', 27: 'Escape', 8: 'Backspace', 9: 'Tab', 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown', 16: 'ShiftLeft', 17: 'ControlLeft', 18: 'AltLeft' }[c] || (c >= 112 && c <= 123 ? 'F' + (c - 111) : '');
+            } });
+    }
+    if (W.AbortController == null) {
+        W.AbortController = function () { var s = this.signal = { aborted: false, _f: [], addEventListener: function (t, f) { s._f.push(f); }, removeEventListener: function () { } }; this.abort = function () { if (s.aborted)
+            return; s.aborted = true; each(s._f, function (f) { f(); }); if (s.onabort)
+            s.onabort(); }; };
+    }
+    if (!W.fetch) {
+        var utf8 = function (u8) { var s = ''; for (var i = 0; i < u8.length; i += 8192)
+            s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); try {
+            return decodeURIComponent(escape(s));
+        }
+        catch (e) {
+            return s;
+        } };
+        W.fetch = function (url, o) {
+            o = o || {};
+            return new Promise(function (res, rej) {
+                var x = new XMLHttpRequest();
+                x.open(o.method || 'GET', String(url), true);
+                x.responseType = 'arraybuffer';
+                var h = o.headers || {};
+                if (h.forEach && !(h instanceof Array))
+                    h.forEach(function (v, k) { x.setRequestHeader(k, v); });
+                else
+                    for (var k in h)
+                        x.setRequestHeader(k, h[k]);
+                if (o.signal) {
+                    if (o.signal.aborted)
+                        return rej(new Error('AbortError'));
+                    o.signal.addEventListener('abort', function () { x.abort(); var e = new Error('The user aborted a request.'); e.name = 'AbortError'; rej(e); });
+                }
+                x.onload = function () {
+                    var buf = x.response || new ArrayBuffer(0), hd = x.getAllResponseHeaders();
+                    res({ ok: x.status >= 200 && x.status < 300, status: x.status, statusText: x.statusText, url: String(url),
+                        headers: { get: function (n) { return x.getResponseHeader(n); }, has: function (n) { return x.getResponseHeader(n) != null; }, raw: hd },
+                        arrayBuffer: function () { return Promise.resolve(buf); }, text: function () { return Promise.resolve(utf8(new Uint8Array(buf))); },
+                        json: function () { return Promise.resolve(JSON.parse(utf8(new Uint8Array(buf)))); }, blob: function () { return Promise.resolve(new Blob([buf], { type: x.getResponseHeader('Content-Type') || '' })); } });
+                };
+                x.onerror = function () { rej(new TypeError('Failed to fetch')); };
+                x.ontimeout = x.onerror;
+                var b = o.body;
+                x.send(b == null ? null : b instanceof ArrayBuffer || typeof b == 'string' || (W.Blob && b instanceof Blob) || (W.FormData && b instanceof FormData) ? b : b.buffer ? b : String(b));
+            });
+        };
+    }
+    if (oldOne) {
+        var RealAC = W.AudioContext || W.webkitAudioContext, ctxs = [];
+        if (!RealAC)
+            tell('no Web Audio in this browser');
+        else {
+            var fixNode = function (n) {
+                var P = n && O.getPrototypeOf(n);
+                if (!P || P.__fixed)
+                    return;
+                P.__fixed = 1;
+                each([['start', 'noteOn'], ['stop', 'noteOff']], function (k) {
+                    var f = P[k[0]] || P[k[1]];
+                    if (!f)
+                        return;
+                    P[k[0]] = function (when) { return arguments.length ? f.apply(this, arguments) : f.call(this, 0); };
+                });
+            };
+            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); try {
+                fixNode(c.createOscillator());
+                fixNode(c.createBufferSource());
+            }
+            catch (e) {
+                tell('sound nodes: ' + e.message);
+            } unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
+            Wrap.prototype = RealAC.prototype;
+            var unlock = function () { each(ctxs, function (c) { if (c.currentTime > 0 && c.__un)
+                return; try {
+                var b = c.createBuffer(1, 1, c.sampleRate), s = c.createBufferSource();
+                s.buffer = b;
+                s.connect(c.destination);
+                (s.start || s.noteOn).call(s, 0);
+                c.__un = 1;
+                if (c.resume)
+                    c.resume();
+            }
+            catch (e) {
+                tell('sound unlock: ' + e.message);
+            } }); };
+            D.addEventListener('touchend', unlock, true);
+            D.addEventListener('click', unlock, true);
+            D.addEventListener('touchstart', unlock, true);
+            if (W.webkitAudioContext)
+                W.webkitAudioContext = Wrap;
+            if (W.AudioContext)
+                W.AudioContext = Wrap;
+        }
+    }
+    if (!W.AudioContext && W.webkitAudioContext) {
+        W.AudioContext = W.webkitAudioContext;
+        var AC = W.AudioContext.prototype, dec = AC.decodeAudioData;
+        AC.decodeAudioData = function (b, ok, no) { var self = this; return new Promise(function (res, rej) { dec.call(self, b, function (x) { if (ok)
+            ok(x); res(x); }, function (e) { if (no)
+            no(e); rej(e || new Error('decode failed')); }); }); };
+        def(AC, 'createGain', AC.createGainNode);
+        def(AC, 'createDelay', AC.createDelayNode);
+        def(AC, 'resume', function () { return Promise.resolve(); });
+        def(AC, 'suspend', function () { return Promise.resolve(); });
+        def(AC, 'close', function () { return Promise.resolve(); });
+        if (!('state' in AC))
+            O.defineProperty(AC, 'state', { get: function () { return 'running'; }, configurable: true });
+        if (W.AudioBuffer) {
+            def(AudioBuffer.prototype, 'copyToChannel', function (s, c, o) { this.getChannelData(c).set(s, o || 0); });
+            def(AudioBuffer.prototype, 'copyFromChannel', function (d, c, o) { d.set(this.getChannelData(c).subarray(o || 0, (o || 0) + d.length)); });
+        }
+    }
+    if (!W.PointerEvent) {
+        var TYPES = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerover', 'pointerout', 'pointerenter', 'pointerleave', 'gotpointercapture', 'lostpointercapture'];
+        each([W.HTMLElement && HTMLElement.prototype, W.SVGElement && SVGElement.prototype, W.Document && Document.prototype, W], function (P) {
+            if (!P)
+                return;
+            each(TYPES, function (t) {
+                if (('on' + t) in P)
+                    return;
+                O.defineProperty(P, 'on' + t, { configurable: true, get: function () { var m = this.__on && this.__on[t]; return m ? m.f : null; }, set: function (f) {
+                        var m = this.__on || (this.__on = {});
+                        if (m[t])
+                            this.removeEventListener(t, m[t].w);
+                        m[t] = null;
+                        if (typeof f == 'function') {
+                            var self = this, w = function (e) { var r = f.call(self, e); if (r === false)
+                                e.preventDefault(); return r; };
+                            m[t] = { f: f, w: w };
+                            this.addEventListener(t, w);
+                        }
+                    } });
+            });
+        });
+        var FR = null, raf0 = W.requestAnimationFrame ? W.requestAnimationFrame.bind(W) : null;
+        if (oldOne && raf0) {
+            var timed = function (f) { return typeof f != 'function' ? f : function () { var a = Date.now(); try {
+                return f.apply(this, arguments);
+            }
+            finally {
+                if (FR) {
+                    var d = Date.now() - a;
+                    FR.js += d;
+                    if (d > FR.top)
+                        FR.top = d;
+                }
+            } }; };
+            W.requestAnimationFrame = function (f) { return raf0(timed(f)); };
+            var st0 = W.setTimeout, si0 = W.setInterval;
+            W.setTimeout = function (f, ms) { var a = [].slice.call(arguments); a[0] = timed(f); return st0.apply(W, a); };
+            W.setInterval = function (f, ms) { var a = [].slice.call(arguments); a[0] = timed(f); return si0.apply(W, a); };
+        }
+        var TR = null, nTR = 0, slider = function (el) { for (var n = el; n && n.nodeType == 1; n = n.parentNode)
+            if (n.getAttribute('role') == 'slider')
+                return n; return null; };
+        var trace = function (el) {
+            var s = slider(el);
+            if (!s || nTR >= 3 || TR)
+                return;
+            nTR++;
+            if (raf0) {
+                FR = { js: 0, top: 0, last: 0, gaps: [] };
+                var loop = function () { if (!FR)
+                    return; var n = Date.now(); if (FR.last)
+                    FR.gaps.push(n - FR.last); FR.last = n; raf0(loop); };
+                raf0(loop);
+            }
+            var at = Date.now(), last = 0, gaps = [], hand = [], seq = [], vals = [], kinds = {}, ids = {}, downs = 0, raw = 0, y0 = null, y1 = null;
+            TR = { ev: function (type, id, kind, src, ms, target) {
+                    var now = Date.now() - at;
+                    kinds[kind] = 1;
+                    ids[id] = 1;
+                    if (type == 'pointerdown')
+                        downs++;
+                    if (type == 'pointermove') {
+                        if (last)
+                            gaps.push(now - last);
+                        last = now;
+                        hand.push(ms);
+                        if (y0 == null)
+                            y0 = src.clientY;
+                        y1 = src.clientY;
+                        vals.push(s.getAttribute('aria-valuenow'));
+                    }
+                    if (seq.length < 8 && !/over|out|enter|leave|capture/.test(type))
+                        seq.push(type.slice(7, 9) + id + '@' + now + (ms > 8 ? '!' + ms : ''));
+                    if (type == 'pointerup' || type == 'pointercancel')
+                        done(type);
+                }, raw: function () { raw++; } };
+            var mx = function (a) { return a.length ? Math.max.apply(null, a) : 0; }, av = function (a) { var x = 0; a.forEach(function (v) { x += v; }); return a.length ? Math.round(x / a.length) : 0; };
+            var done = function (how) {
+                if (!TR)
+                    return;
+                TR = null;
+                clearTimeout(tm);
+                var fr = FR;
+                FR = null;
+                var took = Date.now() - at;
+                tell('drag ' + nTR + ' on ' + (s.getAttribute('aria-label') || s.id || s.className) + ' ' + (Date.now() - at) + ' ms, ended by ' + how + '; finger moves ' + raw + ', pointer moves ' + (gaps.length + 1) +
+                    ', gap avg/max ' + av(gaps) + '/' + mx(gaps) + ' ms, page took avg/max ' + av(hand) + '/' + mx(hand) + ' ms, downs ' + downs + ', ids ' + O.keys(ids) + ', kinds ' + O.keys(kinds) +
+                    (fr ? ', frames ' + fr.gaps.length + ' gap avg/max ' + av(fr.gaps) + '/' + mx(fr.gaps) + ' ms, page scripts ' + Math.round(100 * fr.js / Math.max(1, took)) + '% of the time, longest ' + fr.top + ' ms' : '') +
+                    ', y ' + Math.round(y0) + '>' + Math.round(y1) + ', values ' + vals.filter(function (v, i) { return i % Math.max(1, Math.ceil(vals.length / 12)) == 0; }).join(' ') + ' | ' + seq.join(' '));
+            };
+            var tm = setTimeout(function () { done('3 s'); }, 3000);
+        };
+        if (oldOne) {
+            D.addEventListener('touchmove', function () { if (TR)
+                TR.raw(); }, true);
+            D.addEventListener('mousemove', function () { if (TR)
+                TR.raw(); }, true);
+        }
+        var cap = {}, downAt = {}, lastTouch = 0, PRIMARY = null;
+        var fire = function (type, target, src, id, kind, button, buttons) {
+            if (!target)
+                return true;
+            var e = D.createEvent('Event');
+            e.initEvent(type, !/enter|leave/.test(type), !/enter|leave|cancel|capture/.test(type));
+            var r = target.getBoundingClientRect ? target.getBoundingClientRect() : { left: 0, top: 0 };
+            var p = { pointerId: id, pointerType: kind, isPrimary: id === PRIMARY || kind == 'mouse', button: button, buttons: buttons, width: 1, height: 1, pressure: buttons ? 0.5 : 0, tiltX: 0, tiltY: 0,
+                clientX: src.clientX, clientY: src.clientY, pageX: src.pageX, pageY: src.pageY, screenX: src.screenX, screenY: src.screenY, offsetX: src.clientX - r.left, offsetY: src.clientY - r.top, x: src.clientX, y: src.clientY,
+                shiftKey: !!src.shiftKey, ctrlKey: !!src.ctrlKey, altKey: !!src.altKey, metaKey: !!src.metaKey, getCoalescedEvents: function () { return [e]; }, getPredictedEvents: function () { return []; } };
+            for (var k in p)
+                try {
+                    O.defineProperty(e, k, { value: p[k], configurable: true });
+                }
+                catch (x) {
+                    e[k] = p[k];
+                }
+            if (!TR)
+                return target.dispatchEvent(e);
+            var t0 = Date.now(), ok = target.dispatchEvent(e);
+            TR.ev(type, id, kind, src, Date.now() - t0, target);
+            return ok;
+        };
+        var setCap = function (id, el) { var old = cap[id]; cap[id] = el; if (old !== el) {
+            if (old)
+                fire('lostpointercapture', old, downAt[id] || {}, id, 'touch', -1, 0);
+            if (el)
+                fire('gotpointercapture', el, downAt[id] || {}, id, 'touch', -1, 0);
+        } };
+        def(EP, 'setPointerCapture', function (id) { if (id in cap || id == 1)
+            setCap(id, this); });
+        def(EP, 'releasePointerCapture', function (id) { if (cap[id] === this)
+            setCap(id, null); });
+        def(EP, 'hasPointerCapture', function (id) { return cap[id] === this; });
+        var grabs = function (el) {
+            for (var n = el; n && n.nodeType == 1; n = n.parentNode) {
+                if (n === D.documentElement || n === D.body)
+                    break;
+                if (n.__pl || (n.__on && TYPES.some(function (t) { return n.__on[t]; })))
+                    return true;
+                for (var i = 0; i < (W.__TA || []).length; i++)
+                    if (n.matches(W.__TA[i]))
+                        return true;
+            }
+            return false;
+        };
+        var noTouch = function (el) {
+            for (var n = el; n && n.nodeType == 1; n = n.parentNode) {
+                if (n === D.documentElement || n === D.body)
+                    break;
+                if (n.getAttribute('role') == 'slider')
+                    return true;
+                for (var i = 0; i < (W.__TA || []).length; i++)
+                    if (n.matches(W.__TA[i]))
+                        return true;
+            }
+            return false;
+        };
+        var tid = function (t) { return 2 + t.identifier; }, moved = {};
+        D.addEventListener('touchstart', function (ev) {
+            lastTouch = Date.now();
+            each(ev.changedTouches, function (t) {
+                var id = tid(t), el = t.target.nodeType == 1 ? t.target : t.target.parentNode;
+                if (PRIMARY == null)
+                    PRIMARY = id;
+                downAt[id] = { t: el, x: t.clientX, y: t.clientY, at: Date.now(), grab: grabs(el) };
+                cap[id] = el;
+                moved[id] = 0;
+                fire('pointerover', el, t, id, 'touch', 0, 1);
+                fire('pointerenter', el, t, id, 'touch', 0, 1);
+                trace(el);
+                fire('pointerdown', el, t, id, 'touch', 0, 1);
+                if (noTouch(el) && ev.cancelable)
+                    ev.preventDefault();
+            });
+        }, { passive: false, capture: true });
+        D.addEventListener('touchmove', function (ev) {
+            lastTouch = Date.now();
+            var stop = false;
+            each(ev.changedTouches, function (t) { var id = tid(t), d = downAt[id]; if (!d)
+                return; if (Math.abs(t.clientX - d.x) + Math.abs(t.clientY - d.y) > 10)
+                moved[id] = 1; if (d.grab)
+                stop = true; fire('pointermove', cap[id] || D.elementFromPoint(t.clientX, t.clientY) || d.t, t, id, 'touch', -1, 1); });
+            if (stop && ev.cancelable)
+                ev.preventDefault();
+        }, { passive: false, capture: true });
+        var end = function (ev) {
+            lastTouch = Date.now();
+            var cancel = ev.type == 'touchcancel';
+            each(ev.changedTouches, function (t) {
+                var id = tid(t), d = downAt[id];
+                if (!d)
+                    return;
+                var el = cap[id] || D.elementFromPoint(t.clientX, t.clientY) || d.t;
+                fire(cancel ? 'pointercancel' : 'pointerup', el, t, id, 'touch', 0, 0);
+                if (cap[id] && cap[id] !== d.t)
+                    fire('lostpointercapture', cap[id], t, id, 'touch', -1, 0);
+                fire('pointerout', el, t, id, 'touch', -1, 0);
+                fire('pointerleave', el, t, id, 'touch', -1, 0);
+                if (!cancel && !moved[id] && Date.now() - d.at < 700 && ev.cancelable && !/^(INPUT|SELECT|TEXTAREA|LABEL|OPTION)$/.test(d.t.tagName) && !d.t.isContentEditable && W.__fastClick !== false) {
+                    ev.preventDefault();
+                    var c = D.createEvent('MouseEvents');
+                    c.initMouseEvent('click', true, true, W, 1, t.screenX, t.screenY, t.clientX, t.clientY, false, false, false, false, 0, null);
+                    d.t.dispatchEvent(c);
+                }
+                delete cap[id];
+                delete downAt[id];
+                delete moved[id];
+                if (PRIMARY === id)
+                    PRIMARY = null;
+            });
+        };
+        D.addEventListener('touchend', end, true);
+        D.addEventListener('touchcancel', end, true);
+        var mb = 0, ghost = function () { return Date.now() - lastTouch < 1000; };
+        var bit = function (b) { return b == 0 ? 1 : b == 1 ? 4 : b == 2 ? 2 : 0; };
+        D.addEventListener('mousedown', function (e) { if (ghost())
+            return; trace(e.target); mb |= bit(e.button); downAt[1] = { t: e.target }; if (!cap[1])
+            cap[1] = null; fire('pointerdown', e.target, e, 1, 'mouse', e.button, mb); }, true);
+        D.addEventListener('mousemove', function (e) { if (ghost())
+            return; fire('pointermove', cap[1] || e.target, e, 1, 'mouse', -1, mb); }, true);
+        D.addEventListener('mouseup', function (e) { if (ghost())
+            return; mb &= ~bit(e.button); var el = cap[1] || e.target; fire('pointerup', el, e, 1, 'mouse', e.button, mb); if (!mb && cap[1]) {
+            var c = cap[1];
+            cap[1] = null;
+            fire('lostpointercapture', c, e, 1, 'mouse', -1, 0);
+        } }, true);
+        D.addEventListener('mouseover', function (e) { if (ghost())
+            return; fire('pointerover', e.target, e, 1, 'mouse', -1, mb); }, true);
+        D.addEventListener('mouseout', function (e) { if (ghost())
+            return; fire('pointerout', e.target, e, 1, 'mouse', -1, mb); }, true);
+        W.PointerEvent = function PointerEvent() { };
+        W.__pointerShim = true;
+    }
+})();
+</script>
+<meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name=theme-color content="#111111">
+<meta name=mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-capable content=yes><title>Rosetta Analog</title>
+<style>*{box-sizing:border-box;-webkit-user-select:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{--print:#121315;margin:0;height:100vh;overflow:hidden;background:#111;color:var(--print);font:700 10px/1 "Helvetica Neue Condensed","Arial Narrow","Roboto Condensed",Arial,sans-serif;letter-spacing:.4px;touch-action:none;overscroll-behavior:none}
+#rig{position:fixed;left:0;top:0;width:1320px;height:700px;-webkit-transform-origin:0 0;transform-origin:0 0;display:grid;grid-template-rows:36px minmax(0,1fr) minmax(0,1fr) 58px;gap:10px;padding:0 14px 10px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='200'%3E%3Cfilter id='n' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .11 0 0 0 0 .13 0 0 0 1.1 -.4'/%3E%3C/filter%3E%3Crect width='600' height='200' filter='url(%23n)'/%3E%3C/svg%3E"),
+ linear-gradient(103deg,#dfe2e5,#f6f7f8 14%,#ccd0d4 30%,#eceef0 46%,#bcc1c6 63%,#e8eaec 80%,#c6cacf)}
+#strip{display:flex;align-items:center;gap:8px;white-space:nowrap;margin:0 -14px;padding:0 16px;background:#141516;color:#e4e6e8;box-shadow:0 1px 0 #fff}
+#strip b{font-size:15px;letter-spacing:1.8px;background:linear-gradient(90deg,#ff2d46,#ffb300,#3ddc84,#2bb3ff,#b05cff);-webkit-background-clip:text;-webkit-background-clip:text;background-clip:text;color:rgba(0,0,0,0)}
+#strip>i{font:italic 700 15px Georgia,"Times New Roman",serif;margin-right:6px}
+#strip a,#strip button,#strip select{color:#e4e6e8;background:#222427;font:inherit;text-decoration:none;font-size:10px;letter-spacing:1px;border:1px solid #74777a;padding:0 10px;height:26px;display:flex;align-items:center;border-radius:2px}
+#strip select{max-width:170px}
+#strip button:disabled,#strip select:disabled{opacity:.45}
+#strip button:active{background:#4a4d52}
+#say{flex:1;overflow:hidden;text-overflow:ellipsis;font-weight:400;color:#9fa3a8;letter-spacing:.3px;text-align:right}
+#say.bad{color:#ff8a6a}
+.row{display:grid;gap:10px;min-height:0}
+#r1{grid-template-columns:.8fr 1.5fr 1.25fr 1.05fr}
+#r2{grid-template-columns:1fr 1fr 1.55fr 1.1fr 1.15fr}
+.m{position:relative;border:1.5px solid var(--print);border-radius:4px;display:flex;flex-direction:column;padding:0 8px 6px;min-width:0}
+.m h3{margin:0 -8px 4px;padding:5px 8px 4px;font-size:12px;letter-spacing:2px;border-bottom:1.5px solid var(--print);display:flex;justify-content:space-between}
+.m h3 small{font-size:9px;letter-spacing:1px;font-weight:400}
+.kn,.jk{display:flex;justify-content:space-around;align-items:flex-start;gap:4px}
+.kn{flex:1;align-items:center}
+.k{display:flex;flex-direction:column;align-items:center;gap:2px;cursor:ns-resize;touch-action:none;min-width:0}
+.k span{white-space:nowrap;min-height:10px}
+.k div{position:relative;width:58px;height:58px;display:grid;place-items:center}
+.k svg{position:absolute;top:0;right:0;bottom:0;left:0;width:100%;height:100%;stroke:var(--print);stroke-width:1.1}
+.k i{width:38px;height:38px;border-radius:50%;background:repeating-conic-gradient(#0d0e0f 0 8deg,#34363a 8deg 15deg);box-shadow:0 3px 4px rgba(0,0,0,0.533)}
+.k b,.k u{position:absolute;left:50%;top:50%}
+.k b{width:27px;height:27px;margin:-13.5px;border-radius:50%;box-shadow:0 0 0 1px #000;background:conic-gradient(#fff,#a9aeb3 10%,#eef0f1 22%,#8f959a 36%,#f4f5f6 50%,#a3a8ad 60%,#eceeef 72%,#8d9398 86%,#fff)}
+.k u{width:3px;height:13px;margin:-13.5px -1.5px 0;-webkit-transform-origin:50% 13.5px;transform-origin:50% 13.5px;background:#0b0c0d;border-radius:1px}
+.k.s div{width:36px;height:36px}
+.k.s i{width:24px;height:24px}
+.k.s b{width:17px;height:17px;margin:-8.5px}
+.k.s u{width:2px;height:8px;margin:-8.5px -1px 0;-webkit-transform-origin:50% 8.5px;transform-origin:50% 8.5px}
+.k.s span{font-size:9px}
+.k.d span{color:#b3122a}
+.j{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:44px;padding:3px 2px 0;border-radius:4px}
+.j.o{background:#17181a;color:#e4e6e8;padding-bottom:4px}
+.h{width:30px;height:30px;border-radius:50%;cursor:pointer;touch-action:none;background:radial-gradient(#050505 0 34%,#3a3c3f 36%,#d9dcdf 44%,#8b9095 60%,#f2f3f4 72%,#7d8287 100%);box-shadow:0 1px 2px rgba(0,0,0,0.6)}
+.h.sel{box-shadow:0 0 0 3px #ffb300,0 0 12px 3px #ffb300}
+.h.no{-webkit-animation:no .3s;animation:no .3s}
+@-webkit-keyframes no{25%{-webkit-transform:translateX(-4px);transform:translateX(-4px)}
+75%{-webkit-transform:translateX(4px);transform:translateX(4px)}}
+@keyframes no{25%{-webkit-transform:translateX(-4px);transform:translateX(-4px)}
+75%{-webkit-transform:translateX(4px);transform:translateX(4px)}}
+#ctl .jk{flex-wrap:wrap;justify-content:center;gap:6px 4px}
+#ctl .j{min-width:46px}
+#cab{position:absolute;left:0;top:0;width:1320px;height:700px;pointer-events:none;overflow:visible}
+#cab path{fill:none;stroke-linecap:round}
+#cab .z{opacity:.45;stroke-dasharray:2 9}
+#keys{display:flex;gap:4px;align-items:stretch}
+#keys button{flex:1;border:0;border-radius:2px;font:inherit;font-size:11px;letter-spacing:1px;color:var(--print);background:linear-gradient(#f4f5f6,#d3d6d9 30%,#aeb3b8);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #2a2c2f,0 2px 3px rgba(0,0,0,0.467);touch-action:none}
+#keys button.d{background:#a3a8ad;box-shadow:inset 0 2px 3px rgba(0,0,0,0.4),0 0 0 1px #333}
+#keys span{display:flex;align-items:center;padding:0 10px;font-size:11px;letter-spacing:1.5px}
+@supports not (--a:0){body{color:#121315}
+.m{border:1.5px solid #121315}
+.m h3{border-bottom:1.5px solid #121315}
+.k svg{stroke:#121315}
+#keys button{color:#121315}}
+@supports not (display:grid){#strip>*+*{margin-left:8px}
+.kn>*+*,.jk>*+*{margin-left:4px}
+.k>*+*{margin-top:2px}
+.j>*+*{margin-top:3px}
+#keys>*+*{margin-left:4px}
+#rig{display:block;display:block;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+#rig>*+*{margin-top:10px}
+.row{display:block;display:block;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+.row>*+*{margin-top:10px}
+#r1{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+#r1>*:nth-child(4n+1){width:calc((100% - 0px) * 0.17391);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
+#r1>*:nth-child(4n+2){width:calc((100% - 0px) * 0.32609);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
+#r1>*:nth-child(4n+3){width:calc((100% - 0px) * 0.27174);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
+#r1>*:nth-child(4n+4){width:calc((100% - 0px) * 0.22826);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
+#r2{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+#r2>*:nth-child(5n+1){width:calc((100% - 0px) * 0.17241);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
+#r2>*:nth-child(5n+2){width:calc((100% - 0px) * 0.17241);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
+#r2>*:nth-child(5n+3){width:calc((100% - 0px) * 0.26724);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
+#r2>*:nth-child(5n+4){width:calc((100% - 0px) * 0.18966);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
+#r2>*:nth-child(5n+5){width:calc((100% - 0px) * 0.19828);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
+.k div{display:block;display:block;-webkit-flex-wrap:wrap;flex-wrap:wrap}}</style>
+<div id=rig>
+<div id=strip><b>ROSETTA</b><i>Analog</i><select id=p aria-label=Program disabled></select><select id=g aria-label=Keygroup disabled></select><button id=u disabled>UNDO ALL</button><span id=say>connecting</span><a href=/mods>MATRIX</a><a href=/knobs>KNOBS</a><a href=/>PADS</a></div>
+<div class=row id=r1></div><div class=row id=r2></div>
+<div id=keys><span>PLAY</span></div>
+<svg id=cab></svg>
+</div>
+<script>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g;
+    return g = { next: verb(0), "throw": verb(1), "return": verb(2) }, typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+var __read = (this && this.__read) || function (o, n) {
+    var m = typeof Symbol === "function" && o[Symbol.iterator];
+    if (!m) return o;
+    var i = m.call(o), r, ar = [], e;
+    try {
+        while ((n === void 0 || n-- > 0) && !(r = i.next()).done) ar.push(r.value);
+    }
+    catch (error) { e = { error: error }; }
+    finally {
+        try {
+            if (r && !r.done && (m = i["return"])) m.call(i);
+        }
+        finally { if (e) throw e.error; }
+    }
+    return ar;
+};
+var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
+    if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+        if (ar || !(i in from)) {
+            if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+            ar[i] = from[i];
+        }
+    }
+    return to.concat(ar || Array.prototype.slice.call(from));
+};
+var __values = (this && this.__values) || function(o) {
+    var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
+    if (m) return m.call(o);
+    if (o && typeof o.length === "number") return {
+        next: function () {
+            if (o && i >= o.length) o = void 0;
+            return { value: o && o[i++], done: !o };
+        }
+    };
+    throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
+};
+var AK = '0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ#+-.', two = function (v) { return [v & 127, v >> 7]; }, nibs = function (b) { return b.flatMap(function (v) { return [v & 15, v >> 4]; }); };
+var toHex = function (b) { return b.map(function (x) { return x.toString(16).padStart(2, 0); }).join(''); }, fromHex = function (s) { return (s.match(/../g) || []).map(function (x) { return parseInt(x, 16); }); };
+var msg = function (ch, op) {
+    var a = [];
+    for (var _i = 2; _i < arguments.length; _i++) {
+        a[_i - 2] = arguments[_i];
+    }
+    return __spreadArray(__spreadArray([0xF0, 0x47, ch, op, 0x48], __read(a), false), [0xF7], false);
+};
+var split = function (b) {
+    var e_1, _a;
+    var r = [];
+    var m = null;
+    try {
+        for (var b_1 = __values(b), b_1_1 = b_1.next(); !b_1_1.done; b_1_1 = b_1.next()) {
+            var x = b_1_1.value;
+            if (x == 0xF0)
+                m = [];
+            if (m)
+                m.push(x);
+            if (x == 0xF7 && m) {
+                r.push(m);
+                m = null;
+            }
+        }
+    }
+    catch (e_1_1) { e_1 = { error: e_1_1 }; }
+    finally {
+        try {
+            if (b_1_1 && !b_1_1.done && (_a = b_1.return)) _a.call(b_1);
+        }
+        finally { if (e_1) throw e_1.error; }
+    }
+    return r;
+};
+var part = function (ch, op, item, kg, at, n) { return msg.apply(void 0, __spreadArray(__spreadArray(__spreadArray(__spreadArray([ch, op], __read(two(item)), false), [kg], false), __read(two(at)), false), __read(two(n)), false)); };
+var put = function (ch, op, item, kg, at, b) { return msg.apply(void 0, __spreadArray(__spreadArray(__spreadArray(__spreadArray(__spreadArray([ch, op], __read(two(item)), false), [kg], false), __read(two(at)), false), __read(two(b.length)), false), __read(nibs(b)), false)); };
+var piece = function (m, n) { var d = m.slice(12, -1); if (d.length != 2 * n)
+    throw Error('The answer was cut short'); return Array.from({ length: n }, function (_, i) { return d[2 * i] | d[2 * i + 1] << 4; }); };
+var names = function (m) { return Array.from({ length: m[5] | m[6] << 7 }, function (_, k) { return m.slice(7 + 12 * k, 19 + 12 * k).map(function (c) { return AK[c] || ' '; }).join('').trim(); }); };
+var P = { tune: ['h', 0x42, -50, 50], cut: ['k', 7, 0, 99], res: ['k', 0x95, 0, 15], trk: ['k', 8, -24, 24], lvl: ['h', 0x19, 0, 99], vel: ['h', 0x1A, -50, 50], pan: ['h', 0x18, -50, 50],
+    a1: ['k', 12, 0, 99], d1: ['k', 13, 0, 99], s1: ['k', 14, 0, 99], r1: ['k', 15, 0, 99], a2: ['k', 20, 0, 99], d2: ['k', 21, 0, 99], s2: ['k', 22, 0, 99], r2: ['k', 23, 0, 99],
+    w1: ['h', 0x61, 0, 3], l1r: ['h', 0x21, 0, 99], l1d: ['h', 0x22, 0, 99], l1y: ['h', 0x23, 0, 99], l1m: ['h', 0x24, 0, 99], w2: ['h', 0x62, 0, 3], l2r: ['h', 0x1D, 0, 99], l2d: ['h', 0x1E, 0, 99], l2y: ['h', 0x1F, 0, 99] };
+var IN = [['VIB', null, 'k', 0x96], ['PITCH', 0x57, 'k', 0x9A], ['CV 1', 0x54, 'k', 0x97], ['CV 2', 0x55, 'k', 0x98], ['CV 3', 0x56, 'k', 0x99],
+    ['AM 1', 0x4F, 'h', 0x5C], ['AM 2', 0x50, 'h', 0x5D], ['AM 3', 0x58, 'k', 0x9B], ['PAN 1', 0x4C, 'h', 0x59], ['PAN 2', 0x4D, 'h', 0x5A], ['PAN 3', 0x4E, 'h', 0x5B],
+    ['RATE', 0x51, 'h', 0x5E], ['DEPTH', 0x52, 'h', 0x5F], ['DELAY', 0x53, 'h', 0x60]];
+var OUT = { 7: 'LFO 1', 8: 'LFO 2', 9: 'ENV 1', 10: 'ENV 2', 5: 'VELO', 6: 'KEY', 1: 'WHEEL', 2: 'BEND', 3: 'AFTER', 4: 'EXT', 11: '-WHEEL', 12: '-BEND', 13: '-EXT', 14: 'ENV 3' };
+var COL = { 7: '#e8323c', 8: '#f2a41c', 9: '#2f7de1', 10: '#27a65a', 5: '#9b4fd6', 6: '#d9468f', 1: '#1fb3c4', 2: '#e0682a', 3: '#6b7d21', 4: '#8a5a3c', 11: '#3c4bb8', 12: '#c43a2f', 13: '#555a60', 14: '#2aa198' };
+var WAVES = ['TRI', 'SAW', 'SQR', 'RND'];
+var HP = [0x18, 75], KP = [[7, 17], [0x95, 11]];
+var sgn = function (v) { return v > 127 ? v - 256 : v; }, byte = function (v) { return v & 255; }, lim = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+var $ = function (i) { return document.getElementById(i); }, say = function (t, bad) { $('say').textContent = t; $('say').className = bad ? 'bad' : ''; };
+var ch = 0, was = null, now = null, item = 0, busy = 0, want = {}, gen = 0;
+var copy = function (o) { return JSON.parse(JSON.stringify(o)); };
+var keep = function (k, v) { try {
+    return v === undefined ? localStorage[k] : localStorage[k] = v;
+}
+catch (e) { } };
+var line = Promise.resolve();
+var ask = function (ms) { return line = line.catch(function () { return 0; }).then(function () { return __awaiter(void 0, void 0, void 0, function () {
+    var r, _loop_1, i, r_1, r_1_1, m;
+    var e_2, _a;
+    return __generator(this, function (_b) {
+        switch (_b.label) {
+            case 0:
+                r = [];
+                _loop_1 = function (i) {
+                    var p, c, t, a, x, e_3, s;
+                    return __generator(this, function (_c) {
+                        switch (_c.label) {
+                            case 0:
+                                p = ms.slice(i, i + 24);
+                                c = new AbortController(), t = setTimeout(function () { return c.abort(); }, 15000);
+                                a = void 0, x = void 0;
+                                _c.label = 1;
+                            case 1:
+                                _c.trys.push([1, 4, 5, 6]);
+                                return [4, fetch('/sx', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: toHex(p.flat()), signal: c.signal })];
+                            case 2:
+                                a = _c.sent();
+                                return [4, a.text()];
+                            case 3:
+                                x = _c.sent();
+                                return [3, 6];
+                            case 4:
+                                e_3 = _c.sent();
+                                throw Error('The panel is gone');
+                            case 5:
+                                clearTimeout(t);
+                                return [7];
+                            case 6:
+                                if (!a.ok)
+                                    throw Error(x);
+                                s = split(fromHex(x));
+                                if (s.length != p.length)
+                                    throw Error('An answer is missing');
+                                r.push.apply(r, __spreadArray([], __read(s), false));
+                                return [2];
+                        }
+                    });
+                };
+                i = 0;
+                _b.label = 1;
+            case 1:
+                if (!(i < ms.length)) return [3, 4];
+                return [5, _loop_1(i)];
+            case 2:
+                _b.sent();
+                _b.label = 3;
+            case 3:
+                i += 24;
+                return [3, 1];
+            case 4:
+                try {
+                    for (r_1 = __values(r), r_1_1 = r_1.next(); !r_1_1.done; r_1_1 = r_1.next()) {
+                        m = r_1_1.value;
+                        if (m[3] == 0x16 && m[5])
+                            throw Error('The S2000 said no. Was the program deleted? Reload the page.');
+                    }
+                }
+                catch (e_2_1) { e_2 = { error: e_2_1 }; }
+                finally {
+                    try {
+                        if (r_1_1 && !r_1_1.done && (_a = r_1.return)) _a.call(r_1);
+                    }
+                    finally { if (e_2) throw e_2.error; }
+                }
+                return [2, r];
+        }
+    });
+}); }); };
+function readProg(i) {
+    return __awaiter(this, void 0, void 0, function () {
+        var s, _a, n, q, k, KP_1, KP_1_1, _b, o, c, b, _loop_2, k;
+        var e_4, _c;
+        return __generator(this, function (_d) {
+            switch (_d.label) {
+                case 0:
+                    s = { h: {}, k: [] };
+                    _a = piece;
+                    return [4, ask([part(ch, 0x27, i, 0, HP[0], HP[1])])];
+                case 1:
+                    _a.apply(void 0, [(_d.sent())[0], HP[1]]).forEach(function (v, x) { return s.h[HP[0] + x] = v; });
+                    n = s.h[0x2A], q = [];
+                    for (k = 0; k < n; k++)
+                        try {
+                            for (KP_1 = (e_4 = void 0, __values(KP)), KP_1_1 = KP_1.next(); !KP_1_1.done; KP_1_1 = KP_1.next()) {
+                                _b = __read(KP_1_1.value, 2), o = _b[0], c = _b[1];
+                                q.push(part(ch, 0x29, i, k, o, c));
+                            }
+                        }
+                        catch (e_4_1) { e_4 = { error: e_4_1 }; }
+                        finally {
+                            try {
+                                if (KP_1_1 && !KP_1_1.done && (_c = KP_1.return)) _c.call(KP_1);
+                            }
+                            finally { if (e_4) throw e_4.error; }
+                        }
+                    return [4, ask(q)];
+                case 2:
+                    b = _d.sent();
+                    _loop_2 = function (k) {
+                        s.k[k] = {};
+                        KP.forEach(function (_a, j) {
+                            var _b = __read(_a, 2), o = _b[0], c = _b[1];
+                            return piece(b[k * KP.length + j], c).forEach(function (v, x) { return s.k[k][o + x] = v; });
+                        });
+                    };
+                    for (k = 0; k < n; k++) {
+                        _loop_2(k);
+                    }
+                    return [2, s];
+            }
+        });
+    });
+}
+var kgs = function () { var g = +$('g').value; return now.k.map(function (_, i) { return i; }).filter(function (i) { return g < 0 || i == g; }); }, kv = function (s, at) { return s.k[kgs()[0]][at]; };
+var pv = function (s, id) { var p = P[id], v = p[0] == 'h' ? s.h[p[1]] : kv(s, p[1]); return p[2] < 0 ? sgn(v) : v; };
+var srcOf = function (s, i) { return IN[i][1] == null ? 7 : s.h[IN[i][1]]; }, amtOf = function (s, i) { return sgn(IN[i][2] == 'h' ? s.h[IN[i][3]] : kv(s, IN[i][3])); };
+var plugged = function (s, i) { return IN[i][1] == null ? amtOf(s, i) != 0 : srcOf(s, i) != 0; };
+function change(c) {
+    var out = [], h = function (at, v) { if (now.h[at] !== v) {
+        now.h[at] = v;
+        out.push(put(ch, 0x28, item, 0, at, [v]));
+    } }, k = function (at, v, lo, hi) {
+        var e_5, _a;
+        var f = function (x) { return lo < 0 ? sgn(x) : x; }, d = v - f(kv(now, at));
+        if (d)
+            try {
+                for (var _b = __values(kgs()), _c = _b.next(); !_c.done; _c = _b.next()) {
+                    var i = _c.value;
+                    var x = byte(lim(f(now.k[i][at]) + d, lo, hi));
+                    if (now.k[i][at] !== x) {
+                        now.k[i][at] = x;
+                        out.push(put(ch, 0x2A, item, i, at, [x]));
+                    }
+                }
+            }
+            catch (e_5_1) { e_5 = { error: e_5_1 }; }
+            finally {
+                try {
+                    if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+                }
+                finally { if (e_5) throw e_5.error; }
+            }
+    }, every = function (at, v) { return now.k.forEach(function (o, i) { if (o[at] !== v) {
+        o[at] = v;
+        out.push(put(ch, 0x2A, item, i, at, [v]));
+    } }); };
+    if (c.t == 's') {
+        h(IN[c.i][1], c.v);
+        if (c.v == 10 && now.k.some(function (o) { return !o[0x9C] && !o[0x9E]; })) {
+            every(0x9C, 99);
+            every(0x9E, 99);
+        }
+    }
+    else if (c.t == 'a') {
+        var r = IN[c.i];
+        r[2] == 'h' ? h(r[3], byte(lim(c.v, -50, 50))) : k(r[3], c.v, -50, 50);
+    }
+    else {
+        var p = P[c.id];
+        p[0] == 'h' ? h(p[1], byte(lim(c.v, p[2], p[3]))) : k(p[1], c.v, p[2], p[3]);
+    }
+    return out;
+}
+var undoMsgs = function () {
+    var out = [];
+    for (var at in was.h)
+        if (was.h[at] !== now.h[at])
+            out.push(put(ch, 0x28, item, 0, +at, [was.h[at]]));
+    was.k.forEach(function (o, i) { for (var at in o)
+        if (o[at] !== now.k[i][at])
+            out.push(put(ch, 0x2A, item, i, +at, [o[at]])); });
+    return out;
+};
+function pump() {
+    return __awaiter(this, void 0, void 0, function () {
+        var mine, w, c, before, m, e_6, e_7;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    if (busy)
+                        return [2];
+                    busy = 1;
+                    mine = gen;
+                    _a.label = 1;
+                case 1:
+                    _a.trys.push([1, 9, 10, 11]);
+                    w = void 0;
+                    _a.label = 2;
+                case 2:
+                    if (!(mine == gen && (w = Object.keys(want)[0]) !== undefined)) return [3, 8];
+                    c = want[w], before = copy(now), m = change(c);
+                    if (!m.length) return [3, 6];
+                    _a.label = 3;
+                case 3:
+                    _a.trys.push([3, 5, , 6]);
+                    return [4, ask(m)];
+                case 4:
+                    _a.sent();
+                    return [3, 6];
+                case 5:
+                    e_6 = _a.sent();
+                    now = before;
+                    throw e_6;
+                case 6:
+                    if (want[w] === c)
+                        delete want[w];
+                    if (mine == gen)
+                        show();
+                    _a.label = 7;
+                case 7: return [3, 2];
+                case 8:
+                    if (mine == gen && was)
+                        say('You hear it on the next note. Nothing is saved to disk.');
+                    return [3, 11];
+                case 9:
+                    e_7 = _a.sent();
+                    if (mine == gen) {
+                        want = {};
+                        say(e_7.message, 1);
+                        openProg(1);
+                    }
+                    return [3, 11];
+                case 10:
+                    busy = 0;
+                    if (Object.keys(want).length)
+                        pump();
+                    return [7];
+                case 11: return [2];
+            }
+        });
+    });
+}
+var go = function (w, c) { if (!now)
+    return; want[w] = c; pump(); };
+var kn = function (id, name, s) { return "<div class=\"k".concat(s ? ' s' : '', "\" data-p=\"").concat(id, "\" tabindex=0 role=slider aria-label=\"").concat(name, "\"><span>").concat(name, "</span><div>").concat(SCALE, "<i></i><b></b><u></u></div></div>"); };
+var SCALE = '<svg viewBox="0 0 62 62">' + Array.from({ length: 11 }, function (_, i) { var a = (i * 28 - 140) * Math.PI / 180, x = function (r) { return 31 + Math.sin(a) * r; }, y = function (r) { return 31 - Math.cos(a) * r; }; return "<path d=\"M".concat(x(23.5), " ").concat(y(23.5), "L").concat(x(i % 5 ? 26 : 27.5), " ").concat(y(i % 5 ? 26 : 27.5), "\"/>"); }).join('') + '</svg>';
+var inj = function (i) { return "<div class=j><span class=h data-i=".concat(i, " role=button aria-label=\"").concat(IN[i][0], " input\"></span><span>").concat(IN[i][0], "</span>").concat(kn('m' + i, 'AMT', 1), "</div>"); };
+var outj = function (s) { return "<div class=\"j o\"><span class=h data-o=".concat(s, " role=button aria-label=\"").concat(OUT[s], " output\"></span><span>").concat(OUT[s], "</span></div>"); };
+var mod = function (t, sub, knobs, jacks, id) { return "<div class=m".concat(id ? ' id=' + id : '', "><h3>").concat(t, "<small>").concat(sub, "</small></h3><div class=kn>").concat(knobs, "</div><div class=jk>").concat(jacks, "</div></div>"); };
+$('r1').innerHTML = mod('VCO', 'PITCH', kn('tune', 'TUNE'), inj(0) + inj(1)) + mod('VCF', 'FILTER', kn('cut', 'CUTOFF') + kn('res', 'RESO') + kn('trk', 'KEY TRK'), inj(2) + inj(3) + inj(4))
+    + mod('VCA', 'VOLUME', kn('lvl', 'LEVEL') + kn('vel', 'VELO'), inj(5) + inj(6) + inj(7)) + mod('PAN', 'STEREO', kn('pan', 'PAN'), inj(8) + inj(9) + inj(10));
+$('r2').innerHTML = mod('ENV 1', 'VOLUME', kn('a1', 'A') + kn('d1', 'D') + kn('s1', 'S') + kn('r1', 'R'), outj(9)) + mod('ENV 2', 'FILTER', kn('a2', 'A') + kn('d2', 'D') + kn('s2', 'S') + kn('r2', 'R'), outj(10))
+    + mod('LFO 1', 'VIBRATO', kn('w1', 'WAVE') + kn('l1r', 'RATE') + kn('l1d', 'DEPTH') + kn('l1y', 'DELAY') + kn('l1m', 'WHEEL'), inj(11) + inj(12) + inj(13) + outj(7))
+    + mod('LFO 2', '', kn('w2', 'WAVE') + kn('l2r', 'RATE') + kn('l2d', 'DEPTH') + kn('l2y', 'DELAY'), outj(8)) + mod('CONTROL', '', "<div class=jk>".concat([5, 6, 1, 2, 3, 4, 11, 12, 13, 14].map(outj).join(''), "</div>"), '', 'ctl');
+var rig = $('rig'), W = 1320, H = 700;
+var rot = false, sc = 1, ox = 0, oy = 0;
+function size() {
+    rot = innerHeight > innerWidth;
+    var vw = rot ? innerHeight : innerWidth, vh = rot ? innerWidth : innerHeight;
+    sc = Math.min(vw / W, vh / H);
+    ox = (vw - W * sc) / 2;
+    oy = (vh - H * sc) / 2;
+    rig.style.transform = rot ? "translate(".concat(innerWidth - oy, "px,").concat(ox, "px) rotate(90deg) scale(").concat(sc, ")") : "translate(".concat(ox, "px,").concat(oy, "px) scale(").concat(sc, ")");
+    cables();
+}
+var toRig = function (e) { return rot ? [(e.clientY - ox) / sc, (innerWidth - oy - e.clientX) / sc] : [(e.clientX - ox) / sc, (e.clientY - oy) / sc]; };
+var ctr = function (el) { var x = el.offsetWidth / 2, y = el.offsetHeight / 2; for (var e = el; e && e != rig; e = e.offsetParent) {
+    x += e.offsetLeft;
+    y += e.offsetTop;
+} return [x, y]; };
+var kval = function (id) { return want[id] ? want[id].v : /^m\d+$/.test(id) ? amtOf(now, +id.slice(1)) : pv(now, id); };
+var krange = function (id) { return /^m\d+$/.test(id) ? [-50, 50] : [P[id][2], P[id][3]]; };
+var ktext = function (id, v) { return /^w\d$/.test(id) ? WAVES[v] : krange(id)[0] < 0 && v > 0 ? '+' + v : '' + v; };
+function knobShow(d) {
+    var id = d.dataset.p, _a = __read(krange(id), 2), lo = _a[0], hi = _a[1], v = now ? kval(id) : lo, f = (v - lo) / (hi - lo), nm = d.getAttribute('aria-label');
+    d.querySelector('i').style.transform = d.querySelector('u').style.transform = "rotate(".concat(f * 280 - 140, "deg)");
+    d.firstChild.textContent = d.classList.contains('d') || /^w\d$/.test(id) ? ktext(id, v) : nm;
+    d.setAttribute('aria-valuenow', v);
+    d.setAttribute('aria-valuetext', ktext(id, v));
+}
+document.querySelectorAll('.k').forEach(function (d) {
+    var id = d.dataset.p, _a = __read(krange(id), 2), lo = _a[0], hi = _a[1];
+    var y = null, acc = 0, tapped = 0;
+    var set = function (v) { v = lim(Math.round(v), lo, hi); if (v === kval(id))
+        return; /^m\d+$/.test(id) ? go(id, { t: 'a', i: +id.slice(1), v: v }) : go(id, { t: 'p', id: id, v: v }); knobShow(d); cables(); };
+    d.onpointerdown = function (e) { if (!now)
+        return; e.preventDefault(); d.setPointerCapture(e.pointerId); if (e.timeStamp - tapped < 300)
+        set(lo < 0 ? 0 : kval(id)); tapped = e.timeStamp; y = toRig(e); acc = 0; d.classList.add('d'); knobShow(d); };
+    d.onpointermove = function (e) { if (!y)
+        return; var p = toRig(e); acc += ((y[1] - p[1]) + (p[0] - y[0]) * .5) * (hi - lo) / 170; y = p; var n = Math.trunc(acc); if (n) {
+        acc -= n;
+        set(kval(id) + n);
+    } };
+    d.onpointerup = d.onpointercancel = function () { y = null; d.classList.remove('d'); knobShow(d); };
+    d.addEventListener('wheel', function (e) { e.preventDefault(); if (now)
+        set(kval(id) + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
+    d.onkeydown = function (e) { var u = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (u && now) {
+        e.preventDefault();
+        set(kval(id) + u);
+    } };
+});
+var jackOut = function (s) { return document.querySelector(".h[data-o=\"".concat(s, "\"]")); }, jackIn = function (i) { return document.querySelector(".h[data-i=\"".concat(i, "\"]")); };
+var sag = function (_a, _b) {
+    var _c = __read(_a, 2), x1 = _c[0], y1 = _c[1];
+    var _d = __read(_b, 2), x2 = _d[0], y2 = _d[1];
+    var y = Math.min(Math.max(y1, y2) + 24 + Math.abs(x2 - x1) * .3, H + 20);
+    return "M".concat(x1, " ").concat(y1, "C").concat(x1 + (x2 - x1) / 3, " ").concat(y, ",").concat(x2 - (x2 - x1) / 3, " ").concat(y, ",").concat(x2, " ").concat(y2);
+};
+var wire = function (a, b, c, faint) {
+    var z = faint ? ' class="z"' : '', d = sag(a, b), plug = function (_a) {
+        var _b = __read(_a, 2), x = _b[0], y = _b[1];
+        return "<circle cx=\"".concat(x, "\" cy=\"").concat(y, "\" r=\"9\" fill=\"#17181a\"></circle><circle cx=\"").concat(x, "\" cy=\"").concat(y, "\" r=\"6\" fill=\"").concat(c, "\"></circle>");
+    };
+    return "<path d=\"".concat(d, "\" stroke=\"rgba(0,0,0,0.467)\" stroke-width=\"10\"").concat(z, "></path><path d=\"").concat(d, "\" stroke=\"").concat(c, "\" stroke-width=\"6\"").concat(z, "></path><path d=\"").concat(d, "\" stroke=\"rgba(255,255,255,0.333)\" stroke-width=\"1.5\" transform=\"translate(-1.5,-1.5)\"").concat(z, "></path>").concat(plug(a)).concat(plug(b));
+};
+var drag = null, sel = null;
+function cables() {
+    var s = '';
+    if (now)
+        IN.forEach(function (_, i) { if (drag && drag.from === i)
+            return; if (!plugged(now, i))
+            return; var src = srcOf(now, i), o = jackOut(src); if (o)
+            s += wire(ctr(o), ctr(jackIn(i)), COL[src], !amtOf(now, i)); });
+    if (drag && drag.moved)
+        s += wire(ctr(jackOut(drag.src)), drag.at, COL[drag.src]);
+    $('cab').innerHTML = s;
+    document.querySelectorAll('.h[data-o]').forEach(function (h) { return h.classList.toggle('sel', sel == +h.dataset.o); });
+}
+var patch = function (i, s, a) {
+    if (IN[i][1] == null && s != 7) {
+        var h = jackIn(i);
+        h.classList.remove('no');
+        void h.offsetWidth;
+        h.classList.add('no');
+        say('VIB only takes LFO 1.', 1);
+        return;
+    }
+    if (IN[i][1] != null)
+        want['src' + i] = { t: 's', i: i, v: s };
+    var was0 = amtOf(now, i);
+    if (a !== undefined || !was0)
+        want['m' + i] = { t: 'a', i: i, v: a !== undefined ? a : 25 };
+    pump();
+    show();
+};
+var unplug = function (i) { if (IN[i][1] == null)
+    want['m' + i] = { t: 'a', i: i, v: 0 };
+else
+    want['src' + i] = { t: 's', i: i, v: 0 }; pump(); show(); };
+rig.addEventListener('pointerdown', function (e) {
+    var h = e.target.closest('.h');
+    if (!h || !now)
+        return;
+    e.preventDefault();
+    rig.setPointerCapture(e.pointerId);
+    if (h.dataset.o) {
+        drag = { src: +h.dataset.o, at: toRig(e), start: toRig(e), moved: 0 };
+        return;
+    }
+    var i = +h.dataset.i;
+    if (sel != null && !plugged(now, i)) {
+        patch(i, sel);
+        sel = null;
+        cables();
+        return;
+    }
+    drag = plugged(now, i) ? { src: srcOf(now, i), from: i, amt: amtOf(now, i), at: toRig(e), start: toRig(e), moved: 0 } : null;
+    sel = null;
+    cables();
+});
+rig.addEventListener('pointermove', function (e) { if (!drag)
+    return; drag.at = toRig(e); if (Math.hypot(drag.at[0] - drag.start[0], drag.at[1] - drag.start[1]) > 8)
+    drag.moved = 1; if (drag.moved)
+    cables(); });
+rig.addEventListener('pointerup', function (e) {
+    if (!drag)
+        return;
+    var d = drag;
+    drag = null;
+    var t = document.elementFromPoint(e.clientX, e.clientY), h = t && t.closest('.h[data-i]'), j = h ? +h.dataset.i : null;
+    if (!d.moved) {
+        if (d.from !== undefined)
+            unplug(d.from);
+        else
+            sel = sel === d.src ? null : d.src;
+        cables();
+        return;
+    }
+    if (d.from !== undefined) {
+        if (j === d.from) {
+            cables();
+            return;
+        }
+        if (j !== null && (IN[j][1] != null || d.src == 7)) {
+            unplug(d.from);
+            patch(j, d.src, d.amt);
+        }
+        else
+            unplug(d.from);
+    }
+    else if (j !== null)
+        patch(j, d.src);
+    cables();
+});
+rig.addEventListener('pointercancel', function () { drag = null; cables(); });
+function show() { document.querySelectorAll('.k').forEach(knobShow); $('u').disabled = !now || !undoMsgs().length; cables(); }
+function openProg(quiet) {
+    return __awaiter(this, void 0, void 0, function () {
+        var mine, s, e_8;
+        var _a;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    mine = ++gen;
+                    want = {};
+                    item = +$('p').value;
+                    keep('prog', $('p').selectedOptions[0].text);
+                    $('u').disabled = $('g').disabled = 1;
+                    now = null;
+                    if (!quiet)
+                        say('Reading the program...');
+                    _b.label = 1;
+                case 1:
+                    _b.trys.push([1, 3, , 4]);
+                    return [4, readProg(item)];
+                case 2:
+                    s = _b.sent();
+                    if (mine != gen)
+                        return [2];
+                    if (!s.k.length)
+                        throw Error('This program has no keygroups.');
+                    was = s;
+                    now = copy(s);
+                    (_a = $('g')).replaceChildren.apply(_a, __spreadArray([new Option(s.k.length > 1 ? "ALL ".concat(s.k.length, " KEYGROUPS") : '1 KEYGROUP', -1)], __read((s.k.length > 1 ? s.k.map(function (_, i) { return new Option('KEYGROUP ' + (i + 1), i); }) : [])), false));
+                    $('g').disabled = s.k.length < 2;
+                    show();
+                    if (!quiet)
+                        say('Drag a cable from an output to an input. Tap an input to pull its cable.');
+                    return [3, 4];
+                case 3:
+                    e_8 = _b.sent();
+                    if (mine == gen)
+                        say(e_8.message, 1);
+                    return [3, 4];
+                case 4: return [2];
+            }
+        });
+    });
+}
+$('p').onchange = function () { return openProg(); };
+$('g').onchange = function () { return show(); };
+$('u').onclick = function () { return __awaiter(void 0, void 0, void 0, function () { var m, e_9; return __generator(this, function (_a) {
+    switch (_a.label) {
+        case 0:
+            want = {};
+            m = undoMsgs();
+            $('u').disabled = 1;
+            _a.label = 1;
+        case 1:
+            _a.trys.push([1, 3, , 4]);
+            return [4, ask(m)];
+        case 2:
+            _a.sent();
+            now = copy(was);
+            show();
+            say('Back to how it was.');
+            return [3, 4];
+        case 3:
+            e_9 = _a.sent();
+            say(e_9.message, 1);
+            openProg(1);
+            return [3, 4];
+        case 4: return [2];
+    }
+}); }); };
+function start() {
+    return __awaiter(this, void 0, void 0, function () {
+        var a, e_10, l, no_1, k, e_11;
+        var _a;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    _b.trys.push([0, 6, , 7]);
+                    a = void 0;
+                    _b.label = 1;
+                case 1:
+                    _b.trys.push([1, 3, , 4]);
+                    return [4, ask([msg(ch, 2)])];
+                case 2:
+                    a = _b.sent();
+                    return [3, 4];
+                case 3:
+                    e_10 = _b.sent();
+                    throw /No answer/.test(e_10.message) ? Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.') : e_10;
+                case 4:
+                    l = names(a[0]);
+                    if (!l.length)
+                        throw Error('No programs in memory yet. Load a sound first.');
+                    return [4, ask(l.map(function (_, i) { return part(ch, 0x27, i, 0, 15, 1); }))];
+                case 5:
+                    no_1 = (_b.sent()).map(function (m) { return piece(m, 1)[0] + 1; });
+                    (_a = $('p')).replaceChildren.apply(_a, __spreadArray([], __read(l.map(function (n, i) { return new Option(no_1[i] + '  ' + n, i); })), false));
+                    k = __spreadArray([], __read($('p').options), false).findIndex(function (o) { return o.text == keep('prog'); });
+                    $('p').value = Math.max(0, k);
+                    $('p').disabled = 0;
+                    openProg();
+                    return [3, 7];
+                case 6:
+                    e_11 = _b.sent();
+                    say(e_11.message + ' Trying again.', 1);
+                    setTimeout(start, 3000);
+                    return [3, 7];
+                case 7: return [2];
+            }
+        });
+    });
+}
+var ws;
+var held = {}, mc = function () { return Math.max(0, Math.min(15, +(keep('ch') || 0))); }, tx = function (s, n, v) { if (ws && ws.readyState == 1)
+    ws.send(new Uint8Array([s | mc(), n, v])); };
+(function wsgo() { try {
+    ws = new WebSocket('ws://' + location.hostname + ':81/');
+    ws.onclose = function () { return setTimeout(wsgo, 1500); };
+}
+catch (e) { } })();
+['C', 'D', 'E', 'F', 'G', 'A', 'B', 'C', 'D', 'E', 'F', 'G'].forEach(function (t, i) {
+    var b = document.createElement('button'), n = 48 + [0, 2, 4, 5, 7, 9, 11, 12, 14, 16, 17, 19][i];
+    b.textContent = t;
+    $('keys').append(b);
+    var off = function () { if (held[i]) {
+        held[i] = 0;
+        tx(0x80, n, 0);
+        b.classList.remove('d');
+    } };
+    b.onpointerdown = function (e) { e.preventDefault(); e.stopPropagation(); b.setPointerCapture(e.pointerId); held[i] = 1; tx(0x90, n, 100); b.classList.add('d'); };
+    b.onpointerup = b.onpointercancel = off;
+    addEventListener('blur', off);
+});
+addEventListener('resize', size);
+document.oncontextmenu = function (e) { return e.preventDefault(); };
+size();
+show();
+start();
+</script><script src=/rs.js></script></html>
+)WANAL";
 static const char WEB_RSJS[] PROGMEM = R"WRSJS(var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {

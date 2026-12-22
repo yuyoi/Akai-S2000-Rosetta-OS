@@ -32,6 +32,13 @@ if (Test-Path $html) {
   if ($t.Contains(')PMODS"')) { throw "page_mods.html holds the end mark of the C++ string" }
   [IO.File]::WriteAllText((Join-Path $PSScriptRoot "mods.h"), "// The page /mods. Made by build.ps1 from hw/colour_screen/page_mods/page_mods.html: change that one, not this.`n#pragma once`nstatic const char PAGEMODS[] PROGMEM = R`"PMODS($t)PMODS`";`n")
 }
+# analog.h is made from ..\..\page_analog\page_analog.html the same way
+$html = Join-Path $PSScriptRoot "..\..\page_analog\page_analog.html"
+if (Test-Path $html) {
+  $t = [IO.File]::ReadAllText($html).Replace("`r`n", "`n")
+  if ($t.Contains(')PANLG"')) { throw "page_analog.html holds the end mark of the C++ string" }
+  [IO.File]::WriteAllText((Join-Path $PSScriptRoot "analog.h"), "// The page /analog. Made by build.ps1 from hw/colour_screen/page_analog/page_analog.html: change that one, not this.`n#pragma once`nstatic const char PAGEANALOG[] PROGMEM = R`"PANLG($t)PANLG`";`n")
+}
 # web_es5.h: every page as the panel serves it, turned into old-browser JavaScript + CSS (web/oldweb.js, needs node + TypeScript)
 $conv = Join-Path $PSScriptRoot "..\web\oldweb.js"
 if (Get-Command node -ErrorAction SilentlyContinue) { node $conv; if ($LASTEXITCODE) { throw "web/oldweb.js found a problem in a page (see above)" } }

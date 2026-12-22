@@ -31,6 +31,7 @@ const PAGES = [
   { name: 'drums', file: '../../page_drums/page_drums.html', arr: 'WEB_DRUMS' },
   { name: 'scope', file: '../../page_scope/page_scope.html', arr: 'WEB_SCOPE' },
   { name: 'mods', file: '../../page_mods/page_mods.html', arr: 'WEB_MODS' },
+  { name: 'analog', file: '../../page_analog/page_analog.html', arr: 'WEB_ANALOG' },
   { name: 'rs', file: 'rs.h', arr: 'WEB_RSJS', js: true },
 ];
 function source(p) {
@@ -321,7 +322,7 @@ for (const p of PAGES) {
   fs.writeFileSync(path.join(OUT, 'src', p.name + (p.js ? '.js' : '.html')), source(p));
   fs.writeFileSync(path.join(OUT, 'emu', p.name + (p.js ? '.js' : '.html')), p.js ? made[p.name] : emulate(made[p.name]));
 }
-let h = '// Every panel page as the panel serves it: made by web/oldweb.js from the page sources (page.h, knobs.h, space.h, sounds.h,\n// fwupdate.h, rs.h, page_303.html, page_drums.html, page_scope.html, page_mods.html). Change those, not this. It runs on old browsers too.\n#pragma once\n';
+let h = '// Every panel page as the panel serves it: made by web/oldweb.js from the page sources (page.h, knobs.h, space.h, sounds.h,\n// fwupdate.h, rs.h, page_303.html, page_drums.html, page_scope.html, page_mods.html, page_analog.html). Change those, not this. It runs on old browsers too.\n#pragma once\n';
 for (const p of PAGES) {
   const d = 'W' + p.arr.slice(4, 8);
   if (made[p.name].includes(')' + d + '"')) throw new Error(p.name + ' holds the end mark ' + d);
