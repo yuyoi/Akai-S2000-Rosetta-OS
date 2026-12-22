@@ -1,4 +1,4 @@
-"""The phone page /knobs against the emulated S2000: the real page, the real Akai OS behind it, /sx done here as sx.h does it.
+"""The phone pages /knobs and /mods against the emulated S2000: the real page, the real Akai OS behind it, /sx done here as sx.h does it.
   py -3 -I test/knobs_emu.py build/X.img [port]      (X.img in the repo's build folder; then open http://127.0.0.1:PORT/knobs)"""
 import os, re, struct, sys, threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -48,6 +48,8 @@ class Web(BaseHTTPRequestHandler):
             n = self.path[6:]; b = fxpage(0 if n == "all" else int(n))
             return self.reply(200, "text/plain", (b"".join(fxpage(i) for i in range(b[2])) if n == "all" else b).hex().encode())
         if self.path in ("/oldapi.js", "/emutouch.js"): return self.reply(200, "text/javascript", open(os.path.join(H, "..", "web", self.path[1:]), "rb").read())
+        if self.path == "/mods":                                      # the mod matrix page talks the same /sx
+            return self.reply(200, "text/html", open(os.path.join(H, "..", "..", "page_mods", "page_mods.html"), "rb").read())
         if WEB:   # WEB=conv: the page as the panel serves it (build/web, from web/oldweb.js); WEB=emu: as an old tablet sees it
             s = open(os.path.join(H, "..", "build", "web", *(["emu"] if WEB == "emu" else []), "knobs.html"), encoding="utf8").read()
             if WEB == "emu": s = s.replace("<style>", "<script src=/emutouch.js></script><style>", 1)
