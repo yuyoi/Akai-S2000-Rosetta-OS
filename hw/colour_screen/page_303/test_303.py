@@ -3,6 +3,10 @@
 import http.server, os, subprocess, sys, tempfile, threading, shutil
 sys.stdout.reconfigure(encoding="utf-8"); D = os.path.dirname(os.path.abspath(__file__)); CH = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
 STUB = "<script>window.LOG=[];window.WebSocket=class{constructor(){this.readyState=1;window.WS=this;setTimeout(()=>this.onopen&&this.onopen(),50)}send(b){LOG.push([performance.now(),...(typeof b=='string'?[b[0]]:b)])}};</script>"
+WEB = os.environ.get('WEB', '')   # WEB=conv: the page as the panel serves it (firmware/build/web, made by web/oldweb.js); WEB=emu: that page as an old tablet sees it
+WD = os.path.join(D, '..', 'firmware', 'build', 'web', *(['emu'] if WEB == 'emu' else []))
+def web_extra(p):   # the files the emu pages ask for
+    if p in ('/oldapi.js', '/emutouch.js'): return open(os.path.join(D, '..', 'firmware', 'web', p[1:]), 'rb').read()
 got = {}; ready = threading.Event()
 class H(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a): pass
@@ -12,8 +16,10 @@ class H(http.server.BaseHTTPRequestHandler):
         if p == '/frame': w, h, k = q.split(','); self.out(f"<body style='margin:0'><iframe id=f width={w} height={h} style='border:0;display:block' src='/page?{k}'></iframe>".encode())
         elif p == '/page':
             q, th = q[:4], q[4:]
-            s = open(os.path.join(D, 'page_303.html'), encoding='utf-8').read().replace('<style>', STUB + '<style>', 1)
+            s = open(os.path.join(WD, '303.html') if WEB else os.path.join(D, 'page_303.html'), encoding='utf-8').read().replace('<style>', STUB + ("<script src=/emutouch.js></script>" if WEB == 'emu' else '') + '<style>', 1)
             self.out((s + ('<script src=/test.js></script>' if q == 'test' else '<script>setTimeout(()=>{' + SHOT + '},100)</script>' if q == 'play' else '')).encode())
+        elif web_extra(p): self.out(web_extra(p), 'text/javascript')
+        elif p == '/rs.js' and WEB: self.out(open(os.path.join(WD, 'rs.js'), 'rb').read(), 'text/javascript')
         elif p == '/rs.js':
             t = open(os.path.join(D, '..', 'firmware', 's2000_panel', 'rs.h'), encoding='utf-8').read(); self.out(t[t.index('R"JS(') + 5:t.rindex(')JS"')].encode(), 'text/javascript')
         elif p == '/test.js': self.out(open(os.path.join(D, 'test_303.js'), 'rb').read(), 'text/javascript')

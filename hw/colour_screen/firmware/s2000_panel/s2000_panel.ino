@@ -7,6 +7,7 @@
 #include "config.h"
 #include "phones.h"
 #include "nv3007.h"
+#include "web_es5.h"   // every page as served: made from the page sources by web/oldweb.js, so old tablets (Chrome 31 and up) get the same pages
 #include "hd44780.h"
 #include "lcdtap.h"
 #include "scsi.h"
@@ -291,15 +292,15 @@ void setup() {
   apUp = WiFi.softAP(WIFI_NAME, strlen(WIFI_PASS) ? WIFI_PASS : nullptr);
   WiFi.setSleep(false);
   Serial.printf("wifi \"%s\": %s, http://%s\n", WIFI_NAME, apUp ? "up" : "FAILED", WiFi.softAPIP().toString().c_str());
-  http.on("/", [] { seenBy(); String p = FPSTR(PAGE); p.replace("__CH__", String(MIDI_CHANNEL - 1)); p.replace("__VER__", fwupdate::VERSION); http.sendHeader("Cache-Control", "no-store"); http.send(200, "text/html", p); });
+  http.on("/", [] { seenBy(); String p = FPSTR(WEB_PAGE); p.replace("__CH__", String(MIDI_CHANNEL - 1)); p.replace("__VER__", fwupdate::VERSION); http.sendHeader("Cache-Control", "no-store"); http.send(200, "text/html", p); });
   fwupdate::begin(http);
   wires::begin(http);
   scsi::page(http); store::page(http); cd::begin(http); sx::page(http);
-  http.on("/drums", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", PAGEDRUMS); });
+  http.on("/drums", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", WEB_DRUMS); });
   http.on("/lite", [] { seenBy(); String p = FPSTR(LITE); p.replace("__CH__", String(MIDI_CHANNEL - 1)); http.sendHeader("Cache-Control", "no-store"); http.send(200, "text/html", p); });   // old tablets (lite.h)
-  http.on("/303", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", PAGE303); });
-  http.on("/space", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", SPACE); });
-  http.on("/rs.js", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "application/javascript", RSJS); });   // RESAMPLE, every page that plays
+  http.on("/303", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", WEB_303); });
+  http.on("/space", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", WEB_SPACE); });
+  http.on("/rs.js", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "application/javascript", WEB_RSJS); });   // RESAMPLE, every page that plays
   http.onNotFound([] { http.sendHeader("Location", "/"); http.send(302, "text/plain", ""); });
   http.on("/ua", [] { String s; for (auto& u : uas) if (u.length()) s += u + "\n"; http.send(200, "text/plain", s.length() ? s : String("nobody yet\n")); });   // which browsers opened the page
   http.begin();

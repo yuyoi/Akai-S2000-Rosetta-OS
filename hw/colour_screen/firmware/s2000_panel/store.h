@@ -6,6 +6,7 @@
 #include "scsi.h"
 #include "akai.h"
 #include "sounds.h"
+#include "web_es5.h"
 
 namespace store {
 constexpr uint32_t SECTOR = 4096, DATA = 0x10000;                    // the flash copy starts after one 64 KB block for the header
@@ -79,7 +80,7 @@ static void chunk(WebServer& http) {                                 // runs in 
 }
 
 static void page(WebServer& http) {
-  http.on("/sounds", [&http] { http.send_P(200, "text/html", SOUNDS); });
+  http.on("/sounds", [&http] { http.send_P(200, "text/html", WEB_SOUNDS); });
   http.on("/disk", HTTP_GET, [&http] {
     if (!http.hasArg("n")) { http.send(200, "text/plain", line()); return; }
     uint32_t at = strtoul(http.arg("at").c_str(), nullptr, 0), n = strtoul(http.arg("n").c_str(), nullptr, 0);

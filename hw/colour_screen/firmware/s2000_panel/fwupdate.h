@@ -3,6 +3,7 @@
 #pragma once
 #include <Update.h>
 #include <WebServer.h>
+#include "web_es5.h"
 #include <WiFi.h>
 #include <esp_ota_ops.h>
 
@@ -55,7 +56,7 @@ static void chunk(WebServer& http) {                 // runs in the web task: ne
 static void begin(WebServer& http) {
   static const char* keep[] = {"X-Rosetta", "User-Agent"};   // ALL headers any page needs go here: every collectHeaders() call REPLACES the list
   http.collectHeaders(keep, 2);
-  http.on("/update", HTTP_GET, [&http] { String p = FPSTR(FORM); p.replace("__VER__", VERSION); p.replace("__SLOT__", slot()); http.send(200, "text/html", p); });
+  http.on("/update", HTTP_GET, [&http] { String p = FPSTR(WEB_FORM); p.replace("__VER__", VERSION); p.replace("__SLOT__", slot()); http.send(200, "text/html", p); });
   http.on("/update", HTTP_POST, [&http] {
     if (good) { http.send(200, "text/plain", "Done. The panel restarts now: join the S2000 Wi-Fi again."); restartAt = millis() + 800; }
     else { http.send(400, "text/plain", "Not installed: " + (error.length() ? error : String("no file"))); kb = -1; }

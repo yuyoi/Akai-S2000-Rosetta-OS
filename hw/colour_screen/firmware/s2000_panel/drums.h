@@ -36,8 +36,8 @@ button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:non
 .xs .lcd b{font-size:17px}.xs .lcd button{width:20px}.xs #deck{gap:5px}.xs .hd{width:96px}.xs .hd em{display:none}.xs .ln{width:32px;font-size:13px}.xs .mu{width:28px}.xs .tr{gap:4px}.xs .st{gap:3px}.xs #play{font-size:10px}
 /* the tracks */
 #grid{flex:1;min-height:0;display:flex;flex-direction:column;gap:4px}
-.tr{flex:1;min-height:0;max-height:80px;display:flex;gap:6px;align-items:stretch;--c:#ff5f45}
-.hd{width:132px;flex:none;display:flex;align-items:center;gap:7px;padding:0 8px;border-radius:4px;background:#232528;box-shadow:inset 3px 0 0 var(--c);text-align:left;min-width:0;overflow:hidden}
+.tr{flex:1;min-height:0;max-height:80px;display:flex;gap:6px;align-items:stretch}
+.hd{width:132px;flex:none;display:flex;align-items:center;gap:7px;padding:0 8px;border-radius:4px;background:#232528;text-align:left;min-width:0;overflow:hidden}
 .hd span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11px;color:#e8eaed}.hd em{font-style:normal;font:400 12px "Consolas","Courier New",monospace;color:#ffb547;flex:none}
 .hd:active{background:#2e3135}
 .mu{width:34px;flex:none;border-radius:4px;background:#232528;font-size:10px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;color:#8d9197}.mu .led{width:6px;height:6px}
@@ -47,7 +47,7 @@ button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:non
 .s{position:relative;border-radius:4px;background:#2c2e32;box-shadow:inset 0 1px 0 #ffffff14,0 2px 0 #0c0c0d;touch-action:none;min-width:0}
 .s.g{background:#36383d}
 .s.b:before{content:"";position:absolute;left:50%;top:3px;width:3px;height:3px;margin-left:-1.5px;border-radius:50%;background:#ffffff38}
-.s.v{background:var(--c);box-shadow:0 0 calc(var(--l)*10px) var(--c),inset 0 1px 0 #fff6,0 2px 0 #0c0c0d;opacity:calc(.4 + var(--l)*.6)}
+.s.v{box-shadow:inset 0 1px 0 #fff6,0 2px 0 #0c0c0d}   /* colour, glow and strength: steps() */
 .s.v.a:after{content:"";position:absolute;inset:28% 28%;border-radius:2px;background:#fff9}
 .s.x{background:#1d1e21;box-shadow:inset 0 0 0 1px #26282c;opacity:.55}
 .s.p{outline:2px solid #fff;outline-offset:-2px}.s.p:not(.v){background:#5a5d63}
@@ -55,7 +55,7 @@ button{font:inherit;color:inherit;letter-spacing:inherit;border:0;background:non
 /* sheets */
 #veil{position:fixed;inset:0;background:#000a;display:flex;align-items:center;justify-content:center;z-index:5}
 .sh{width:min(560px,94%);max-height:94%;overflow:auto;background:#212326;border-radius:8px;box-shadow:0 10px 40px #000;padding:14px;display:flex;flex-direction:column;gap:10px;touch-action:pan-y}
-.sh h2{margin:0;font-size:14px;letter-spacing:1.5px;color:#e8eaed;display:flex;align-items:center;gap:10px}.sh h2 i{width:12px;height:12px;border-radius:3px;background:var(--c)}
+.sh h2{margin:0;font-size:14px;letter-spacing:1.5px;color:#e8eaed;display:flex;align-items:center;gap:10px}.sh h2 i{width:12px;height:12px;border-radius:3px}
 .rw{display:flex;gap:8px;align-items:center}.rw>small{width:58px;flex:none;color:#8d9197;font-size:9px;letter-spacing:1.2px}
 .rw .key{height:40px;flex:1;min-width:0}.rw input,.rw select{flex:1;min-width:0;height:40px;border-radius:4px;border:0;background:#0b0906;color:#ffb547;font:400 16px "Consolas","Courier New",monospace;padding:0 10px;box-shadow:inset 0 0 0 1px #000;-webkit-user-select:text;user-select:text}
 .rw select{-webkit-appearance:none;appearance:none}
@@ -121,8 +121,8 @@ const midi=(a,b,c)=>{if(up)ws.send(new Uint8Array([a|S.ch,b,c]))};
 
 // ---- the tracks
 function draw(){const p=P(),g=$('grid');g.replaceChildren();const v0=S.view*16;
- p.t.forEach((t,ti)=>{const r=el('div','tr'+(t.m?' m':''));r.style.setProperty('--c',COL[t.c%16]);r.ti=ti;
-  const h=el('button','hd','<span></span><em></em>');h.children[0].textContent=t.n;h.children[1].textContent=nm(t.no);h.onclick=()=>track(ti);
+ p.t.forEach((t,ti)=>{const r=el('div','tr'+(t.m?' m':''));r.col=COL[t.c%16];r.ti=ti;
+  const h=el('button','hd','<span></span><em></em>');h.children[0].textContent=t.n;h.children[1].textContent=nm(t.no);h.style.boxShadow='inset 3px 0 0 '+r.col;h.onclick=()=>track(ti);
   const mu=el('button','mu','<span class="led'+(t.m?' on':'')+'"></span>M');mu.onclick=()=>{t.m^=1;sync();draw()};mu.setAttribute('aria-label','Mute '+t.n);
   const ln=el('b','ln',t.len);ln.setAttribute('role','slider');ln.setAttribute('aria-label','Steps of '+t.n);drag(ln,6,d=>{setLen(t,t.len+d);ln.textContent=t.len;steps(r,t);sync()});
   const st=el('div','st');for(let i=0;i<16;i++){const s=el('div','s');s.i=v0+i;st.append(s)}r.st=st;
@@ -132,7 +132,8 @@ function draw(){const p=P(),g=$('grid');g.replaceChildren();const v0=S.view*16;
  $('pages').replaceChildren(...Array.from({length:pg},(_,i)=>{const b=el('button','key'+(i==S.view?' l':''),'<span class=led></span>'+(i*16+1)+(document.body.classList.contains('sm')?'':'-'+(i*16+16)));b.onclick=()=>{S.view=i;save();draw()};return b}));
  $('pats').replaceChildren(...S.p.map((q,i)=>{const b=el('button','key'+(i==S.cur?' l':''),'<span class="led'+(i==S.cur?' on':'')+'"></span>'+'ABCDEFGH'[i]);b.onclick=()=>{S.cur=i;sync();draw()};return b}));$('pat').textContent='ABCDEFGH'[S.cur];$('wg').hidden=pg<2;
  head()}
-function steps(r,t){for(const s of r.st.children){const i=s.i,x=i>=t.len,v=x?0:t.v[i];s.className='s'+((i>>2)&1?' g':'')+(i%4==0?' b':'')+(x?' x':'')+(v?' v':'')+(v==ACCENT?' a':'');s.style.setProperty('--l',(v/15).toFixed(2))}}
+function steps(r,t){for(const s of r.st.children){const i=s.i,x=i>=t.len,v=x?0:t.v[i];s.className='s'+((i>>2)&1?' g':'')+(i%4==0?' b':'')+(x?' x':'')+(v?' v':'')+(v==ACCENT?' a':'');
+  const l=+(v/15).toFixed(2),q=s.style;if(v){q.background=r.col;q.boxShadow='0 0 '+l*10+'px '+r.col+',inset 0 1px 0 #fff6,0 2px 0 #0c0c0d';q.opacity=.4+l*.6}else q.background=q.boxShadow=q.opacity=''}}
 function head(){const p=P();for(const r of $('grid').children){const t=p.t[r.ti];const at=k<0?-1:k%t.len;for(const s of r.st.children)s.classList.toggle('p',s.i==at)}
  const L=Math.max(...p.t.map(t=>t.len));[...$('pages').children].forEach((b,i)=>b.firstChild.classList.toggle('on',k>=0&&Math.floor(k%L/16)==i))}
 function setLen(t,n){n=Math.max(1,Math.min(MAXL,n));for(let i=t.len;i<n;i++)if(t.v[i]===undefined)t.v[i]=i>=16?t.v[i-16]:0;t.len=n}      // longer: steps you had come back, new bars carry the one before on
@@ -174,7 +175,7 @@ addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;if(e.key==' '
 function sheet(...kids){const v=$('veil'),s=el('div','sh');s.append(...kids);v.replaceChildren(s);v.hidden=0;v.onclick=e=>{if(e.target==v)shut()};return s}
 const shut=()=>{$('veil').hidden=1;draw()};
 const rw=(label,...kids)=>{const r=el('div','rw');r.append(el('small','',label),...kids);return r},key=(t,f)=>{const b=el('button','key',t);b.onclick=f;return b};
-function track(ti){const p=P(),t=p.t[ti],h=el('h2','','<i></i>');h.style.setProperty('--c',COL[t.c%16]);h.append(t.n);
+function track(ti){const p=P(),t=p.t[ti],h=el('h2','','<i></i>');h.firstChild.style.background=COL[t.c%16];h.append(t.n);
  const name=el('input');name.value=t.n;name.maxLength=12;name.oninput=()=>{t.n=name.value.toUpperCase()||'TRACK';h.lastChild.textContent=t.n;save()};
  const big=el('div','big'),kb=el('div');kb.id='kb';let oct=Math.floor(t.no/12);
  const show=()=>{big.textContent=nm(t.no)+'  ('+t.no+')';kb.replaceChildren();const W=[0,2,4,5,7,9,11],B={1:0,3:1,6:3,8:4,10:5};

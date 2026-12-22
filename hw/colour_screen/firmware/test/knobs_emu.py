@@ -39,6 +39,7 @@ def fxpage(n):                                                       # INQUIRY 1
     for r in (UC_X86_REG_DS, UC_X86_REG_ES, UC_X86_REG_SS): mu.reg_write(r, 0)
     mu.reg_write(UC_X86_REG_SP, 0x2F0); mu.reg_write(UC_X86_REG_CS, SEG); mu.emu_start((SEG << 4) + 9, 0x90100, count=20000)
     out = bytes(mu.mem_read(0x81CA, 36)); mu.mem_write(0x200, st); mu.mem_write(0x81CA, buf); mu.context_restore(ctx); mu.ctl_flush_tb(); return out
+WEB = os.environ.get("WEB", "")
 class Web(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
     def reply(self, code, kind, body): self.send_response(code); self.send_header("Content-Type", kind); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
@@ -46,6 +47,11 @@ class Web(BaseHTTPRequestHandler):
         if self.path.startswith("/fx?n="):
             n = self.path[6:]; b = fxpage(0 if n == "all" else int(n))
             return self.reply(200, "text/plain", (b"".join(fxpage(i) for i in range(b[2])) if n == "all" else b).hex().encode())
+        if self.path in ("/oldapi.js", "/emutouch.js"): return self.reply(200, "text/javascript", open(os.path.join(H, "..", "web", self.path[1:]), "rb").read())
+        if WEB:   # WEB=conv: the page as the panel serves it (build/web, from web/oldweb.js); WEB=emu: as an old tablet sees it
+            s = open(os.path.join(H, "..", "build", "web", *(["emu"] if WEB == "emu" else []), "knobs.html"), encoding="utf8").read()
+            if WEB == "emu": s = s.replace("<style>", "<script src=/emutouch.js></script><style>", 1)
+            return self.reply(200 if self.path == "/knobs" else 404, "text/html", s.encode())
         s = open(os.path.join(H, "..", "s2000_panel", "knobs.h"), encoding="utf8").read()
         self.reply(200 if self.path == "/knobs" else 404, "text/html", s[s.index('R"HTML(') + 7:s.index(')HTML"')].encode())
     def do_POST(self):

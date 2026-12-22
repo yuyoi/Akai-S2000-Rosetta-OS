@@ -18,6 +18,10 @@ if (Test-Path $html) {
   if ($t.Contains(')PDRUM"')) { throw "page_drums.html holds the end mark of the C++ string" }
   [IO.File]::WriteAllText((Join-Path $PSScriptRoot "drums.h"), "// The page /drums. Made by build.ps1 from hw/colour_screen/page_drums/page_drums.html: change that one, not this.`n#pragma once`nstatic const char PAGEDRUMS[] PROGMEM = R`"PDRUM($t)PDRUM`";`n")
 }
+# web_es5.h: every page as the panel serves it, turned into old-browser JavaScript + CSS (web/oldweb.js, needs node + TypeScript)
+$conv = Join-Path $PSScriptRoot "..\web\oldweb.js"
+if (Get-Command node -ErrorAction SilentlyContinue) { node $conv; if ($LASTEXITCODE) { throw "web/oldweb.js found a problem in a page (see above)" } }
+else { Write-Warning "no node: web_es5.h is NOT remade, the panel gets the pages as they were when it was last made" }
 arduino-cli compile -b $fqbn --warnings default --build-property upload.maximum_size=4194304 --build-property compiler.optimization_flags=-O2 --build-property "compiler.cpp.extra_flags=$flags" --output-dir $out $PSScriptRoot
 if ($LASTEXITCODE) { exit 1 }
 if ($Port) { arduino-cli upload -b $fqbn -p $Port --input-dir $out $PSScriptRoot }

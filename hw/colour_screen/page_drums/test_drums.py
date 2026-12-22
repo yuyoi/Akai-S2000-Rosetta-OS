@@ -2,7 +2,11 @@
 (the page turns itself) and a tablet. python test_drums.py [shots FOLDER]"""
 import http.server, os, subprocess, sys, tempfile, threading, shutil
 sys.stdout.reconfigure(encoding="utf-8"); D = os.path.dirname(os.path.abspath(__file__)); CH = r'C:\Program Files\Google\Chrome\Application\chrome.exe'
-PAGE = open(os.path.join(D, 'page_drums.html'), encoding='utf-8').read()
+WEB = os.environ.get('WEB', '')   # WEB=conv: the page as the panel serves it (firmware/build/web, made by web/oldweb.js); WEB=emu: that page as an old tablet sees it
+WD = os.path.join(D, '..', 'firmware', 'build', 'web', *(['emu'] if WEB == 'emu' else []))
+def web_extra(p):   # the files the emu pages ask for
+    if p in ('/oldapi.js', '/emutouch.js'): return open(os.path.join(D, '..', 'firmware', 'web', p[1:]), 'rb').read()
+PAGE = open(os.path.join(WD, 'drums.html') if WEB else os.path.join(D, 'page_drums.html'), encoding='utf-8').read()
 shots = sys.argv[sys.argv.index('shots') + 1] if 'shots' in sys.argv else None
 STUB = "<script>localStorage.clear();window.LOG=[];window.WebSocket=function(){var s=this;s.readyState=1;window.WS=s;s.send=function(b){LOG.push(typeof b=='string'?b:Array.from(new Uint8Array(b)))};setTimeout(function(){s.onopen&&s.onopen()},20)};</script>"
 TEST = r"""
@@ -46,9 +50,10 @@ class H(http.server.BaseHTTPRequestHandler):
         p, _, q = self.path.partition('?')
         if p == '/frame': w, h = q.split(',')[:2]; self.out(f"<body style='margin:0;background:#000'><iframe width={w} height={h} style='border:0;display:block' src='/drums{'?shot' if 'shot' in q else ''}{'sheet' if 'sheet' in q else ''}'></iframe>".encode())
         elif p == '/drums':
-            t = PAGE.replace('<style>', STUB + '<style>', 1)
+            t = PAGE.replace('<style>', STUB + ("<script src=/emutouch.js></script>" if WEB == 'emu' else '') + '<style>', 1)
             t = t.replace('</html>', '<script src=/t.js></script></html>') if 'shot' not in q else t.replace('</html>', "<script>setTimeout(()=>{WS.onmessage({data:'run 1'});WS.onmessage({data:'step 6'});if(location.search.includes('sheet'))document.querySelectorAll('.hd')[1].click()},200)</script></html>")
             self.out(t.encode())
+        elif web_extra(p): self.out(web_extra(p), 'text/javascript')
         elif p == '/t.js': self.out(TEST.encode(), 'text/javascript')
         elif p == '/rs.js': self.out(b'', 'text/javascript')
         else: self.send_error(404)
