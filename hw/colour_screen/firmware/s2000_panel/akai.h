@@ -8,7 +8,7 @@ namespace akai {
 enum State : uint8_t { AWAY, OLD_OS, READY };                         // OLD_OS = it answers, but it isn't Rosetta 0.36 or newer
 static volatile State state = AWAY; static volatile uint16_t version = 0;   // 0x0036 = 0.36
 static volatile char letter = 0;                                      // C = the colour line (0.36C)
-static volatile uint32_t polls = 0, sent = 0, lost = 0; static volatile uint8_t mode = 0, pageNo = 0;
+static volatile uint32_t polls = 0, sent = 0, lost = 0, waitMax = 0, deepMax = 0;   // waitMax: ms from a phone to the S2000, deepMax: queue; /stat reads and clears them static volatile uint8_t mode = 0, pageNo = 0;
 
 static const uint8_t ID = 6, KEY = 1, WHEEL = 2;                      // the Akai's SCSI ID from the factory
 struct Ev { uint8_t a, b, c; uint32_t born; };                        // a >= 80h: MIDI. KEY, number, down. WHEEL, steps. born = when (ms)
@@ -52,7 +52,7 @@ static bool tell(uint8_t c1, const uint8_t c[3], const uint8_t out[5], uint32_t 
   for (;;) {
     bool disk = scsi::driveActive(1000);
     if (disk && c1 == 0x13 && (!readGlass() || used > 42)) {}         // a full mailbox drops things without a word: look first
-    else if (ask(0x20, c1, c, out, 5, nullptr, 0)) { sent = sent + 1; return true; }
+    else if (ask(0x20, c1, c, out, 5, nullptr, 0)) { sent = sent + 1; uint32_t w = millis() - born; if (w > waitMax) waitMax = w; return true; }
     else tries++;
     uint32_t now = millis();
     if (disk ? now - born > (late ? 30000 : 300) : tries >= 6 && now - born > (late ? 2500 : 0)) break;
@@ -62,6 +62,7 @@ static bool tell(uint8_t c1, const uint8_t c[3], const uint8_t out[5], uint32_t 
   lost = lost + 1; return false;
 }
 
+static String waits() { uint32_t w = waitMax, d = deepMax; waitMax = 0; deepMax = 0; return "MIDI waited up to " + String(w) + " ms, queue up to " + String(d); }   // since the last /stat
 static bool readGlass() {
   static uint8_t gen = 0; static bool first = true; uint8_t in[36], cg[64];
   if (!get(0, in)) return false;
@@ -83,6 +84,7 @@ static void talk(void*) {
     uint32_t every = state == AWAY ? 700 : scsi::disk.fast && scsi::driveActive(250) ? 200 : 30,      // it loads: every question costs it time
              gone = millis() - last; Ev e;
     if (xQueueReceive(q, &e, gone >= every ? 0 : pdMS_TO_TICKS(every - gone))) {
+      { uint32_t w = uxQueueMessagesWaiting(q) + 1; if (w > deepMax) deepMax = w; }
       if (state == AWAY) continue;
       bool late = e.a < 0x90 || e.a >= 0xA0 || !e.c;                  // anything but a note-on (a key going down is "late" too: its release follows)
       if (e.a >= 0x80) {

@@ -62,16 +62,18 @@ static void let(Voice& v, uint8_t ch, int n, Out& o) { if (v.held == n) { o.add(
 static void rest(Voice& v, uint8_t ch, Out& o) { if (v.held >= 0) o.add(0x80 | ch, v.held, 0); v.held = -1; o.add(0xB0 | ch, 65, 0); o.add(0xB0 | ch, 121, 0); }
 
 // The clock's steps, in microseconds. tick() = everything up to and including step k at `grid`, in time order:
-// out(t, o) sends o at time t (the ESP waits for t; false = STOP came, give up). Then grid moves one 16th on.
+// at(t) waits for time t (false = STOP came: give up, nothing of it happened), out(t, o) sends o. Then grid moves one 16th on.
+// What the S2000 holds only changes once it was sent: a STOP in between lets go of the right note.
 struct Run { Voice v; int offN = -1; int64_t offT = 0; uint8_t ch = 0; bool played = false; };
-template <class F> static bool tick(Run& r, const Pat& p, uint32_t k, int64_t& grid, F out) {
-  if (r.ch != p.ch && r.played) { Out o; rest(r.v, r.ch, o); r.offN = -1; if (!out(grid, o)) return false; }   // a new MIDI channel: let go on the old one
+template <class A, class F> static bool tick(Run& r, const Pat& p, uint32_t k, int64_t& grid, A at, F out) {
+  if (r.ch != p.ch && r.played) { if (!at(grid)) return false; Out o; rest(r.v, r.ch, o); r.offN = -1; out(grid, o); }   // a new MIDI channel: let go on the old one
   r.ch = p.ch;
   int64_t dur = 150000000LL / p.bpm10;                                   // one 16th
-  if (r.offN >= 0 && r.offT < grid) { Out o; let(r.v, r.ch, r.offN, o); r.offN = -1; if (!out(r.offT, o)) return false; }
+  if (r.offN >= 0 && r.offT < grid) { if (!at(r.offT)) return false; Out o; let(r.v, r.ch, r.offN, o); r.offN = -1; out(r.offT, o); }
+  if (!at(grid)) return false;
   Out o; int n = step(r.v, p, k % p.len, o); r.played = true;
   if (n >= 0) { r.offN = n; r.offT = grid + dur * 55 / 100; }
-  if (!out(grid, o)) return false;
+  out(grid, o);
   grid += dur; return true;
 }
 static void stopped(Run& r, Out& o) { if (r.played) rest(r.v, r.ch, o); r.played = false; r.offN = -1; }
@@ -94,13 +96,14 @@ static void waitUntil(int64_t t) {
 }
 static void clock(void*) {
   Run r;
-  auto out = [](int64_t t, const Out& o) { waitUntil(t); if (!run) return false; send(o); return true; };
+  auto at = [](int64_t t) { waitUntil(t); return (bool)run; };
+  auto out = [](int64_t, const Out& o) { send(o); };
   for (;;) {
     if (!run) { Out o; stopped(r, o); send(o); ulTaskNotifyTake(pdTRUE, portMAX_DELAY); continue; }
     uint32_t k = 0; int64_t grid = esp_timer_get_time() + 3000;
     while (run) {
       if (fresh) { portENTER_CRITICAL(&mux); now = next; fresh = false; portEXIT_CRITICAL(&mux); }
-      if (!tick(r, now, k, grid, out)) break;
+      if (!tick(r, now, k, grid, at, out)) break;
       steps = k + 1; k++;
     }
   }

@@ -6,19 +6,23 @@
 #include <cstdio>
 #include <string>
 #include <vector>
+#include <cstdint>
+#include <climits>
 using namespace bass;
 struct Ev { double step; uint8_t a, b, c; };
 static int bad = 0;
 static bool near(double a, double b) { return a - b < .001 && b - a < .001; }
 static void ok(const char* what, bool good, const std::string& more = "") { printf("%s %s%s%s\n", good ? "ok  " : "FAIL", what, more.size() ? "  " : "", more.c_str()); bad += !good; }
 
-static std::vector<Ev> play(const char* line, int nSteps, bool stopAtEnd = true) {     // PLAY, n steps, STOP
+static std::vector<Ev> play(const char* line, int nSteps, bool stopAtEnd = true, double stopAfter = -1) {     // PLAY, n steps, STOP
   Pat p; std::vector<Ev> ev;
   if (!parse(line, p)) { ok(line, false, "does not parse"); return ev; }
   Run r; int64_t grid = 0, dur = 150000000LL / p.bpm10; uint32_t k = 0;
-  auto out = [&](int64_t t, const Out& o) { for (int i = 0; i < o.n; i++) ev.push_back({double(t) / dur, o.m[i][0], o.m[i][1], o.m[i][2]}); return true; };
-  for (; k < (uint32_t)nSteps; k++) tick(r, p, k, grid, out);
-  if (stopAtEnd) { Out o; stopped(r, o); out(grid, o); }
+  auto out = [&](int64_t t, const Out& o) { for (int i = 0; i < o.n; i++) ev.push_back({double(t) / dur, o.m[i][0], o.m[i][1], o.m[i][2]}); };
+  int64_t stopAt = stopAfter < 0 ? INT64_MAX : int64_t(stopAfter * dur);    // STOP at this time (in steps), in the middle of things
+  auto at = [&](int64_t t) { return t < stopAt; };
+  for (; k < (uint32_t)nSteps; k++) if (!tick(r, p, k, grid, at, out)) break;
+  if (stopAtEnd) { Out o; stopped(r, o); out(stopAfter < 0 ? grid : stopAt, o); }
   return ev;
 }
 static std::string text(const std::vector<Ev>& ev, bool full = false) {
@@ -68,6 +72,14 @@ int main() {
   bool all = true; for (auto s : no) if (parse(s, p)) { all = false; printf("     took: %s\n", s); }
   ok("a bad line is refused", all);
   ok("a good one is taken", parse("bass 1250 0 1 r", p) && p.len == 1 && p.bpm10 == 1250);
+  // STOP while a note sounds (before its 55% let-go), and while a slide holds two: nothing may hang
+  auto hang = [](const std::vector<Ev>& ev) { int open = 0; for (auto& e : ev) { if (e.a >> 4 == 9) open++; if (e.a >> 4 == 8) open--; } return open; };
+  auto s1 = play("bass 1900 0 4 36,84,0 r r r", 16, true, 0.3);
+  ok("STOP while a note sounds: it lets go", hang(s1) == 0 && text(s1) == "b 65 0,9 36 84,8 36 0,b 65 0,b 121 0", text(s1));
+  auto s2 = play("bass 1900 0 4 36,84,1 43,84,1 t0 r", 16, true, 1.9);
+  ok("STOP in a slide: it lets go of the note it holds", hang(s2) == 0, text(s2));
+  bool all2 = true; for (double at = 0; at < 9; at += 0.05) { auto s = play("bass 1900 0 8 36,84,1 43,112,1 t1 41,84,0 r 41,84,1 41,84,1 t0", 16, true, at); if (hang(s)) { all2 = false; printf("     hangs at step %.2f: %s\n", at, text(s).c_str()); break; } }
+  ok("STOP at any moment: nothing hangs", all2);
   printf(bad ? "%d FAILED\n" : "ALL OK\n", bad);
   return bad != 0;
 }
