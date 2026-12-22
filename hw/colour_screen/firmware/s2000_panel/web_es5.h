@@ -9075,6 +9075,7 @@ body{font-size:12px}
 .oct .led.on:first-child{background:radial-gradient(#fff 12%,#2f7dff 55%);box-shadow:0 0 0 1px rgba(0,0,0,0.467),0 0 9px 2px #2f7dff}
 .oct .f .led.on:first-child{background:linear-gradient(90deg,#2f7dff,#fff 50%,#2f7dff)}
 .oct .f.lit.lo{background:linear-gradient(#fff,#93b7f2)}}
+@supports not (display:grid){#lamps,#scope{-webkit-transform:translateZ(0)}}
 @supports not (display:grid){#rig{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column}
 #rig>*{-webkit-flex:none;flex:none}
 #rig>*+*{margin-top:6px}
@@ -9278,6 +9279,7 @@ if (!(window.CSS && CSS.supports && CSS.supports('background', 'conic-gradient(r
 var $ = function (i) { return document.getElementById(i); }, el = function (t, c, p) { var e = document.createElement(t); if (c)
     e.className = c; if (p)
     p.append(e); return e; };
+var SLOW = !(window.CSS && CSS.supports && CSS.supports('display', 'grid'));
 var keep = function (k, v) { try {
     return v === undefined ? localStorage[k] : localStorage[k] = v;
 }
@@ -9363,7 +9365,7 @@ K.forEach(function (_a, i) {
     d.setAttribute('aria-label', name);
     d.setAttribute('aria-valuemin', 0);
     d.setAttribute('aria-valuemax', 100);
-    var set = function (v) { S.k[key] = Math.min(1, Math.max(0, v)); show(); live(); save(); }, show = function () { var v = S.k[key], o = text ? text(v) : Math.round(v * 100); n.querySelector('i').style.transform = n.querySelector('u').style.transform = 'rotate(' + (v * 280 - 140) + 'deg)'; s.textContent = d.classList.contains('d') || key == 'bpm' ? name + ' ' + o : name; d.setAttribute('aria-valuenow', Math.round(v * 100)); d.setAttribute('aria-valuetext', o); };
+    var set = function (v) { S.k[key] = Math.min(1, Math.max(0, v)); show(); live(); save(); }, show = function () { var v = S.k[key], o = text ? text(v) : Math.round(v * 100); n.querySelector('i').style.transform = n.querySelector('u').style.transform = 'rotate(' + (v * 280 - 140) + 'deg)' + (SLOW ? ' translateZ(0)' : ''); s.textContent = d.classList.contains('d') || key == 'bpm' ? name + ' ' + o : name; d.setAttribute('aria-valuenow', Math.round(v * 100)); d.setAttribute('aria-valuetext', o); };
     var y = null, tapped = 0;
     d.onpointerdown = function (e) { e.preventDefault(); d.setPointerCapture(e.pointerId); if (e.timeStamp - tapped < 300)
         set(def); tapped = e.timeStamp; y = pt(e); d.classList.add('d'); show(); };
@@ -10172,11 +10174,25 @@ function wave(open) {
     }
     return buf;
 }
+var drawn = '', drawnAt = 0;
 function draw() {
     requestAnimationFrame(draw);
     var c = $('scope'), W = c.nx, H = c.ny;
     if (!W)
         return;
+    if (timer) {
+        var t = performance.now();
+        if (SLOW && t - drawnAt < 60)
+            return;
+        drawnAt = t;
+        drawn = '';
+    }
+    else {
+        var k = [W, H, S.pat, S.w, JSON.stringify(S.k), hz, env.t, env.acc, inks(), COL[1], c.width].join();
+        if (k == drawn)
+            return;
+        drawn = k;
+    }
     var now = S.out && timer ? performance.now() / 1000 : ac ? ac.currentTime : 0;
     while (marks.length && marks[0].t <= now && timer) {
         var m = marks.shift();
@@ -11990,8 +12006,10 @@ var __values = (this && this.__values) || function(o) {
     var tT = 0;
     var say = function (t, ms) { s.textContent = t; s.style.display = t ? 'block' : 'none'; clearTimeout(tT); if (ms)
         tT = setTimeout(function () { return s.style.display = 'none'; }, ms); };
-    var show = function () { var o = JSON.parse(keep('rs') || 'null'); b.classList.toggle('on', !!o); b.querySelector('.t').textContent = o ? clock(o) : 'RESAMPLE'; var l = b.querySelector('.led'); if (l)
-        l.classList.toggle('on', !!o); b.setAttribute('aria-pressed', !!o); };
+    var show = function () { var o = JSON.parse(keep('rs') || 'null'), w = o ? clock(o) : 'RESAMPLE', x = b.querySelector('.t'); b.classList.toggle('on', !!o); if (x.textContent != w)
+        x.textContent = w; var l = b.querySelector('.led'); if (l)
+        l.classList.toggle('on', !!o); if (b.getAttribute('aria-pressed') != '' + !!o)
+        b.setAttribute('aria-pressed', !!o); };
     var clock = function (o) { var t = Math.max(0, (Date.now() - o.t) / 1000 | 0); return 'STOP ' + (t / 60 | 0) + ':' + String(t % 60).padStart(2, 0); };
     setInterval(show, 500);
     show();

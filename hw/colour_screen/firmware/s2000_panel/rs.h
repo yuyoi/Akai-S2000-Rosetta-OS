@@ -39,7 +39,7 @@ const s=document.createElement('div');s.id='rss';s.setAttribute('role','status')
 // a page with <span id=rsslot> gets a key in its own bar (its own button look + lamp); the others get the round button in the corner
 const slot=document.getElementById('rsslot');if(slot){b.className='bar';b.innerHTML='<span class=t>RESAMPLE</span><span class=led></span>';slot.replaceWith(b);s.style.right='14px';document.body.append(s)}else document.body.append(b,s);
 let tT=0;const say=(t,ms)=>{s.textContent=t;s.style.display=t?'block':'none';clearTimeout(tT);if(ms)tT=setTimeout(()=>s.style.display='none',ms)};
-const show=()=>{const o=JSON.parse(keep('rs')||'null');b.classList.toggle('on',!!o);b.querySelector('.t').textContent=o?clock(o):'RESAMPLE';const l=b.querySelector('.led');if(l)l.classList.toggle('on',!!o);b.setAttribute('aria-pressed',!!o)};
+const show=()=>{const o=JSON.parse(keep('rs')||'null'),w=o?clock(o):'RESAMPLE',x=b.querySelector('.t');b.classList.toggle('on',!!o);if(x.textContent!=w)x.textContent=w;const l=b.querySelector('.led');if(l)l.classList.toggle('on',!!o);if(b.getAttribute('aria-pressed')!=''+!!o)b.setAttribute('aria-pressed',!!o)};   // only what changed: an old tablet repaints for every touch
 const clock=o=>{const t=Math.max(0,(Date.now()-o.t)/1000|0);return 'STOP '+(t/60|0)+':'+String(t%60).padStart(2,0)};
 setInterval(show,500);show();
 async function start(){
