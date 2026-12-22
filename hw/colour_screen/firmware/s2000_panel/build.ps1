@@ -11,6 +11,13 @@ if (Test-Path $html) {
   if ($t.Contains(')P303"')) { throw "page_303.html holds the end mark of the C++ string" }
   [IO.File]::WriteAllText((Join-Path $PSScriptRoot "page_303.h"), "// The page /303. Made by build.ps1 from hw/colour_screen/page_303/page_303.html: change that one, not this.`n#pragma once`nstatic const char PAGE303[] PROGMEM = R`"P303($t)P303`";`n")
 }
+# drums.h is made from ..\..\page_drums\page_drums.html the same way
+$html = Join-Path $PSScriptRoot "..\..\page_drums\page_drums.html"
+if (Test-Path $html) {
+  $t = [IO.File]::ReadAllText($html).Replace("`r`n", "`n")
+  if ($t.Contains(')PDRUM"')) { throw "page_drums.html holds the end mark of the C++ string" }
+  [IO.File]::WriteAllText((Join-Path $PSScriptRoot "drums.h"), "// The page /drums. Made by build.ps1 from hw/colour_screen/page_drums/page_drums.html: change that one, not this.`n#pragma once`nstatic const char PAGEDRUMS[] PROGMEM = R`"PDRUM($t)PDRUM`";`n")
+}
 arduino-cli compile -b $fqbn --warnings default --build-property upload.maximum_size=4194304 --build-property compiler.optimization_flags=-O2 --build-property "compiler.cpp.extra_flags=$flags" --output-dir $out $PSScriptRoot
 if ($LASTEXITCODE) { exit 1 }
 if ($Port) { arduino-cli upload -b $fqbn -p $Port --input-dir $out $PSScriptRoot }

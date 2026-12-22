@@ -19,6 +19,8 @@
 #include "page.h"
 #include "page_303.h"
 #include "lite.h"
+#include "seq.h"
+#include "drums.h"
 #include "space.h"
 #include "rs.h"
 #include "fwupdate.h"
@@ -236,11 +238,12 @@ String akaiLine() {                                  // for the page: 0 = no S20
 }
 
 void onWs(uint8_t id, WStype_t type, uint8_t* p, size_t n) {
-  if (type == WStype_CONNECTED) { sendLcd(id); String s = String("build ") + fwupdate::VERSION; ws.sendTXT(id, s); s = akaiLine(); ws.sendTXT(id, s); s = "theme " + String(theme::now); ws.sendTXT(id, s); s = "show " + String(shows()); ws.sendTXT(id, s); }
-  else if (type == WStype_DISCONNECTED) midi::allOff();
+  if (type == WStype_CONNECTED) { ws.drums &= ~(1u << id); sendLcd(id); String s = String("build ") + fwupdate::VERSION; ws.sendTXT(id, s); s = akaiLine(); ws.sendTXT(id, s); s = "theme " + String(theme::now); ws.sendTXT(id, s); s = "show " + String(shows()); ws.sendTXT(id, s); }
+  else if (type == WStype_DISCONNECTED) { ws.drums &= ~(1u << id); midi::allOff(); }      // the drum clock keeps going
   else if (type == WStype_BIN && n == 3) {           // see page.h
     if (p[0] == akai::KEY) akai::key(p[1], p[2]); else if (p[0] == akai::WHEEL) akai::wheel((int8_t)p[1]); else midi::send(p[0], p[1], p[2]);
   }
+  else if (type == WStype_TEXT && seq::socket(ws, id, p, n)) {}
   else if (type == WStype_TEXT && n == 4 && !memcmp(p, "view", 4)) nextView();
   else if (type == WStype_TEXT && n == 6 && !memcmp(p, "show ", 5) && p[5] >= '0' && p[5] <= '3') { if (p[5] < '2') { theme::plain = p[5] == '0'; theme::save(); } show1(p[5] == '2' ? DANCE : p[5] == '3' ? HOME : LIVE); }
   else if (type == WStype_TEXT && n == 3 && !memcmp(p, "tap", 3)) show::tapped = true;
@@ -268,7 +271,7 @@ void setup() {
 #if ARDUINO_USB_CDC_ON_BOOT
   Serial.setTxTimeoutMs(0);                          // never wait for a PC that isn't listening
 #endif
-  scsi::begin(); store::begin();                     // early: the Akai calls its drives while it starts
+  scsi::begin(); store::begin(); seq::begin();                     // early: the Akai calls its drives while it starts
   pinMode(PIN_BUTTON, INPUT_PULLUP);
   selfTest();
 #if HEADLESS
@@ -292,6 +295,7 @@ void setup() {
   fwupdate::begin(http);
   wires::begin(http);
   scsi::page(http); store::page(http); cd::begin(http); sx::page(http);
+  http.on("/drums", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", PAGEDRUMS); });
   http.on("/lite", [] { seenBy(); String p = FPSTR(LITE); p.replace("__CH__", String(MIDI_CHANNEL - 1)); http.sendHeader("Cache-Control", "no-store"); http.send(200, "text/html", p); });   // old tablets (lite.h)
   http.on("/303", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", PAGE303); });
   http.on("/space", [] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", SPACE); });
@@ -341,7 +345,7 @@ void loop() {
   static uint8_t wasAkai = 99;
   if (akai::state != wasAkai) { wasAkai = akai::state; String s = akaiLine(); ws.tell(s); }
   ws.loop(); { int c = ws.late(); if (c >= 0) sendLcd(c); }
-  fwupdate::poll(apUp); sx::poll();
+  fwupdate::poll(apUp); sx::poll(); seq::poll(ws, midi::heard);
   home::serial(); home::poll(WiFi.softAPgetStationNum() > 0);
 
   static uint32_t drawn = 0, told = 0; static bool was = true;
