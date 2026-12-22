@@ -9130,6 +9130,21 @@ body{font-size:12px}
 #slot{margin-top:-35px}}}
 @supports not (background:conic-gradient(red,red)){.k i{background:radial-gradient(#34363a,#0d0e0f)}
 .k b{background:radial-gradient(circle at 40% 35%,#fff,#dfe2e5 35%,#9aa0a5)}}
+#df{--on:#ff3030}
+#top.dfo>:not(#k3){display:none}
+#k3[hidden]{display:none}
+#k3{grid-column:1/-1;grid-template-columns:repeat(5,minmax(0,1fr)) auto;grid-auto-flow:row;-webkit-animation:drop .2s ease-out;animation:drop .2s ease-out;--on:#ff3030}
+@-webkit-keyframes drop{from{-webkit-transform:translateY(-30px);transform:translateY(-30px);opacity:0}}
+@keyframes drop{from{-webkit-transform:translateY(-30px);transform:translateY(-30px);opacity:0}}
+#dfk{display:flex;gap:6px;align-items:center;padding:0 8px 0 4px}
+#dfk .key{width:66px;grid-template-rows:9px 24px;gap:3px;text-align:center;white-space:nowrap}
+.sm #dfk .key{width:56px}
+.sm #strip{gap:3px}
+.sm #strip a,.sm #strip button{padding:0 4px;letter-spacing:.2px}
+@supports not (display:grid){#top>#k3{-webkit-flex:1 1 0px;flex:1 1 0px;margin-left:0}
+#k3>#dfk{-webkit-flex:none;flex:none}
+#dfk .key{display:block}
+#dfk .f{height:24px;margin-top:3px}}
 @supports not (--a:0){body{color:#121315}
 .box{border:1px solid #121315}
 .k svg{stroke:#121315}
@@ -9148,6 +9163,7 @@ body{font-size:12px}
 #bar>*+*{margin-left:5px}
 #head>*+*{margin-left:12px}
 #list button>*+*{margin-left:8px}
+#dfk>*+*{margin-left:6px}
 .r{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}
 .r>*:nth-child(16n+1){width:calc((100% - 0px) * 0.0625);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
 .r>*:nth-child(16n+2){width:calc((100% - 0px) * 0.0625);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
@@ -9172,13 +9188,20 @@ body{font-size:12px}
 #list>*:nth-child(n+4){margin-top:5px}
 @media(min-width:1000px) and (min-height:520px){#seq{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}
 #seq>*:nth-child(2n+1){width:56px;-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
-#seq>*:nth-child(2n+2){width:calc((100% - 56px) * 1);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}}}</style>
+#seq>*:nth-child(2n+2){width:calc((100% - 56px) * 1);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}}
+#k3{display:-webkit-flex;display:flex}
+#k3>*:nth-child(1){-webkit-flex:1 1 0px;flex:1 1 0px;min-width:0;margin-right:0}
+#k3>*:nth-child(2){-webkit-flex:1 1 0px;flex:1 1 0px;min-width:0;margin-right:0}
+#k3>*:nth-child(3){-webkit-flex:1 1 0px;flex:1 1 0px;min-width:0;margin-right:0}
+#k3>*:nth-child(4){-webkit-flex:1 1 0px;flex:1 1 0px;min-width:0;margin-right:0}
+#k3>*:nth-child(5){-webkit-flex:1 1 0px;flex:1 1 0px;min-width:0;margin-right:0}
+#k3>*:nth-child(6){-webkit-flex:none;flex:none;min-width:0}}</style>
 <body><div id=rig>
 <div id=strip><b>ROSETTA</b><i>Bass Line</i><div class=n><span>STEPS</span><button id=less aria-label="One step less">&minus;</button><output id=len></output><button id=more aria-label="One step more">+</button></div>
-<button id=new><span>NEW RIFF</span></button><button id=clr><span>CLEAR</span></button><button id=out>S2000 OUT<span class=led></span></button><button id=snd>SOUND</button><span id=rsslot></span><button id=col aria-label="Next colour">COLOUR<i></i></button><a id=back href="/" hidden>PADS</a></div>
+<button id=new><span>NEW RIFF</span></button><button id=clr><span>CLEAR</span></button><button id=out>S2000 OUT<span class=led></span></button><button id=snd>SOUND</button><button id=df aria-label=Devilfish aria-pressed=false aria-expanded=false><span id=dft>DEVILFISH</span><span class=led></span></button><span id=rsslot></span><button id=col aria-label="Next colour">COLOUR<i></i></button><a id=back href="/" hidden>PADS</a></div>
 <div id=top><div class=glass><canvas id=scope aria-label="The wave"></canvas></div>
 <button id=wave role=switch aria-label="Square wave"><b>WAVE</b><svg viewBox="0 0 24 14"><path d="M1 13L12 1V13L23 1V13"/></svg><svg viewBox="0 0 24 14" style="grid-column:1"><path d="M1 13V1H8V13H16V1H23V13"/></svg><span id=slot></span></button>
-<div class=box id=k1></div><div class=box id=k2></div></div>
+<div class=box id=k1></div><div class=box id=k2></div><div class=box id=k3 hidden role=group aria-label=Devilfish><div id=dfk><button id=dfon class=key aria-pressed=false>DEVILFISH<span class=f><span class=led></span></span></button><button id=dfoff class=key>CLASSIC<span class=f><span class=led></span></span></button><button id=dfx class=key>CLOSE<span class=f></span></button></div></div></div>
 <div id=seq></div>
 <div id=bar><button id=play class=key aria-pressed=false aria-label="Run or stop">RUN / STOP<span class=f><span class=led></span></span></button><div class=grp id=pats role=group aria-label=Pattern></div></div>
 <div id=box role=dialog aria-label="Sounds on the S2000" hidden><div id=head><p id=say role=status></p><button id=shut class=key><span class=f>CLOSE</span></button></div><div id=list></div></div>
@@ -9300,6 +9323,7 @@ function size() {
     var w = rot ? innerHeight : innerWidth, h = rot ? innerWidth : innerHeight;
     $('rig').className = (rot ? 'rot' : '') + (w < 800 ? ' sm' : '') + (w < 1000 ? ' nb' : '');
     $('rig').style.width = w + 'px';
+    $('dft').textContent = w < 800 ? 'DF' : 'DEVILFISH';
     $('rig').style.height = h + 'px';
     try {
         for (var _b = __values([$('scope'), $('lcd')]), _c = _b.next(); !_c.done; _c = _b.next()) {
@@ -9320,13 +9344,14 @@ function size() {
     }
     steps();
 }
-var K = [['TUNE', 'tune', .5, function (v) { var n = Math.round(v * 24 - 12); return n > 0 ? '+' + n : n; }], ['CUTOFF', 'cut', .38], ['RESO', 'res', .7], ['ENV MOD', 'env', .55], ['DECAY', 'dec', .4], ['ACCENT', 'acc', .6], ['TEMPO', 'bpm', .5, function (v) { return bpm(v); }], ['VOLUME', 'vol', .7]];
+var K = [['TUNE', 'tune', .5, function (v) { var n = Math.round(v * 24 - 12); return n > 0 ? '+' + n : n; }], ['CUTOFF', 'cut', .38], ['RESO', 'res', .7], ['ENV MOD', 'env', .55], ['DECAY', 'dec', .4], ['ACCENT', 'acc', .6], ['TEMPO', 'bpm', .5, function (v) { return bpm(v); }], ['VOLUME', 'vol', .7],
+    ['ACC DECAY', 'adc', .4, 0, 'k3'], ['SLIDE', 'sld', .625, 0, 'k3'], ['SOFT ATK', 'atk', 0, 0, 'k3'], ['TRACK', 'trk', .5, 0, 'k3'], ['DRIVE', 'drv', 0, 0, 'k3']];
 var bpm = function (v) { return Math.round(60 + v * 130); };
 var S = null;
 var read = function (t) { var n = t.trim().split(/\s+/).map(function (x) { var m = /^(\d+)([ud]?)(a?)(s?)$/.exec(x); return x[0] == '~' ? { on: 2, p: 0, o: 0, a: 0, s: x[1] == 's' ? 1 : 0 } : m ? { on: 1, p: +m[1], o: m[2] == 'u' ? 1 : m[2] == 'd' ? -1 : 0, a: m[3] ? 1 : 0, s: m[4] ? 1 : 0 } : { on: 0, p: 0, o: 0, a: 0, s: 0 }; }); while (n.length < 16)
     n.push({ on: 0, p: 0, o: 0, a: 0, s: 0 }); return { len: 16, n: n }; };
 var FIRST = __spreadArray(['0a ~ 12s 0 - 3 0as 10d 0 - 0ua 0 7s 5 3a ~', '0 - 0u 0a - 0s 7 - 0a 10 - 0us 0 - 3a 1', '0a ~ ~ 3 5 - 0ua - 7as 10 ~ - 0 3s 5 0ua', '5a - 5 5us 5 - 8a 5 3s 5 - 12 5a 1s 0 -'], __read(Array(12).fill('')), false);
-var fresh = function () { return ({ k: Object.fromEntries(K.map(function (k) { return [k[1], k[2]]; })), w: 0, pat: 0, out: 0, p: FIRST.map(read) }); };
+var fresh = function () { return ({ k: Object.fromEntries(K.map(function (k) { return [k[1], k[2]]; })), w: 0, df: 0, pat: 0, out: 0, p: FIRST.map(read) }); };
 function load() {
     var e_3, _a;
     var f = fresh();
@@ -9349,6 +9374,7 @@ function load() {
             finally { if (e_3) throw e_3.error; }
         }
         f.w = o.w ? 1 : 0;
+        f.df = o.df ? 1 : 0;
         f.out = o.out ? 1 : 0;
         if (o.pat >= 0 && o.pat < 16)
             f.pat = o.pat | 0;
@@ -9363,8 +9389,8 @@ var later;
 var save = function () { toPanel(); clearTimeout(later); later = setTimeout(function () { return keep('303', JSON.stringify(S)); }, 300); }, pat = function () { return S.p[S.pat]; };
 var SCALE = '<svg viewBox="0 0 62 62">' + Array.from({ length: 11 }, function (_, i) { var a = (i * 28 - 140) * Math.PI / 180, x = function (r) { return 31 + Math.sin(a) * r; }, y = function (r) { return 31 - Math.cos(a) * r; }; return "<path d=\"M".concat(x(23.5), " ").concat(y(23.5), "L").concat(x(i % 5 ? 26 : 27.5), " ").concat(y(i % 5 ? 26 : 27.5), "\"/>"); }).join('') + '</svg>';
 K.forEach(function (_a, i) {
-    var _b = __read(_a, 4), name = _b[0], key = _b[1], def = _b[2], text = _b[3];
-    var d = el('div', 'k' + (i > 5 ? ' big' : ''), $(i > 5 ? 'k2' : 'k1')), s = el('span', '', d), n = el('div', '', d);
+    var _b = __read(_a, 5), name = _b[0], key = _b[1], def = _b[2], text = _b[3], box = _b[4];
+    var d = el('div', 'k' + (i == 6 || i == 7 ? ' big' : ''), $(box || (i > 5 ? 'k2' : 'k1'))), s = el('span', '', d), n = el('div', '', d);
     n.innerHTML = SCALE + '<i></i><b></b><u></u>';
     s.textContent = name;
     d.tabIndex = 0;
@@ -9372,7 +9398,8 @@ K.forEach(function (_a, i) {
     d.setAttribute('aria-label', name);
     d.setAttribute('aria-valuemin', 0);
     d.setAttribute('aria-valuemax', 100);
-    var set = function (v) { S.k[key] = Math.min(1, Math.max(0, v)); show(); live(); save(); }, show = function () { var v = S.k[key], o = text ? text(v) : Math.round(v * 100); n.querySelector('i').style.transform = n.querySelector('u').style.transform = 'rotate(' + (v * 280 - 140) + 'deg)' + (SLOW ? ' translateZ(0)' : ''); s.textContent = d.classList.contains('d') || key == 'bpm' ? name + ' ' + o : name; d.setAttribute('aria-valuenow', Math.round(v * 100)); d.setAttribute('aria-valuetext', o); };
+    var set = function (v) { S.k[key] = Math.min(1, Math.max(0, v)); show(); live(); save(); if (box)
+        dfTurn(); }, show = function () { var v = S.k[key], o = text ? text(v) : Math.round(v * 100); n.querySelector('i').style.transform = n.querySelector('u').style.transform = 'rotate(' + (v * 280 - 140) + 'deg)' + (SLOW ? ' translateZ(0)' : ''); s.textContent = d.classList.contains('d') || key == 'bpm' ? name + ' ' + o : name; d.setAttribute('aria-valuenow', Math.round(v * 100)); d.setAttribute('aria-valuetext', o); };
     var y = null, tapped = 0;
     d.onpointerdown = function (e) { e.preventDefault(); d.setPointerCapture(e.pointerId); if (e.timeStamp - tapped < 300)
         set(def); tapped = e.timeStamp; y = pt(e); d.classList.add('d'); show(); };
@@ -9388,6 +9415,38 @@ K.forEach(function (_a, i) {
 });
 $('wave').onclick = function () { S.w ^= 1; waves(); live(); save(); pick(); };
 var waves = function () { return $('wave').setAttribute('aria-checked', !!S.w); };
+function devil(on) { S.df = on ? 1 : 0; lampDF(); delete sent[75]; live(); save(); toPanel(); dfProg(); }
+function lampDF() {
+    var e_4, _a;
+    try {
+        for (var _b = __values([$('df'), $('dfon')]), _c = _b.next(); !_c.done; _c = _b.next()) {
+            var b = _c.value;
+            b.setAttribute('aria-pressed', !!S.df);
+            b.querySelector('.led').classList.toggle('on', !!S.df);
+        }
+    }
+    catch (e_4_1) { e_4 = { error: e_4_1 }; }
+    finally {
+        try {
+            if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+        }
+        finally { if (e_4) throw e_4.error; }
+    }
+    lit($('dfon'), [!!S.df]);
+    $('dfoff').querySelector('.led').classList.toggle('on', !S.df);
+    lit($('dfoff'), [!S.df]);
+}
+function drawer(open) { $('top').classList.toggle('dfo', open); $('k3').hidden = !open; $('df').setAttribute('aria-expanded', open); }
+var dfT = 0;
+function dfTurn() { if (!S.df)
+    devil(1); clearTimeout(dfT); dfT = setTimeout(dfProg, 400); }
+$('df').onclick = function () { return drawer($('k3').hidden); };
+$('dfx').onclick = function () { return drawer(false); };
+$('dfon').onclick = function () { return devil(!S.df); };
+$('dfoff').onclick = function () { if (S.df)
+    devil(0); };
+$('k3').append($('dfk'));
+var decOf = function (a) { return a ? (S.df ? .05 + S.k.adc * .55 : .07) : .05 + S.k.dec * .55; }, glide = function () { return S.df ? .022 * Math.pow(6, ((S.k.sld - .625) * 1.6)) : .022; };
 var FONT = {};
 '0 3E5149453E 1 00427F4000 2 7249494946 3 2141494D33 4 1814127F10 5 2745454539 6 3C4A494931 7 4121110907 8 3649494936 9 464949291E A 7C1211127C B 7F49494936 C 3E41414122 D 7F4141413E E 7F49494941 F 7F09090901 G 3E41415173 P 7F09090906 # 147F147F14 - 0808080808 + 08083E0808'.split(' ').forEach(function (x, i, a) { if (i % 2)
     FONT[a[i - 1]] = x.match(/../g).map(function (h) { return parseInt(h, 16); }); });
@@ -9440,7 +9499,7 @@ function paint(c, dots, pal, from, to, tint) {
     g.globalAlpha = 1;
 }
 var text = function (D, c, x, y, t, v) {
-    var e_4, _a;
+    var e_5, _a;
     if (v === void 0) { v = 1; }
     try {
         for (var t_1 = __values(t), t_1_1 = t_1.next(); !t_1_1.done; t_1_1 = t_1.next()) {
@@ -9455,12 +9514,12 @@ var text = function (D, c, x, y, t, v) {
             x += 1;
         }
     }
-    catch (e_4_1) { e_4 = { error: e_4_1 }; }
+    catch (e_5_1) { e_5 = { error: e_5_1 }; }
     finally {
         try {
             if (t_1_1 && !t_1_1.done && (_a = t_1.return)) _a.call(t_1);
         }
-        finally { if (e_4) throw e_4.error; }
+        finally { if (e_5) throw e_5.error; }
     }
 };
 var root = function (p, i) { for (var k = 0; k < p.len; k++) {
@@ -9634,7 +9693,7 @@ var change = function (b, t, f) { return b.onclick = function () {
 }; };
 change($('clr'), 'CLEAR', function () { return S.p[S.pat] = __assign(__assign({}, read('')), { len: pat().len }); });
 change($('new'), 'NEW RIFF', function () { var sc = [0, 0, 0, 0, 3, 5, 7, 10, 12, 1], r = function (n) { return Math.random() < n; }; S.p[S.pat] = { len: pat().len, n: Array.from({ length: 16 }, function (_, i) { return ({ on: i == 0 || r(.7) ? 1 : r(.35) ? 2 : 0, p: i ? sc[Math.random() * sc.length | 0] : 0, o: r(.2) ? 1 : r(.12) ? -1 : 0, a: r(.28) ? 1 : 0, s: r(.25) ? 1 : 0 }); }) }; });
-var ac, osc, f1, f2, amp, master, timer = 0, next = 0, pos = 0, tied = null, marks = [], env = { t: -9, acc: 0 }, hz = 65.4;
+var ac, osc, f1, f2, amp, master, sh, shG = 0, timer = 0, next = 0, pos = 0, tied = null, marks = [], env = { t: -9, acc: 0 }, hz = 65.4;
 var cents = function () { return S.k.cut * 6000; }, semi = function () { return Math.round(S.k.tune * 24 - 12); }, freq = function (n) { return 440 * Math.pow(2, ((n - 69) / 12)); };
 function wire() {
     ac = new (window.AudioContext || webkitAudioContext)();
@@ -9643,10 +9702,7 @@ function wire() {
     f2 = ac.createBiquadFilter();
     amp = ac.createGain();
     master = ac.createGain();
-    var sh = ac.createWaveShaper(), c = new Float32Array(1025);
-    for (var i = 0; i < 1025; i++)
-        c[i] = Math.tanh((i / 512 - 1) * 1.6);
-    sh.curve = c;
+    sh = ac.createWaveShaper();
     f1.type = f2.type = 'lowpass';
     f1.frequency.value = f2.frequency.value = 90;
     amp.gain.value = 0;
@@ -9660,10 +9716,17 @@ function wire() {
     live();
 }
 function live() {
-    var e_5, _a;
+    var e_6, _a;
     if (!ac)
         return;
-    var t = ac.currentTime;
+    var t = ac.currentTime, g = S.df ? 1.6 + S.k.drv * 10 : 1.6;
+    if (g != shG) {
+        shG = g;
+        var c = new Float32Array(1025);
+        for (var i = 0; i < 1025; i++)
+            c[i] = Math.tanh((i / 512 - 1) * g) * Math.tanh(1.6) / Math.tanh(g);
+        sh.curve = c;
+    }
     osc.type = S.w ? 'square' : 'sawtooth';
     try {
         for (var _b = __values([f1, f2]), _c = _b.next(); !_c.done; _c = _b.next()) {
@@ -9671,19 +9734,19 @@ function live() {
             f.detune.setTargetAtTime(cents(), t, .01);
         }
     }
-    catch (e_5_1) { e_5 = { error: e_5_1 }; }
+    catch (e_6_1) { e_6 = { error: e_6_1 }; }
     finally {
         try {
             if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
         }
-        finally { if (e_5) throw e_5.error; }
+        finally { if (e_6) throw e_6.error; }
     }
     f1.Q.setTargetAtTime(S.k.res * 19, t, .01);
     f2.Q.setTargetAtTime(S.k.res * 5 - 1, t, .01);
     master.gain.setTargetAtTime(S.out ? 0 : S.k.vol * .5, t, .01);
 }
 function play(i, t, d) {
-    var e_6, _a;
+    var e_7, _a;
     var p = pat(), s = p.n[i], n = LOW + s.p + 12 * s.o + semi(), hold = s.s || after(p, i).on == 2 && p.len > 1;
     marks.push({ t: t, i: i, n: s.on == 1 ? n : null, a: s.a, tie: tied !== null });
     var end = function (n) { if (hold)
@@ -9704,26 +9767,26 @@ function play(i, t, d) {
         return;
     }
     if (tied !== null)
-        osc.frequency.setTargetAtTime(freq(n), t, .022);
+        osc.frequency.setTargetAtTime(freq(n), t, glide());
     else {
         osc.frequency.setValueAtTime(freq(n), t);
-        var top = 90 * Math.pow(2, (S.k.env * 4.5 * (s.a ? 1 + .5 * S.k.acc : 1))), dec = (s.a ? .07 : .05 + S.k.dec * .55);
+        var tr = S.df ? Math.pow(2, ((n - 48) / 12 * S.k.trk * 2)) : 1, top = 90 * tr * Math.pow(2, (S.k.env * 4.5 * (s.a ? 1 + .5 * S.k.acc : 1))), dec = decOf(s.a);
         try {
             for (var _b = __values([f1, f2]), _c = _b.next(); !_c.done; _c = _b.next()) {
                 var f = _c.value;
                 f.frequency.setValueAtTime(Math.min(top, 9000), t);
-                f.frequency.setTargetAtTime(90, t + .003, dec);
+                f.frequency.setTargetAtTime(90 * tr, t + .003, dec);
             }
         }
-        catch (e_6_1) { e_6 = { error: e_6_1 }; }
+        catch (e_7_1) { e_7 = { error: e_7_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_6) throw e_6.error; }
+            finally { if (e_7) throw e_7.error; }
         }
     }
-    amp.gain.setTargetAtTime((s.a ? .42 + .45 * S.k.acc : .42), t, .002);
+    amp.gain.setTargetAtTime((s.a ? .42 + .45 * S.k.acc : .42), t, S.df && !s.a ? .002 + S.k.atk * .012 : .002);
     midi(t, function () { return note(n, s.a ? 90 + Math.round(37 * S.k.acc) : 84); });
     end(n);
 }
@@ -9797,7 +9860,7 @@ function start() {
     });
 }
 function stop() {
-    var e_7, _a;
+    var e_8, _a;
     clearInterval(timer);
     timer = 0;
     jobs.forEach(clearTimeout);
@@ -9816,12 +9879,12 @@ function stop() {
                 f.frequency.cancelScheduledValues(0);
             }
         }
-        catch (e_7_1) { e_7 = { error: e_7_1 }; }
+        catch (e_8_1) { e_8 = { error: e_8_1 }; }
         finally {
             try {
                 if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
             }
-            finally { if (e_7) throw e_7.error; }
+            finally { if (e_8) throw e_8.error; }
         }
     }
     marks = [];
@@ -9845,7 +9908,7 @@ function riff() {
     var p = pat(), o = [];
     for (var i = 0; i < p.len; i++) {
         var s = p.n[i], h = s.s || after(p, i).on == 2 && p.len > 1 ? 1 : 0;
-        o.push(s.on == 2 ? 't' + h : s.on == 1 ? (LOW + s.p + 12 * s.o + semi()) + ',' + (s.a ? 90 + Math.round(37 * S.k.acc) : 84) + ',' + h : 'r');
+        o.push(s.on == 2 ? 't' + h : s.on == 1 ? (LOW + s.p + 12 * s.o + semi()) + ',' + (s.a ? 90 + Math.round(37 * S.k.acc) : 84) + ',' + h + (S.df ? ',' + Math.round(S.k[s.a ? 'adc' : 'dec'] * 127) : '') : 'r');
     }
     return 'bass ' + Math.round(bpm(S.k.bpm) * 10) + ' ' + Math.max(0, Math.min(15, +(keep('ch') || 0))) + ' ' + p.len + ' ' + o.join(' ');
 }
@@ -9884,22 +9947,24 @@ else if (!on && timer && S.out) {
     runs(0);
 } }
 function knobs() {
-    var e_8, _a;
+    var e_9, _a;
     if (S.out && timer)
         try {
             for (var CC_1 = __values(CC), CC_1_1 = CC_1.next(); !CC_1_1.done; CC_1_1 = CC_1.next()) {
                 var _b = __read(CC_1_1.value, 2), c = _b[0], k = _b[1];
+                if (c == 75 && S.df)
+                    continue;
                 var v = Math.round(S.k[k] * 127);
                 if (sent[c] !== v)
                     tx(0xB0, c, sent[c] = v);
             }
         }
-        catch (e_8_1) { e_8 = { error: e_8_1 }; }
+        catch (e_9_1) { e_9 = { error: e_9_1 }; }
         finally {
             try {
                 if (CC_1_1 && !CC_1_1.done && (_a = CC_1.return)) _a.call(CC_1);
             }
-            finally { if (e_8) throw e_8.error; }
+            finally { if (e_9) throw e_9.error; }
         }
 }
 function rest() { off(); tx(0xB0, 65, 0); tx(0xB0, 121, 0); for (var c in sent)
@@ -9918,7 +9983,8 @@ $('out').onclick = function () { if (!S.out && !up)
     jobs.forEach(clearTimeout);
     jobs.clear();
     rest();
-} S.out ^= 1; outs(); live(); save(); };
+} S.out ^= 1; outs(); live(); save(); if (S.out && S.df)
+    dfProg(); };
 (function go() { if (!/^http/.test(location.protocol))
     return; $('back').hidden = 0; try {
     ws = new WebSocket('ws://' + location.hostname + ':81/');
@@ -9959,7 +10025,7 @@ function ask(ms) {
                 case 0:
                     out = [];
                     _loop_4 = function (i) {
-                        var q, c, t, a, x, e_9, m;
+                        var q, c, t, a, x, e_10, m;
                         return __generator(this, function (_b) {
                             switch (_b.label) {
                                 case 0:
@@ -9976,7 +10042,7 @@ function ask(ms) {
                                     x = _b.sent();
                                     return [3, 6];
                                 case 4:
-                                    e_9 = _b.sent();
+                                    e_10 = _b.sent();
                                     throw Error('The panel does not answer.');
                                 case 5:
                                     clearTimeout(t);
@@ -10021,7 +10087,7 @@ var bytes = function (ms) { return __awaiter(void 0, void 0, void 0, function ()
 var opened = 0;
 function sounds() {
     return __awaiter(this, void 0, void 0, function () {
-        var me, m_1, n, names, b_1, e_10;
+        var me, m_1, n, names, b_1, e_11;
         var _this = this;
         return __generator(this, function (_a) {
             switch (_a.label) {
@@ -10101,9 +10167,9 @@ function sounds() {
                     tell('Tap a program to make it slide like a 303: one note at a time, with glide.');
                     return [3, 5];
                 case 4:
-                    e_10 = _a.sent();
+                    e_11 = _a.sent();
                     if (me == opened)
-                        tell(e_10.message, 1);
+                        tell(e_11.message, 1);
                     return [3, 5];
                 case 5: return [2];
             }
@@ -10113,7 +10179,7 @@ function sounds() {
 var picking = 0;
 function pick() {
     return __awaiter(this, void 0, void 0, function () {
-        var want, m, n, i_1, k, _a, no, have, e_11;
+        var want, m, n, i_1, k, _a, no, have, e_12;
         return __generator(this, function (_b) {
             switch (_b.label) {
                 case 0:
@@ -10150,12 +10216,14 @@ function pick() {
                 case 5:
                     off();
                     tx(0xC0, no, 0);
+                    if (S.df)
+                        setTimeout(dfProg, 0);
                     return [3, 7];
                 case 6:
-                    e_11 = _b.sent();
+                    e_12 = _b.sent();
                     $('box').hidden = 0;
                     $('list').replaceChildren();
-                    tell(e_11.message, 1);
+                    tell(e_12.message, 1);
                     return [3, 7];
                 case 7:
                     picking = 0;
@@ -10164,10 +10232,127 @@ function pick() {
         });
     });
 }
+var kpeek = function (i, g, at) { return sx.apply(void 0, __spreadArray(__spreadArray(__spreadArray(__spreadArray([0x29], __read(two(i)), false), [g], false), __read(two(at)), false), [1, 0], false)); }, kpoke = function (i, g, at, v) { return sx.apply(void 0, __spreadArray(__spreadArray(__spreadArray(__spreadArray([0x2A], __read(two(i)), false), [g], false), __read(two(at)), false), [1, 0, v & 15, v >> 4], false)); }, dfWas = {};
+var dfBusy = 0, dfAgain = 0;
+function dfProg() {
+    return __awaiter(this, void 0, void 0, function () {
+        var _loop_5, e_13;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    if (!S.out || !up)
+                        return [2];
+                    if (dfBusy) {
+                        dfAgain = 1;
+                        return [2];
+                    }
+                    dfBusy = 1;
+                    _a.label = 1;
+                case 1:
+                    _a.trys.push([1, 6, , 7]);
+                    _loop_5 = function () {
+                        var _loop_6, _b, _c, _d, _i, id_1, want, m, n, i, k, id, _e, g, r, b_2, _f;
+                        return __generator(this, function (_g) {
+                            switch (_g.label) {
+                                case 0:
+                                    dfAgain = 0;
+                                    if (!!S.df) return [3, 5];
+                                    _loop_6 = function (id_1) {
+                                        var w;
+                                        return __generator(this, function (_h) {
+                                            switch (_h.label) {
+                                                case 0:
+                                                    w = dfWas[id_1];
+                                                    return [4, ask(__spreadArray([poke(w.i, 0x6E, w.r)], __read(w.o.flatMap(function (v, g) { return [kpoke(w.i, g, 8, v[0]), kpoke(w.i, g, 12, v[1])]; })), false))];
+                                                case 1:
+                                                    _h.sent();
+                                                    delete dfWas[id_1];
+                                                    return [2];
+                                            }
+                                        });
+                                    };
+                                    _b = dfWas;
+                                    _c = [];
+                                    for (_d in _b)
+                                        _c.push(_d);
+                                    _i = 0;
+                                    _g.label = 1;
+                                case 1:
+                                    if (!(_i < _c.length)) return [3, 4];
+                                    _d = _c[_i];
+                                    if (!(_d in _b)) return [3, 3];
+                                    id_1 = _d;
+                                    return [5, _loop_6(id_1)];
+                                case 2:
+                                    _g.sent();
+                                    _g.label = 3;
+                                case 3:
+                                    _i++;
+                                    return [3, 1];
+                                case 4: return [2, "continue"];
+                                case 5:
+                                    want = S.w ? 'RS SQUARE' : 'RS SAW';
+                                    return [4, ask([sx(2)])];
+                                case 6:
+                                    m = (_g.sent())[0], n = m[5] | m[6] << 7;
+                                    i = -1;
+                                    for (k = 0; k < n && i < 0; k++)
+                                        if (m.slice(7 + 12 * k, 19 + 12 * k).map(function (c) { return AK[c] || ' '; }).join('').trim() == want)
+                                            i = k;
+                                    if (i < 0)
+                                        throw Error(want + ' is not in the S2000. It comes from the Rosetta stick at power-on.');
+                                    id = i + ' ' + want;
+                                    if (!!dfWas[id]) return [3, 11];
+                                    return [4, bytes([peek(i, 0x2A), peek(i, 0x6E)])];
+                                case 7:
+                                    _e = __read.apply(void 0, [_g.sent(), 2]), g = _e[0], r = _e[1];
+                                    if (!g) return [3, 9];
+                                    return [4, bytes(Array.from({ length: g }, function (_, k) { return [kpeek(i, k, 8), kpeek(i, k, 12)]; }).flat())];
+                                case 8:
+                                    _f = _g.sent();
+                                    return [3, 10];
+                                case 9:
+                                    _f = [];
+                                    _g.label = 10;
+                                case 10:
+                                    b_2 = _f;
+                                    dfWas[id] = { i: i, r: r, o: Array.from({ length: g }, function (_, k) { return [b_2[2 * k], b_2[2 * k + 1]]; }) };
+                                    _g.label = 11;
+                                case 11: return [4, ask(__spreadArray([poke(i, 0x6E, Math.round(90 - S.k.sld * 80))], __read(dfWas[id].o.flatMap(function (_, g) { return [kpoke(i, g, 8, Math.round(S.k.trk * 24)), kpoke(i, g, 12, Math.round(S.k.atk * 15))]; })), false))];
+                                case 12:
+                                    _g.sent();
+                                    return [2];
+                            }
+                        });
+                    };
+                    _a.label = 2;
+                case 2: return [5, _loop_5()];
+                case 3:
+                    _a.sent();
+                    _a.label = 4;
+                case 4:
+                    if (dfAgain) return [3, 2];
+                    _a.label = 5;
+                case 5: return [3, 7];
+                case 6:
+                    e_13 = _a.sent();
+                    $('box').hidden = 0;
+                    $('list').replaceChildren();
+                    tell(e_13.message, 1);
+                    return [3, 7];
+                case 7:
+                    dfBusy = 0;
+                    return [2];
+            }
+        });
+    });
+}
 $('snd').onclick = sounds;
 $('shut').onclick = function () { opened++; $('box').hidden = 1; };
-addEventListener('keydown', function (e) { if (e.key == 'Escape')
-    $('shut').click(); });
+addEventListener('keydown', function (e) { if (e.key == 'Escape') {
+    $('shut').click();
+    drawer(false);
+} });
 if (S.out)
     S.out = 0;
 var buf = new Float32Array(960);
@@ -10210,7 +10395,7 @@ function draw() {
                 env = { t: m.t, acc: m.a };
         }
     }
-    var e = timer ? Math.exp(-(now - env.t) / (env.acc ? .07 : .05 + S.k.dec * .55)) : .35, b = wave(1 + (Math.pow(2, (S.k.env * 4.5 * (env.acc ? 1 + .5 * S.k.acc : 1))) - 1) * Math.max(0, Math.min(1, e)));
+    var e = timer ? Math.exp(-(now - env.t) / (decOf(env.acc))) : .35, b = wave(1 + (Math.pow(2, (S.k.env * 4.5 * (env.acc ? 1 + .5 * S.k.acc : 1))) - 1) * Math.max(0, Math.min(1, e)));
     var D = new Uint8Array(W * H);
     text(D, c, 1, 1, 'P' + (S.pat + 1));
     var q = '' + bpm(S.k.bpm);
@@ -10248,6 +10433,7 @@ addEventListener('resize', size);
 COL = LCDS[0];
 waves();
 outs();
+lampDF();
 size();
 theme(+(keep('th') || 0));
 draw();
@@ -11712,6 +11898,29 @@ function track(ti) {
     show();
     sl();
 }
+var BEATS = { HOUSE: [124, 54, 'X...X...X...X...', '', '....x.......x...', 'o...o...o...o...', '..x...x...x...x.'],
+    TECHNO: [132, 50, 'X...X...X...X...', '', '....x.......x...', 'xoxoxoxoxoxoxoxo', '..x...x...x...x.', '', '', 'x...............'],
+    ELECTRO: [118, 52, 'X......x..X.....', '....X.......X...', '....x.......x...', 'x.x.x.x.x.x.x.x.', '', '..........o..o..', '.............o..'],
+    'HIP HOP': [90, 62, 'X......xX.x.....', '....X.......X...', '', 'x.x.x.x.x.x.x.x.', '..............o.'],
+    BREAKS: [132, 54, 'X.x.......xx......xX......x.....', '....X..o.o..X..o.o..X..o.o..X...', '', 'x.x.x.x.x.x.x.x.', '..............x...............x.', '', '', 'x...............................'],
+    DNB: [174, 50, 'X.........X.....X.........x..x..', '....X.......X.......X..o....X..o', '', 'x.o.x.o.x.o.x.o.', '..............x...............x.', '', '', 'x...............................'],
+    GABBA: [190, 50, 'X...X...X...X...', '', '....o.......o...', '..x...x...x...x.', '', '', '', 'x...............'] };
+var before = null;
+function beat(name) {
+    var _a = __read(BEATS[name]), b = _a[0], sw = _a[1], r = _a.slice(2), p = P(), L = r.reduce(function (m, s) { return Math.max(m, s.length); }, 16);
+    before = { i: S.cur, p: JSON.parse(JSON.stringify(p)) };
+    KIT.forEach(function (_a, i) {
+        var _b = __read(_a, 2), n = _b[0], no = _b[1];
+        if (!p.t[i])
+            p.t.push({ n: n, no: no, len: L, m: 0, c: i, v: [] });
+    });
+    p.t.forEach(function (t, i) { var s = r[i] || ''; t.len = L; t.m = 0; t.v = Array.from({ length: L }, function (_, j) { return s ? { X: ACCENT, x: NORMAL, o: SOFT }[s[j % s.length]] || 0 : 0; }); });
+    p.bpm = b;
+    p.sw = sw;
+    S.view = 0;
+    sync();
+    say(name + ' in pattern ' + 'ABCDEFGH'[S.cur] + ', ' + b + ' BPM. Yours is back with \u22ef then UNDO BEAT.');
+}
 var names = null;
 function programs(sel) {
     return __awaiter(this, void 0, void 0, function () {
@@ -11772,7 +11981,8 @@ $('more').onclick = function () {
         p.t.push({ n: 'TRACK ' + (p.t.length + 1), no: 37 + p.t.length, len: L, m: 0, c: p.t.length, v: Array(L).fill(0) });
         sync();
         shut();
-    } }), key('UNMUTE ALL', function () { p.t.forEach(function (t) { return t.m = 0; }); sync(); shut(); })), rw.apply(void 0, __spreadArray(['COPY TO'], __read('ABCDEFGH'.split('').map(function (c, i) { return key(c, function () { if (i != S.cur) {
+    } }), key('UNMUTE ALL', function () { p.t.forEach(function (t) { return t.m = 0; }); sync(); shut(); })), rw.apply(void 0, __spreadArray(['BEATS'], __read(Object.keys(BEATS).slice(0, 4).map(function (n) { return key(n, function () { beat(n); shut(); }); })), false)), rw.apply(void 0, __spreadArray(__spreadArray([''], __read(Object.keys(BEATS).slice(4).map(function (n) { return key(n, function () { beat(n); shut(); }); })), false), [key('UNDO BEAT', function () { if (!before)
+            return say('No beat to undo'); S.p[before.i] = before.p; S.cur = before.i; before = null; sync(); shut(); say('Your pattern is back'); })], false)), rw.apply(void 0, __spreadArray(['COPY TO'], __read('ABCDEFGH'.split('').map(function (c, i) { return key(c, function () { if (i != S.cur) {
         S.p[i] = JSON.parse(JSON.stringify(p));
         save();
         say('Copied to ' + c);
@@ -12985,7 +13195,7 @@ function scope(T, vs, now) {
 requestAnimationFrame(draw);
 </script><script src=/rs.js></script></html>
 )WSCOP";
-static const char WEB_MODS[] PROGMEM = R"WMODS(<!doctype html><html lang=en><meta charset=utf-8><script>window.__TA=["#k"];window.__GF=[[".pick","",[1,1],8],[".quick","",[1,1,1],8]];(function () {
+static const char WEB_MODS[] PROGMEM = R"WMODS(<!doctype html><html lang=en><meta charset=utf-8><script>window.__TA=["#k"];window.__GF=[[".pick","",[1,1],8],[".quick","",[1,1,1],8],[".quick.q4","",[1,1,1,1],0]];(function () {
     var W = window, D = document, O = Object;
     function def(o, n, v) { if (o && !(n in o))
         try {
@@ -13868,6 +14078,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .off{opacity:.55}
 input[type=range]{width:100%;height:44px;margin:0;background:rgba(0,0,0,0);accent-color:#6b4be8;touch-action:pan-y}
 .quick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.quick.q4{grid-template-columns:repeat(4,1fr)}
 .quick small{display:block;font-weight:500;color:#9d97b8;font-size:12px}
 #k{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;padding:8px 8px calc(8px + 0px);padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#0d0b15;touch-action:none;-webkit-user-select:none;-webkit-user-select:none;user-select:none}
 #k button{flex:1;padding:0;min-height:62px;background:#eceaf6;color:#15131f;border-radius:5px}
@@ -13907,12 +14118,17 @@ input[type=range]{width:100%;height:44px;margin:0;background:rgba(0,0,0,0);accen
 .quick>*:nth-child(3n+1){width:calc((100% - 16px) * 0.33333);-webkit-flex:none;flex:none;margin-right:8px;margin-top:0;margin-left:0}
 .quick>*:nth-child(3n+2){width:calc((100% - 16px) * 0.33333);-webkit-flex:none;flex:none;margin-right:8px;margin-top:0;margin-left:0}
 .quick>*:nth-child(3n+3){width:calc((100% - 16px) * 0.33333);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
-.quick>*:nth-child(n+4){margin-top:8px}}</style>
+.quick>*:nth-child(n+4){margin-top:8px}
+.quick.q4{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+.quick.q4>*:nth-child(4n+1){width:calc((100% - 0px) * 0.25);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
+.quick.q4>*:nth-child(4n+2){width:calc((100% - 0px) * 0.25);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
+.quick.q4>*:nth-child(4n+3){width:calc((100% - 0px) * 0.25);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
+.quick.q4>*:nth-child(4n+4){width:calc((100% - 0px) * 0.25);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}}</style>
 <header><h1>Mod matrix</h1><span id=rsslot></span><a href="/analog">Analog</a>&nbsp;&nbsp;<a href="/knobs">Knobs</a>&nbsp;&nbsp;<a href="/">Pads</a></header>
 <div class=pick><select id=p aria-label=Program disabled></select><select id=g aria-label=Keygroup disabled></select><button id=u disabled>Undo all</button></div>
 <p id=s role=status>Asking the S2000...</p>
 <h2>Quick starts</h2>
-<div class=quick><button id=q0 disabled>Wobble<small>LFO 2 into the filter</small></button><button id=q1 disabled>Wah<small>Mod wheel into the filter</small></button><button id=q2 disabled>Auto pan<small>LFO 2 into pan</small></button></div>
+<div class=quick><button id=q0 disabled>Wobble<small>LFO 2 into the filter</small></button><button id=q1 disabled>Wah<small>Mod wheel into the filter</small></button><button id=q2 disabled>Auto pan<small>LFO 2 into pan</small></button></div><h2>SPACE movers</h2><p class=hint>OG SYSTEMs' idea: the things that move on the SPACE page, made by the S2000's own LFOs, so they keep moving with no phone.</p><div class="quick q4"><button id=q3 disabled>&#x2708;&#xFE0F; Plane<small>across, pitch drops away</small></button><button id=q4 disabled>&#x1F681; Drone<small>buzz, drifts about</small></button><button id=q5 disabled>&#x1F409; Dragon<small>big swoops, wings in the filter</small></button><button id=q6 disabled>&#x1F40B; Whale<small>slow, deep, breathing</small></button></div>
 <h2>Routes</h2>
 <p class=hint>Tap a square: that source goes into that route. Tap it again: off. Green = up, orange = down, ring = routed at 0.</p>
 <div id=mx role=grid aria-label="Mod matrix"></div>
@@ -14268,7 +14484,7 @@ function show() {
         e.value = v; if (e.nextSibling)
         e.nextSibling.value = e.value; e.disabled = 0; (e.closest('.f') || e.parentNode).classList.toggle('new', v != knOf(was, f)); });
     $('u').disabled = !undoMsgs().length;
-    for (var q = 0; q < 3; q++)
+    for (var q = 0; q < QS.length; q++)
         $('q' + q).disabled = 0;
 }
 function pump() {
@@ -14364,7 +14580,12 @@ var QS = [function () { route(3, 8, -30); if (knOf(now, KN[8]) < 20)
         go('n0', { t: 'n', i: 0, v: 50 }); },
     function () { route(8, 8, 50); if (knOf(now, KN[8]) < 20)
         go('n8', { t: 'n', i: 8, v: 35 }); if (knOf(now, KN[9]) < 60)
-        go('n9', { t: 'n', i: 9, v: 99 }); }];
+        go('n9', { t: 'n', i: 9, v: 99 }); },
+    function () { setKn(7, 0); setKn(8, 10); setKn(9, 99); route(8, 8, 50); route(1, 8, -4); },
+    function () { setKn(2, 0); setKn(3, 72); setKn(4, 35); route(0, 7, 8); setKn(7, 3); setKn(8, 30); setKn(9, 99); route(8, 8, 30); route(5, 8, 10); },
+    function () { setKn(7, 0); setKn(8, 14); setKn(9, 99); route(8, 8, 50); route(3, 8, 25); route(5, 8, 15); },
+    function () { setKn(7, 0); setKn(8, 4); setKn(9, 99); route(1, 8, 5); route(3, 8, 20); route(8, 8, 25); }];
+function setKn(i, v) { go('n' + i, { t: 'n', i: i, v: v }); }
 QS.forEach(function (f, q) { return $('q' + q).onclick = function () { if (now)
     f(); }; });
 function openProg(quiet) {

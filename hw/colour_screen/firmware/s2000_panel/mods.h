@@ -24,7 +24,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .r{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center;margin-top:6px}.r select{min-height:40px;padding:8px}
 .r+.f{margin-top:-4px}.off{opacity:.55}
 input[type=range]{width:100%;height:44px;margin:0;background:#0000;accent-color:#6b4be8;touch-action:pan-y}
-.quick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.quick small{display:block;font-weight:500;color:#9d97b8;font-size:12px}
+.quick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.quick.q4{grid-template-columns:repeat(4,1fr)}.quick small{display:block;font-weight:500;color:#9d97b8;font-size:12px}
 #k{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#0d0b15;touch-action:none;-webkit-user-select:none;user-select:none}
 #k button{flex:1;padding:0;min-height:62px;background:#eceaf6;color:#15131f;border-radius:5px}#k button.d{background:#6b4be8;color:#fff}
 </style>
@@ -32,7 +32,7 @@ input[type=range]{width:100%;height:44px;margin:0;background:#0000;accent-color:
 <div class=pick><select id=p aria-label=Program disabled></select><select id=g aria-label=Keygroup disabled></select><button id=u disabled>Undo all</button></div>
 <p id=s role=status>Asking the S2000...</p>
 <h2>Quick starts</h2>
-<div class=quick><button id=q0 disabled>Wobble<small>LFO 2 into the filter</small></button><button id=q1 disabled>Wah<small>Mod wheel into the filter</small></button><button id=q2 disabled>Auto pan<small>LFO 2 into pan</small></button></div>
+<div class=quick><button id=q0 disabled>Wobble<small>LFO 2 into the filter</small></button><button id=q1 disabled>Wah<small>Mod wheel into the filter</small></button><button id=q2 disabled>Auto pan<small>LFO 2 into pan</small></button></div><h2>SPACE movers</h2><p class=hint>OG SYSTEMs' idea: the things that move on the SPACE page, made by the S2000's own LFOs, so they keep moving with no phone.</p><div class="quick q4"><button id=q3 disabled>&#x2708;&#xFE0F; Plane<small>across, pitch drops away</small></button><button id=q4 disabled>&#x1F681; Drone<small>buzz, drifts about</small></button><button id=q5 disabled>&#x1F409; Dragon<small>big swoops, wings in the filter</small></button><button id=q6 disabled>&#x1F40B; Whale<small>slow, deep, breathing</small></button></div>
 <h2>Routes</h2>
 <p class=hint>Tap a square: that source goes into that route. Tap it again: off. Green = up, orange = down, ring = routed at 0.</p>
 <div id=mx role=grid aria-label="Mod matrix"></div>
@@ -105,7 +105,7 @@ function show(){if(!now)return;RT.forEach((r,i)=>{const s=srcOf(now,r),a=amtOf(n
   document.querySelectorAll(`#mx .c[data-r="${i}"]`).forEach(c=>{const on=+c.dataset.s==s,e=c.firstChild,px=on&&a?8+Math.round(Math.abs(a)/50*12):0;
    e.className=on&&!a?'z':a<0?'n':'';e.style.width=e.style.height=px+'px';c.setAttribute('aria-selected',on)})});
  KN.forEach((f,i)=>{const e=$('n'+i),v=knOf(now,f);if(want['n'+i]===undefined)e.value=v;if(e.nextSibling)e.nextSibling.value=e.value;e.disabled=0;(e.closest('.f')||e.parentNode).classList.toggle('new',v!=knOf(was,f))});
- $('u').disabled=!undoMsgs().length;for(let q=0;q<3;q++)$('q'+q).disabled=0}
+ $('u').disabled=!undoMsgs().length;for(let q=0;q<QS.length;q++)$('q'+q).disabled=0}
 async function pump(){if(busy)return;busy=1;const mine=gen;try{for(let w;mine==gen&&(w=Object.keys(want)[0])!==undefined;){const c=want[w],before=copy(now),m=change(c);
   if(m.length)try{await ask(m)}catch(e){now=before;throw e}if(want[w]===c)delete want[w];if(mine==gen)show()}if(mine==gen&&was)say('You hear it on the next note. Nothing is saved to disk.')}
  catch(e){if(mine==gen){want={};say(e.message,1);openProg(1)}}finally{busy=0;if(Object.keys(want).length)pump()}}
@@ -120,7 +120,13 @@ $('mx').onclick=e=>{const c=e.target.closest('.c'),d=e.target.closest('.d');if(d
 // quick starts: a route that is free gets it, else the named one
 const QS=[()=>{route(3,8,-30);if(knOf(now,KN[8])<20)go('n8',{t:'n',i:8,v:55});if(knOf(now,KN[9])<60)go('n9',{t:'n',i:9,v:99});if(knOf(now,KN[0])>85)go('n0',{t:'n',i:0,v:70})},
  ()=>{route(2,1,40);if(knOf(now,KN[0])>70)go('n0',{t:'n',i:0,v:50})},
- ()=>{route(8,8,50);if(knOf(now,KN[8])<20)go('n8',{t:'n',i:8,v:35});if(knOf(now,KN[9])<60)go('n9',{t:'n',i:9,v:99})}];
+ ()=>{route(8,8,50);if(knOf(now,KN[8])<20)go('n8',{t:'n',i:8,v:35});if(knOf(now,KN[9])<60)go('n9',{t:'n',i:9,v:99})},
+// SPACE movers: LFO 2 (triangle or random) moves pan, pitch, filter and loudness together; Drone's buzz is LFO 1 on the vibrato
+ ()=>{setKn(7,0);setKn(8,10);setKn(9,99);route(8,8,50);route(1,8,-4)},
+ ()=>{setKn(2,0);setKn(3,72);setKn(4,35);route(0,7,8);setKn(7,3);setKn(8,30);setKn(9,99);route(8,8,30);route(5,8,10)},
+ ()=>{setKn(7,0);setKn(8,14);setKn(9,99);route(8,8,50);route(3,8,25);route(5,8,15)},
+ ()=>{setKn(7,0);setKn(8,4);setKn(9,99);route(1,8,5);route(3,8,20);route(8,8,25)}];
+function setKn(i,v){go('n'+i,{t:'n',i,v})}
 QS.forEach((f,q)=>$('q'+q).onclick=()=>{if(now)f()});
 async function openProg(quiet){const mine=++gen;want={};item=+$('p').value;keep('prog',$('p').selectedOptions[0].text);
  document.querySelectorAll('#rows input,#rows select,.quick button').forEach(e=>e.disabled=1);$('u').disabled=$('g').disabled=1;if(!quiet)say('Reading the routes...');

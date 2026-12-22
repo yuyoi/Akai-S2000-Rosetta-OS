@@ -58,13 +58,18 @@ canvas{display:block;width:100%;height:100%}.glass{background:#191a1b;padding:4p
 #box{display:-webkit-flex;display:flex;-webkit-flex-direction:column;flex-direction:column}#box>#list{-webkit-flex:1;flex:1;min-height:0}#box>*+*{margin-top:8px}#list button{height:38px}
 @media(min-width:1000px) and (min-height:520px){#rig>*+*{margin-top:12px}#strip{height:36px}#seq>:nth-child(odd){width:56px}#seq>:nth-child(even){left:56px}#seq>:nth-child(1),#seq>:nth-child(2){height:24px}#seq>:nth-child(3),#seq>:nth-child(4){top:24px;bottom:126px}#seq>:nth-child(5),#seq>:nth-child(6){bottom:84px;height:42px}#seq>:nth-child(7),#seq>:nth-child(8){bottom:42px;height:42px}#seq>:nth-child(9),#seq>:nth-child(10){bottom:0;height:42px}#bar .key>.f{height:34px}#slot{margin-top:-35px}}}
 @supports not (background:conic-gradient(red,red)){.k i{background:radial-gradient(#34363a,#0d0e0f)}.k b{background:radial-gradient(circle at 40% 35%,#fff,#dfe2e5 35%,#9aa0a5)}}
+/* DEVILFISH: a drawer that drops down over the scope and the knobs */
+#df{--on:#ff3030}#top.dfo>:not(#k3){display:none}#k3[hidden]{display:none}#k3{grid-column:1/-1;grid-template-columns:repeat(5,minmax(0,1fr)) auto;grid-auto-flow:row;animation:drop .2s ease-out;--on:#ff3030}@keyframes drop{from{transform:translateY(-30px);opacity:0}}
+#dfk{display:flex;gap:6px;align-items:center;padding:0 8px 0 4px}#dfk .key{width:66px;grid-template-rows:9px 24px;gap:3px;text-align:center;white-space:nowrap}.sm #dfk .key{width:56px}
+.sm #strip{gap:3px}.sm #strip a,.sm #strip button{padding:0 4px;letter-spacing:.2px}      /* room for DF on a small phone */
+@supports not (display:grid){#top>#k3{-webkit-flex:1 1 0px;flex:1 1 0px;margin-left:0}#k3>#dfk{-webkit-flex:none;flex:none}#dfk .key{display:block}#dfk .f{height:24px;margin-top:3px}}
 </style>
 <body><div id=rig>
 <div id=strip><b>ROSETTA</b><i>Bass Line</i><div class=n><span>STEPS</span><button id=less aria-label="One step less">&minus;</button><output id=len></output><button id=more aria-label="One step more">+</button></div>
-<button id=new><span>NEW RIFF</span></button><button id=clr><span>CLEAR</span></button><button id=out>S2000 OUT<span class=led></span></button><button id=snd>SOUND</button><span id=rsslot></span><button id=col aria-label="Next colour">COLOUR<i></i></button><a id=back href="/" hidden>PADS</a></div>
+<button id=new><span>NEW RIFF</span></button><button id=clr><span>CLEAR</span></button><button id=out>S2000 OUT<span class=led></span></button><button id=snd>SOUND</button><button id=df aria-label=Devilfish aria-pressed=false aria-expanded=false><span id=dft>DEVILFISH</span><span class=led></span></button><span id=rsslot></span><button id=col aria-label="Next colour">COLOUR<i></i></button><a id=back href="/" hidden>PADS</a></div>
 <div id=top><div class=glass><canvas id=scope aria-label="The wave"></canvas></div>
 <button id=wave role=switch aria-label="Square wave"><b>WAVE</b><svg viewBox="0 0 24 14"><path d="M1 13L12 1V13L23 1V13"/></svg><svg viewBox="0 0 24 14" style="grid-column:1"><path d="M1 13V1H8V13H16V1H23V13"/></svg><span id=slot></span></button>
-<div class=box id=k1></div><div class=box id=k2></div></div>
+<div class=box id=k1></div><div class=box id=k2></div><div class=box id=k3 hidden role=group aria-label=Devilfish><div id=dfk><button id=dfon class=key aria-pressed=false>DEVILFISH<span class=f><span class=led></span></span></button><button id=dfoff class=key>CLASSIC<span class=f><span class=led></span></span></button><button id=dfx class=key>CLOSE<span class=f></span></button></div></div></div>
 <div id=seq></div>
 <div id=bar><button id=play class=key aria-pressed=false aria-label="Run or stop">RUN / STOP<span class=f><span class=led></span></span></button><div class=grp id=pats role=group aria-label=Pattern></div></div>
 <div id=box role=dialog aria-label="Sounds on the S2000" hidden><div id=head><p id=say role=status></p><button id=shut class=key><span class=f>CLOSE</span></button></div><div id=list></div></div>
@@ -82,24 +87,36 @@ const keep=(k,v)=>{try{return v===undefined?localStorage[k]:localStorage[k]=v}ca
 const NN=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B',"C'"],LOW=36;      // a step's note = 36 + 0-12 + 12 x octave (-1, 0, 1)
 // ---- turned sideways by itself when the phone stands up or its rotation is locked: x and y as the player sees them
 let rot=false;const pt=e=>rot?[e.clientY,innerWidth-e.clientX]:[e.clientX,e.clientY];
-function size(){rot=innerHeight>innerWidth;const w=rot?innerHeight:innerWidth,h=rot?innerWidth:innerHeight;$('rig').className=(rot?'rot':'')+(w<800?' sm':'')+(w<1000?' nb':'');$('rig').style.width=w+'px';$('rig').style.height=h+'px';for(const c of[$('scope'),$('lcd')]){c.d=w>1000&&h>519?3:2;c.nx=c.clientWidth/c.d|0;c.ny=c.clientHeight/c.d|0;c.width=c.nx*4;c.height=c.ny*4}steps()}
+function size(){rot=innerHeight>innerWidth;const w=rot?innerHeight:innerWidth,h=rot?innerWidth:innerHeight;$('rig').className=(rot?'rot':'')+(w<800?' sm':'')+(w<1000?' nb':'');$('rig').style.width=w+'px';$('dft').textContent=w<800?'DF':'DEVILFISH';$('rig').style.height=h+'px';for(const c of[$('scope'),$('lcd')]){c.d=w>1000&&h>519?3:2;c.nx=c.clientWidth/c.d|0;c.ny=c.clientHeight/c.d|0;c.width=c.nx*4;c.height=c.ny*4}steps()}
 // ---- knobs: name, key, default, shown as
-const K=[['TUNE','tune',.5,v=>{const n=Math.round(v*24-12);return n>0?'+'+n:n}],['CUTOFF','cut',.38],['RESO','res',.7],['ENV MOD','env',.55],['DECAY','dec',.4],['ACCENT','acc',.6],['TEMPO','bpm',.5,v=>bpm(v)],['VOLUME','vol',.7]];
+const K=[['TUNE','tune',.5,v=>{const n=Math.round(v*24-12);return n>0?'+'+n:n}],['CUTOFF','cut',.38],['RESO','res',.7],['ENV MOD','env',.55],['DECAY','dec',.4],['ACCENT','acc',.6],['TEMPO','bpm',.5,v=>bpm(v)],['VOLUME','vol',.7],
+ ['ACC DECAY','adc',.4,0,'k3'],['SLIDE','sld',.625,0,'k3'],['SOFT ATK','atk',0,0,'k3'],['TRACK','trk',.5,0,'k3'],['DRIVE','drv',0,0,'k3']];      // the last 5: DEVILFISH
 const bpm=v=>Math.round(60+v*130);let S=null;
 // a pattern: "note octave accent slide" per step, ~ = tie, - = rest
 const read=t=>{const n=t.trim().split(/\s+/).map(x=>{const m=/^(\d+)([ud]?)(a?)(s?)$/.exec(x);return x[0]=='~'?{on:2,p:0,o:0,a:0,s:x[1]=='s'?1:0}:m?{on:1,p:+m[1],o:m[2]=='u'?1:m[2]=='d'?-1:0,a:m[3]?1:0,s:m[4]?1:0}:{on:0,p:0,o:0,a:0,s:0}});while(n.length<16)n.push({on:0,p:0,o:0,a:0,s:0});return{len:16,n}};
 const FIRST=['0a ~ 12s 0 - 3 0as 10d 0 - 0ua 0 7s 5 3a ~','0 - 0u 0a - 0s 7 - 0a 10 - 0us 0 - 3a 1','0a ~ ~ 3 5 - 0ua - 7as 10 ~ - 0 3s 5 0ua','5a - 5 5us 5 - 8a 5 3s 5 - 12 5a 1s 0 -',...Array(12).fill('')];
-const fresh=()=>({k:Object.fromEntries(K.map(k=>[k[1],k[2]])),w:0,pat:0,out:0,p:FIRST.map(read)});
-function load(){const f=fresh();try{const o=JSON.parse(keep('303')||'null');if(!o)return f;for(const k of K)if(o.k[k[1]]>=0&&o.k[k[1]]<=1)f.k[k[1]]=o.k[k[1]];f.w=o.w?1:0;f.out=o.out?1:0;if(o.pat>=0&&o.pat<16)f.pat=o.pat|0;
+const fresh=()=>({k:Object.fromEntries(K.map(k=>[k[1],k[2]])),w:0,df:0,pat:0,out:0,p:FIRST.map(read)});
+function load(){const f=fresh();try{const o=JSON.parse(keep('303')||'null');if(!o)return f;for(const k of K)if(o.k[k[1]]>=0&&o.k[k[1]]<=1)f.k[k[1]]=o.k[k[1]];f.w=o.w?1:0;f.df=o.df?1:0;f.out=o.out?1:0;if(o.pat>=0&&o.pat<16)f.pat=o.pat|0;
  if(Array.isArray(o.p)&&(o.p.length==8||o.p.length==16)&&o.p.every(p=>p.len>0&&p.len<17&&p.n.length==16&&p.n.every(s=>[0,1,2].includes(s.on)&&s.p>=0&&s.p<13&&Math.abs(s.o)<2)))f.p=[...o.p,...f.p.slice(o.p.length)]}catch(e){}return f}
 S=load();let later;const save=()=>{toPanel();clearTimeout(later);later=setTimeout(()=>keep('303',JSON.stringify(S)),300)},pat=()=>S.p[S.pat];
 const SCALE='<svg viewBox="0 0 62 62">'+Array.from({length:11},(_,i)=>{const a=(i*28-140)*Math.PI/180,x=r=>31+Math.sin(a)*r,y=r=>31-Math.cos(a)*r;return`<path d="M${x(23.5)} ${y(23.5)}L${x(i%5?26:27.5)} ${y(i%5?26:27.5)}"/>`}).join('')+'</svg>';
-K.forEach(([name,key,def,text],i)=>{const d=el('div','k'+(i>5?' big':''),$(i>5?'k2':'k1')),s=el('span','',d),n=el('div','',d);n.innerHTML=SCALE+'<i></i><b></b><u></u>';s.textContent=name;d.tabIndex=0;d.setAttribute('role','slider');d.setAttribute('aria-label',name);d.setAttribute('aria-valuemin',0);d.setAttribute('aria-valuemax',100);
- const set=v=>{S.k[key]=Math.min(1,Math.max(0,v));show();live();save()},show=()=>{const v=S.k[key],o=text?text(v):Math.round(v*100);n.querySelector('i').style.transform=n.querySelector('u').style.transform='rotate('+(v*280-140)+'deg)'+(SLOW?' translateZ(0)':'');s.textContent=d.classList.contains('d')||key=='bpm'?name+' '+o:name;d.setAttribute('aria-valuenow',Math.round(v*100));d.setAttribute('aria-valuetext',o)};
+K.forEach(([name,key,def,text,box],i)=>{const d=el('div','k'+(i==6||i==7?' big':''),$(box||(i>5?'k2':'k1'))),s=el('span','',d),n=el('div','',d);n.innerHTML=SCALE+'<i></i><b></b><u></u>';s.textContent=name;d.tabIndex=0;d.setAttribute('role','slider');d.setAttribute('aria-label',name);d.setAttribute('aria-valuemin',0);d.setAttribute('aria-valuemax',100);
+ const set=v=>{S.k[key]=Math.min(1,Math.max(0,v));show();live();save();if(box)dfTurn()},show=()=>{const v=S.k[key],o=text?text(v):Math.round(v*100);n.querySelector('i').style.transform=n.querySelector('u').style.transform='rotate('+(v*280-140)+'deg)'+(SLOW?' translateZ(0)':'');s.textContent=d.classList.contains('d')||key=='bpm'?name+' '+o:name;d.setAttribute('aria-valuenow',Math.round(v*100));d.setAttribute('aria-valuetext',o)};
  let y=null,tapped=0;d.onpointerdown=e=>{e.preventDefault();d.setPointerCapture(e.pointerId);if(e.timeStamp-tapped<300)set(def);tapped=e.timeStamp;y=pt(e);d.classList.add('d');show()};
  d.onpointermove=e=>{if(!y)return;const p=pt(e);set(S.k[key]+((y[1]-p[1])+(p[0]-y[0])*.5)/170);y=p};d.onpointerup=d.onpointercancel=()=>{y=null;d.classList.remove('d');show()};
  d.addEventListener('wheel',e=>{e.preventDefault();set(S.k[key]+(e.deltaY<0?.02:-.02))},{passive:false});d.onkeydown=e=>{const u={ArrowUp:.02,ArrowRight:.02,ArrowDown:-.02,ArrowLeft:-.02}[e.key];if(u){e.preventDefault();set(S.k[key]+u)}};show()});
 $('wave').onclick=()=>{S.w^=1;waves();live();save();pick()};const waves=()=>$('wave').setAttribute('aria-checked',!!S.w);
+// ---- DEVILFISH (OG SYSTEMs): the well-known 303 mod as an option; CLASSIC = the 303 as it was. Its drawer drops down over the scope and knobs.
+// ACC DECAY = accents get their own decay (on the S2000: CC 75 just before each note, sent by the panel's clock, bass.h).
+// SLIDE = glide time (on the S2000: the RS program's portamento rate +6Eh, higher = faster; 40 = about 0.1 s an octave, as CLASSIC).
+// SOFT ATK = a softer start on notes without accent (on the S2000: ENV1 attack, so every note). TRACK = how much the cutoff follows the notes
+// (filter key track 0-24; the middle = 12 = 1:1, what the RS programs have). DRIVE = overdrive on this phone only (the S2000 has its own DRIVE effect). S2000 values: emulator only, not heard yet.
+function devil(on){S.df=on?1:0;lampDF();delete sent[75];live();save();toPanel();dfProg()}
+function lampDF(){for(const b of[$('df'),$('dfon')]){b.setAttribute('aria-pressed',!!S.df);b.querySelector('.led').classList.toggle('on',!!S.df)}lit($('dfon'),[!!S.df]);$('dfoff').querySelector('.led').classList.toggle('on',!S.df);lit($('dfoff'),[!S.df])}
+function drawer(open){$('top').classList.toggle('dfo',open);$('k3').hidden=!open;$('df').setAttribute('aria-expanded',open)}
+let dfT=0;function dfTurn(){if(!S.df)devil(1);clearTimeout(dfT);dfT=setTimeout(dfProg,400)}         // a turned DEVILFISH knob switches it on; the S2000 gets it once the knob rests
+$('df').onclick=()=>drawer($('k3').hidden);$('dfx').onclick=()=>drawer(false);$('dfon').onclick=()=>devil(!S.df);$('dfoff').onclick=()=>{if(S.df)devil(0)};$('k3').append($('dfk'));
+const decOf=a=>a?(S.df?.05+S.k.adc*.55:.07):.05+S.k.dec*.55,glide=()=>S.df?.022*6**((S.k.sld-.625)*1.6):.022;
 // ---- the 16 steps. Drag a note up or down, tap it: note, tie, rest.
 // The LCD is made of dots: 5 x 7 letters, columns, lowest bit on top
 const FONT={};'0 3E5149453E 1 00427F4000 2 7249494946 3 2141494D33 4 1814127F10 5 2745454539 6 3C4A494931 7 4121110907 8 3649494936 9 464949291E A 7C1211127C B 7F49494936 C 3E41414122 D 7F4141413E E 7F49494941 F 7F09090901 G 3E41415173 P 7F09090906 # 147F147F14 - 0808080808 + 08083E0808'.split(' ').forEach((x,i,a)=>{if(i%2)FONT[a[i-1]]=x.match(/../g).map(h=>parseInt(h,16))});FONT["'"]=[0,5,3];
@@ -145,17 +162,17 @@ let undo=null;const change=(b,t,f)=>b.onclick=()=>{if(undo&&undo.b==b&&undo.i==S
 change($('clr'),'CLEAR',()=>S.p[S.pat]={...read(''),len:pat().len});
 change($('new'),'NEW RIFF',()=>{const sc=[0,0,0,0,3,5,7,10,12,1],r=n=>Math.random()<n;S.p[S.pat]={len:pat().len,n:Array.from({length:16},(_,i)=>({on:i==0||r(.7)?1:r(.35)?2:0,p:i?sc[Math.random()*sc.length|0]:0,o:r(.2)?1:r(.12)?-1:0,a:r(.28)?1:0,s:r(.25)?1:0}))}});
 // ---- the sound on this phone: one oscillator, two low-pass filters in a row, so you can hear a riff without the S2000
-let ac,osc,f1,f2,amp,master,timer=0,next=0,pos=0,tied=null,marks=[],env={t:-9,acc:0},hz=65.4;
+let ac,osc,f1,f2,amp,master,sh,shG=0,timer=0,next=0,pos=0,tied=null,marks=[],env={t:-9,acc:0},hz=65.4;
 const cents=()=>S.k.cut*6000,semi=()=>Math.round(S.k.tune*24-12),freq=n=>440*2**((n-69)/12);
-function wire(){ac=new(window.AudioContext||webkitAudioContext)();osc=ac.createOscillator();f1=ac.createBiquadFilter();f2=ac.createBiquadFilter();amp=ac.createGain();master=ac.createGain();const sh=ac.createWaveShaper(),c=new Float32Array(1025);for(let i=0;i<1025;i++)c[i]=Math.tanh((i/512-1)*1.6);sh.curve=c;
+function wire(){ac=new(window.AudioContext||webkitAudioContext)();osc=ac.createOscillator();f1=ac.createBiquadFilter();f2=ac.createBiquadFilter();amp=ac.createGain();master=ac.createGain();sh=ac.createWaveShaper();
  f1.type=f2.type='lowpass';f1.frequency.value=f2.frequency.value=90;amp.gain.value=0;osc.connect(f1);f1.connect(f2);f2.connect(amp);amp.connect(sh);sh.connect(master);master.connect(ac.destination);osc.start();live()}
-function live(){if(!ac)return;const t=ac.currentTime;osc.type=S.w?'square':'sawtooth';for(const f of[f1,f2])f.detune.setTargetAtTime(cents(),t,.01);f1.Q.setTargetAtTime(S.k.res*19,t,.01);f2.Q.setTargetAtTime(S.k.res*5-1,t,.01);master.gain.setTargetAtTime(S.out?0:S.k.vol*.5,t,.01)}
+function live(){if(!ac)return;const t=ac.currentTime,g=S.df?1.6+S.k.drv*10:1.6;if(g!=shG){shG=g;const c=new Float32Array(1025);for(let i=0;i<1025;i++)c[i]=Math.tanh((i/512-1)*g)*Math.tanh(1.6)/Math.tanh(g);sh.curve=c}osc.type=S.w?'square':'sawtooth';for(const f of[f1,f2])f.detune.setTargetAtTime(cents(),t,.01);f1.Q.setTargetAtTime(S.k.res*19,t,.01);f2.Q.setTargetAtTime(S.k.res*5-1,t,.01);master.gain.setTargetAtTime(S.out?0:S.k.vol*.5,t,.01)}
 function play(i,t,d){const p=pat(),s=p.n[i],n=LOW+s.p+12*s.o+semi(),hold=s.s||after(p,i).on==2&&p.len>1;marks.push({t,i,n:s.on==1?n:null,a:s.a,tie:tied!==null});
  const end=n=>{if(hold)tied=n;else{tied=null;amp.gain.setTargetAtTime(0,t+d*.55,.008);midi(t+d*.55,()=>off(n))}};
  if(s.on==2&&tied!==null)return end(tied);                                                        // a tie: nothing new happens, it just rings on
  if(s.on!=1){if(tied!==null){amp.gain.setTargetAtTime(0,t,.006);midi(t,()=>off())}tied=null;return}
- if(tied!==null)osc.frequency.setTargetAtTime(freq(n),t,.022);else{osc.frequency.setValueAtTime(freq(n),t);const top=90*2**(S.k.env*4.5*(s.a?1+.5*S.k.acc:1)),dec=(s.a?.07:.05+S.k.dec*.55);for(const f of[f1,f2]){f.frequency.setValueAtTime(Math.min(top,9000),t);f.frequency.setTargetAtTime(90,t+.003,dec)}}
- amp.gain.setTargetAtTime((s.a?.42+.45*S.k.acc:.42),t,.002);midi(t,()=>note(n,s.a?90+Math.round(37*S.k.acc):84));end(n)}
+ if(tied!==null)osc.frequency.setTargetAtTime(freq(n),t,glide());else{osc.frequency.setValueAtTime(freq(n),t);const tr=S.df?2**((n-48)/12*S.k.trk*2):1,top=90*tr*2**(S.k.env*4.5*(s.a?1+.5*S.k.acc:1)),dec=decOf(s.a);for(const f of[f1,f2]){f.frequency.setValueAtTime(Math.min(top,9000),t);f.frequency.setTargetAtTime(90*tr,t+.003,dec)}}
+ amp.gain.setTargetAtTime((s.a?.42+.45*S.k.acc:.42),t,S.df&&!s.a?.002+S.k.atk*.012:.002);midi(t,()=>note(n,s.a?90+Math.round(37*S.k.acc):84));end(n)}
 // the audio clock moves in jumps, so what it says is late by up to one jump: the smallest difference to the steady clock is the true one
 let gap=1e9,busy=0;const look=()=>gap=Math.min(gap,performance.now()-ac.currentTime*1000);
 const run=()=>{look();knobs();while(next<ac.currentTime+.12){const d=15/bpm(S.k.bpm);if(pos>=pat().len)pos=0;play(pos,next,d);next+=d;pos++}};
@@ -170,17 +187,17 @@ let ws,up=0,held=null;const jobs=new Set(),tx=(a,b,c)=>{if(ws&&ws.readyState==1)
 const midi=(t,f)=>{if(!S.out)return;const j=setTimeout(()=>{jobs.delete(j);f()},Math.max(0,t*1000+gap-performance.now()));jobs.add(j)};
 const CC=[[74,'cut'],[71,'res'],[12,'env'],[75,'dec']],sent={};
 // the riff for the panel's clock: "bass BPM10 CH LEN" + a step each: r = rest, t0/t1 = tie, NOTE,VELOCITY,0/1 (1 = still held at the next step)
-function riff(){const p=pat(),o=[];for(let i=0;i<p.len;i++){const s=p.n[i],h=s.s||after(p,i).on==2&&p.len>1?1:0;o.push(s.on==2?'t'+h:s.on==1?(LOW+s.p+12*s.o+semi())+','+(s.a?90+Math.round(37*S.k.acc):84)+','+h:'r')}
+function riff(){const p=pat(),o=[];for(let i=0;i<p.len;i++){const s=p.n[i],h=s.s||after(p,i).on==2&&p.len>1?1:0;o.push(s.on==2?'t'+h:s.on==1?(LOW+s.p+12*s.o+semi())+','+(s.a?90+Math.round(37*S.k.acc):84)+','+h+(S.df?','+Math.round(S.k[s.a?'adc':'dec']*127):''):'r')}
  return 'bass '+Math.round(bpm(S.k.bpm)*10)+' '+Math.max(0,Math.min(15,+(keep('ch')||0)))+' '+p.len+' '+o.join(' ')}
 let sentLine='';function toPanel(){try{if(!S.out||!timer||!up)return;const l=riff();if(l!=sentLine){sentLine=l;ws.send(l)}}catch(e){}}   // every change goes over at once, the panel takes it at the next step
 function heard(k){if(!S.out||!timer)return;const p=pat(),i=k%p.len,s=p.n[i];lamp(i);if(s.on==1){hz=freq(LOW+s.p+12*s.o+semi());env={t:performance.now()/1000,acc:s.a}}}   // the lamps and the little screen follow the panel's steps
 function panelRuns(on){if(on&&!timer&&!busy&&up){if(!S.out){S.out=1;outs();live()}sentLine=riff();timer=setInterval(knobs,25);runs(1)}else if(!on&&timer&&S.out){clearInterval(timer);timer=0;for(const c in sent)delete sent[c];lamp(-1);runs(0)}}
-function knobs(){if(S.out&&timer)for(const[c,k]of CC){const v=Math.round(S.k[k]*127);if(sent[c]!==v)tx(0xB0,c,sent[c]=v)}}      // only what changed, at most every 25 ms
+function knobs(){if(S.out&&timer)for(const[c,k]of CC){if(c==75&&S.df)continue;const v=Math.round(S.k[k]*127);if(sent[c]!==v)tx(0xB0,c,sent[c]=v)}}      // only what changed, at most every 25 ms
 function rest(){off();tx(0xB0,65,0);tx(0xB0,121,0);for(const c in sent)delete sent[c]}                                // the program is itself again
 function note(n,v){const old=held;if(old===n)return;held=n;tx(0xB0,65,old===null?0:127);tx(0x90,n,v);if(old!==null)tx(0x80,old,0)}   // a slide to the same note just rings on
 function off(n){if(held!==null&&(n===undefined||n===held)){tx(0x80,held,0);held=null}}
 const outs=()=>{$('out').setAttribute('aria-pressed',!!S.out);$('out').querySelector('.led').classList.toggle('on',!!S.out);$('out').disabled=!up&&!S.out;$('snd').disabled=!up};
-$('out').onclick=()=>{if(!S.out&&!up)return;if(timer)stop();if(S.out){jobs.forEach(clearTimeout);jobs.clear();rest()}S.out^=1;outs();live();save()};
+$('out').onclick=()=>{if(!S.out&&!up)return;if(timer)stop();if(S.out){jobs.forEach(clearTimeout);jobs.clear();rest()}S.out^=1;outs();live();save();if(S.out&&S.df)dfProg()};
 (function go(){if(!/^http/.test(location.protocol))return;$('back').hidden=0;try{ws=new WebSocket('ws://'+location.hostname+':81/');ws.binaryType='arraybuffer';ws.onopen=()=>{up=1;outs();ws.send('303')};ws.onmessage=e=>{const d=e.data;if(typeof d!='string')return;if(d.startsWith('theme '))theme(+d.slice(6));else if(d.startsWith('bstep '))heard(+d.slice(6));else if(d.startsWith('brun '))panelRuns(d[5]=='1')};ws.onclose=()=>{up=0;if(timer&&S.out){clearInterval(timer);timer=0;lamp(-1);runs(0)}held=null;for(const c in sent)delete sent[c];if(S.out){S.out=0;live()}outs();setTimeout(go,2000)}}catch(e){}})();
 // ---- SOUND: the S2000's programs, over the same SysEx as /knobs. A tap gives one what slide needs, a second tap gives it its old values back.
 const AK='0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ#+-.',two=v=>[v&127,v>>7],sx=(op,...a)=>[0xF0,0x47,0,op,0x48,...a,0xF7],NEED=[[0x48,1],[0x6E,40],[0x70,0]];   // Mono Legato on, glide time, the program's own glide off (CC 65 decides)
@@ -201,8 +218,18 @@ let picking=0;async function pick(){if(!S.out||!up||picking)return;picking=1;con
  try{const m=(await ask([sx(2)]))[0],n=m[5]|m[6]<<7;let i=-1;for(let k=0;k<n&&i<0;k++)if(m.slice(7+12*k,19+12*k).map(c=>AK[c]||' ').join('').trim()==want)i=k;
   if(i<0)throw Error(want+' is not in the S2000. It comes from the Rosetta stick at power-on.');
   const[no,...have]=await bytes([peek(i,15),...NEED.map(([a])=>peek(i,a))]);if(have+''!=NEED.map(x=>x[1])+'')await ask(NEED.map(([a,v])=>poke(i,a,v)));
-  off();tx(0xC0,no,0)}catch(e){$('box').hidden=0;$('list').replaceChildren();tell(e.message,1)}picking=0}
-$('snd').onclick=sounds;$('shut').onclick=()=>{opened++;$('box').hidden=1};addEventListener('keydown',e=>{if(e.key=='Escape')$('shut').click()});
+  off();tx(0xC0,no,0);if(S.df)setTimeout(dfProg,0)}catch(e){$('box').hidden=0;$('list').replaceChildren();tell(e.message,1)}picking=0}
+// DEVILFISH on the S2000: the RS program the WAVE switch picks gets SLIDE, TRACK and SOFT ATK; CLASSIC puts back what it had (as long as the page is open)
+const kpeek=(i,g,at)=>sx(0x29,...two(i),g,...two(at),1,0),kpoke=(i,g,at,v)=>sx(0x2A,...two(i),g,...two(at),1,0,v&15,v>>4),dfWas={};let dfBusy=0,dfAgain=0;
+async function dfProg(){if(!S.out||!up)return;if(dfBusy){dfAgain=1;return}dfBusy=1;
+ try{do{dfAgain=0;
+  if(!S.df){for(const id in dfWas){const w=dfWas[id];await ask([poke(w.i,0x6E,w.r),...w.o.flatMap((v,g)=>[kpoke(w.i,g,8,v[0]),kpoke(w.i,g,12,v[1])])]);delete dfWas[id]}continue}
+  const want=S.w?'RS SQUARE':'RS SAW',m=(await ask([sx(2)]))[0],n=m[5]|m[6]<<7;let i=-1;for(let k=0;k<n&&i<0;k++)if(m.slice(7+12*k,19+12*k).map(c=>AK[c]||' ').join('').trim()==want)i=k;
+  if(i<0)throw Error(want+' is not in the S2000. It comes from the Rosetta stick at power-on.');
+  const id=i+' '+want;if(!dfWas[id]){const[g,r]=await bytes([peek(i,0x2A),peek(i,0x6E)]),b=g?await bytes(Array.from({length:g},(_,k)=>[kpeek(i,k,8),kpeek(i,k,12)]).flat()):[];dfWas[id]={i,r,o:Array.from({length:g},(_,k)=>[b[2*k],b[2*k+1]])}}
+  await ask([poke(i,0x6E,Math.round(90-S.k.sld*80)),...dfWas[id].o.flatMap((_,g)=>[kpoke(i,g,8,Math.round(S.k.trk*24)),kpoke(i,g,12,Math.round(S.k.atk*15))])])}while(dfAgain)}
+ catch(e){$('box').hidden=0;$('list').replaceChildren();tell(e.message,1)}dfBusy=0}
+$('snd').onclick=sounds;$('shut').onclick=()=>{opened++;$('box').hidden=1};addEventListener('keydown',e=>{if(e.key=='Escape'){$('shut').click();drawer(false)}});
 if(S.out)S.out=0;                                        // always starts on the phone: the S2000 is a choice, once it answers
 // ---- the picture: two turns of the wave, worked out from the knobs, opening and closing with the notes
 const buf=new Float32Array(960);function wave(open){const N=160,ratio=Math.min(70,90*2**(cents()/1200)*open/hz),w=2*Math.PI*ratio/N,y=[];
@@ -212,8 +239,8 @@ const buf=new Float32Array(960);function wave(open){const N=160,ratio=Math.min(7
 let drawn='',drawnAt=0;
 function draw(){requestAnimationFrame(draw);const c=$('scope'),W=c.nx,H=c.ny;if(!W)return;if(timer){const t=performance.now();if(SLOW&&t-drawnAt<60)return;drawnAt=t;drawn=''}else{const k=[W,H,S.pat,S.w,JSON.stringify(S.k),hz,env.t,env.acc,inks(),COL[1],c.width].join();if(k==drawn)return;drawn=k}const now=S.out&&timer?performance.now()/1000:ac?ac.currentTime:0;
  while(marks.length&&marks[0].t<=now&&timer){const m=marks.shift();lamp(m.i);if(m.n!==null){hz=freq(m.n);if(!m.tie)env={t:m.t,acc:m.a}}}
- const e=timer?Math.exp(-(now-env.t)/(env.acc?.07:.05+S.k.dec*.55)):.35,b=wave(1+(2**(S.k.env*4.5*(env.acc?1+.5*S.k.acc:1))-1)*Math.max(0,Math.min(1,e)));
+ const e=timer?Math.exp(-(now-env.t)/(decOf(env.acc))):.35,b=wave(1+(2**(S.k.env*4.5*(env.acc?1+.5*S.k.acc:1))-1)*Math.max(0,Math.min(1,e)));
  const D=new Uint8Array(W*H);text(D,c,1,1,'P'+(S.pat+1));const q=''+bpm(S.k.bpm);text(D,c,W-q.length*6,1,q);for(let x=0;x<W;x++){let a=1e9,z=-1;for(let k=Math.floor(x*320/W);k<=Math.ceil((x+1)*320/W);k++){const y=Math.min(H-2,Math.max(10,Math.round(10+(H-12)*(.5-Math.tanh(b[Math.min(959,600+k)]*.7)*.5))));a=Math.min(a,y);z=Math.max(z,y)}for(let k=a;k<=z;k++)D[k*W+x]=1}paint(c,D)}
 for(const t of['gesturestart','contextmenu','touchmove'])document.addEventListener(t,e=>{if(t!='touchmove'||!$('list').contains(e.target))e.preventDefault()},{passive:false});
-addEventListener('resize',size);COL=LCDS[0];waves();outs();size();theme(+(keep('th')||0));draw();
+addEventListener('resize',size);COL=LCDS[0];waves();outs();lampDF();size();theme(+(keep('th')||0));draw();
 </script><script src=/rs.js></script></html>
