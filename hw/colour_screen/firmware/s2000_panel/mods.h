@@ -1,7 +1,7 @@
 // The page /mods. Made by build.ps1 from hw/colour_screen/page_mods/page_mods.html: change that one, not this.
 #pragma once
 static const char PAGEMODS[] PROGMEM = R"PMODS(<!doctype html><html lang=en><meta charset=utf-8><script>try{if(!/full/.test(location.search)&&!(window.CSS&&CSS.supports&&CSS.supports('display','grid')&&window.Promise&&window.fetch))location.replace('/lite')}catch(e){}</script>
-<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#15131f"><title>S2000 mod matrix</title>
+<meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#141516"><title>S2000 mod matrix</title>
 <style>
 /* The mod matrix (Looney Tuney + OG SYSTEMs, 12-22). The S2000 already has 14 routes in every program: a source (wheel, LFO,
    envelope, velocity...) and an amount into pitch, filter, volume, pan or LFO 1. Its own screen spreads them over a dozen pages;
@@ -27,6 +27,46 @@ input[type=range]{width:100%;height:44px;margin:0;background:#0000;accent-color:
 .quick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.quick.q4{grid-template-columns:repeat(4,1fr)}.quick small{display:block;font-weight:500;color:#9d97b8;font-size:12px}
 #k{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#0d0b15;touch-action:none;-webkit-user-select:none;user-select:none}
 #k button{flex:1;padding:0;min-height:62px;background:#eceaf6;color:#15131f;border-radius:5px}#k button.d{background:#6b4be8;color:#fff}
+/* SKIN (12-23): the look of /303 and /analog, Roland 1982 + the S2000: brushed silver, black print, grey keys, black windows. Only colours and shapes. */
+html{background:#c9cdd1}
+body{--print:#121315;color:var(--print);font-weight:700;letter-spacing:.2px;min-height:100vh;max-width:none;
+ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='200'%3E%3Cfilter id='n' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .11 0 0 0 0 .13 0 0 0 1.1 -.4'/%3E%3C/filter%3E%3Crect width='600' height='200' filter='url(%23n)'/%3E%3C/svg%3E"),
+ linear-gradient(103deg,#dfe2e5,#f6f7f8 14%,#ccd0d4 30%,#eceef0 46%,#bcc1c6 63%,#e8eaec 80%,#c6cacf);background-attachment:fixed}
+body>*{max-width:600px;margin-left:auto;margin-right:auto}
+header{max-width:none;margin:-14px -14px 14px;padding:7px max(14px,calc(50% - 286px));background:#141516;color:#e4e6e8;box-shadow:0 1px 0 #fff}
+h1{font:italic 700 19px Georgia,"Times New Roman",serif;letter-spacing:0}
+header a{display:inline-flex;align-items:center;height:28px;padding:0 10px;color:#e4e6e8;background:#222427;border:1px solid #74777a;border-radius:2px;text-decoration:none;font-size:11px;letter-spacing:1px;text-transform:uppercase}
+a{color:var(--print)}
+h2{color:var(--print);font-size:12px;letter-spacing:2px;text-transform:uppercase;border-bottom:1.5px solid var(--print);padding-bottom:4px}
+/* keys: grey rubber with a light edge; pressed = lit */
+button,summary,label.b{color:var(--print);border-radius:3px;background:linear-gradient(#f4f5f6,#d3d6d9 30%,#aeb3b8);box-shadow:inset 0 1px 0 #fff,inset 1px 0 0 #fff9,0 0 0 1px #2a2c2f,0 2px 3px #0007;letter-spacing:.5px}
+button:active{background:#a3a8ad;box-shadow:inset 0 2px 3px #0006,0 0 0 1px #333}
+button[aria-pressed=true],details[open] summary,.two .l{color:var(--print);background:linear-gradient(#fff,#f0939f);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #2a2c2f,0 0 10px 1px #ff2d4699}
+.go,label.b{color:var(--print);background:linear-gradient(#fff,#a8e6b9);box-shadow:inset 0 1px 0 #fff,0 0 0 1px #2a2c2f,0 2px 3px #0007,0 0 10px 1px #1fca4f66}
+button small,.quick small{color:#3a3d41}
+/* windows: black glass, amber like the drum machine */
+select,input[type=text],input:not([type]),#name,li input{color:#ffb547;background:#0b0906;border:0;border-radius:3px;box-shadow:inset 0 0 0 1px #000,inset 0 2px 6px #000,0 1px 0 #fff9;font-family:Consolas,"Courier New",monospace;font-weight:400}
+select{-webkit-appearance:none;appearance:none;padding-right:28px;background:#0b0906 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0h10L5 6z' fill='%23ffb547'/%3E%3C/svg%3E") no-repeat right 10px center}
+li input{background:#0b0906;color:#ffb547}
+.f output{color:#ffb547;background:#0b0906;border-radius:3px;padding:6px 4px;box-shadow:inset 0 0 0 1px #000;font:400 14px Consolas,"Courier New",monospace}.f.new output{color:#ff6a7c}
+/* faders: a black slot and a silver cap with a line */
+input[type=range]{-webkit-appearance:none;appearance:none;background:none}
+input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#0b0c0d;box-shadow:inset 0 1px 2px #000,0 1px 0 #fff}
+input[type=range]::-moz-range-track{height:6px;border-radius:3px;background:#0b0c0d;box-shadow:inset 0 1px 2px #000,0 1px 0 #fff}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:32px;margin-top:-13px;border-radius:3px;border:0;background:linear-gradient(90deg,#9aa0a5,#f4f5f6 30%,#c8ccd0 46%,#0b0c0d 47%,#0b0c0d 53%,#c8ccd0 54%,#eef0f1 70%,#8d9398);box-shadow:0 0 0 1px #111,0 3px 4px #0008}
+input[type=range]::-moz-range-thumb{width:20px;height:32px;border-radius:3px;border:0;background:linear-gradient(90deg,#9aa0a5,#f4f5f6 30%,#c8ccd0 46%,#0b0c0d 47%,#0b0c0d 53%,#c8ccd0 54%,#eef0f1 70%,#8d9398);box-shadow:0 0 0 1px #111,0 3px 4px #0008}
+input[type=range]:disabled{opacity:.45}
+input[type=checkbox]{accent-color:#121315}
+#s,#xs,#gs,.hint,small,li i{color:#3a3d41}#s.bad,#xs.bad,#w.x,li button{color:#b3001b}#s.ok{color:#0a7d32}
+li{border-bottom-color:#0003}#bar{background:#0b0c0d;box-shadow:inset 0 1px 2px #000,0 1px 0 #fff}#bar b{background:linear-gradient(90deg,#1fca4f,#a8ffbf)}
+/* the keys at the bottom: a black strip, white keys, a red lamp when played */
+#k{max-width:none;background:#141516;box-shadow:0 -1px 0 #fff}
+#k button{color:#121315;background:linear-gradient(#fff,#e6e8ea 80%,#c9cdd1);box-shadow:inset 0 -3px 0 #b3b8bd,0 0 0 1px #000;border-radius:0 0 4px 4px}
+#k button.d{color:#fff;background:linear-gradient(#ffb3bd,#ff2d46);box-shadow:0 0 0 1px #000,0 0 12px 2px #ff2d4699}
+/* the mod matrix on black glass, LED dots */
+#mx{background:#191a1b;padding:6px;border-radius:3px;box-shadow:inset 0 0 0 1px #000,0 1px 0 #fff7}
+#mx span{color:#9fa3a8}#mx .d{color:#e4e6e8}#mx .c{background:#2a2c2f}#mx .c.no{background:#1e1f21}
+#mx .c i{background:#3ddc84;box-shadow:0 0 6px #3ddc84}#mx .c i.n{background:#ffb300;box-shadow:0 0 6px #ffb300}#mx .c i.z{background:none;border-color:#e4e6e8;box-shadow:none}
 </style>
 <header><h1>Mod matrix</h1><span id=rsslot></span><a href="/analog">Analog</a>&nbsp;&nbsp;<a href="/knobs">Knobs</a>&nbsp;&nbsp;<a href="/">Pads</a></header>
 <div class=pick><select id=p aria-label=Program disabled></select><select id=g aria-label=Keygroup disabled></select><button id=u disabled>Undo all</button></div>
