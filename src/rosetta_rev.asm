@@ -22,7 +22,13 @@ VOICES    equ 0x9F80          ; 2D95: voice table, 0x1BC each, +14D bit 0 = rese
 
 rev_run:
         call rev_params
-        cmp byte [cs:rp_on], 0
+        cmp byte [cs:rp_on], 2    ; a CRUSH preset (src/rosetta_crush.asm)
+        jne .nc
+        jmp crush_run
+.nc:    cmp byte [cs:cr_act], 0
+        je .n2
+        call cr_stop
+.n2:    cmp byte [cs:rp_on], 0
         jnz .on
         cmp byte [cs:rv_act], 0
         je .r
@@ -89,6 +95,11 @@ rev_params:
         mov [cs:rp_on], al
         or al, al
         jz .pd
+        cmp al, 2
+        jne .rv
+        call cr_params
+        jmp .pd
+.rv:
         mov word [cs:rp_lvl], 100 << 7
         mov al, [cs:rev_tab + bx + 1]
         xor ah, ah
@@ -153,7 +164,10 @@ rev_stop:
         or ax, ax
         jz .s
         mov [es:LO_fxsend + 6], ax
-.s:     mov ax, 0x2D95        ; free the voices (they fade out on their own)
+.s:     pop es
+rev_free:                     ; free the voices (they fade out on their own)
+        push es
+        mov ax, 0x2D95
         mov es, ax
         and byte [es:VOICES + REV_V0 * 0x1BC + 0x14D], 0xFE
         and byte [es:VOICES + REV_V1 * 0x1BC + 0x14D], 0xFE
@@ -238,15 +252,9 @@ rev_slice:
 
 ; ax = line address, bx = word offset in the current buffer: copy SL words, flipped (keeps the OS DMA pointer)
 rev_copy:
-        push word [0x78E4]
-        push word [0x78E6]
         push bx
-        mov [0x78E4], ax
-        mov word [0x78E6], 0
         mov cx, SL
-        mov dx, LABBUF
-        xor di, di
-        call 0x2345:0x1AA0    ; delay line -> LABBUF:0000
+        call dma_in           ; delay line -> LABBUF:0000
         push ds
         mov ax, LABBUF
         mov ds, ax
@@ -262,25 +270,36 @@ rev_copy:
         loop .f
         pop ds
         pop bx
-        pop word [0x78E6]
-        pop word [0x78E4]
 rev_put:                      ; LABBUF -> word bx of the current buffer
-        push word [0x78E4]
-        push word [0x78E6]
         mov al, [cs:rv_k]     ; 4 buffers (0.41; 2 before: the next recording wrote over the end that was still fading out = a
         and al, 2             ; click per chunk)
         shl al, 6             ; k & 2: the upper half of the 64K words, a chunk + FADE is less than that
         or bh, al
-        mov [0x78E4], bx
         mov al, [cs:rv_k]
         and al, 1
         add al, 0xFE          ; buffer A = word FE0000, B = FF0000
+        mov cx, SL
+; LABBUF:0000 -> sample RAM word al:bx, cx words (the OS's DMA; its pointer kept)
+dma_out:
+        push word [0x78E4]
+        push word [0x78E6]
+        mov [0x78E4], bx
         xor ah, ah
         mov [0x78E6], ax
-        mov cx, SL
         mov dx, LABBUF
         xor si, si
-        call 0x2345:0x1AC8    ; LABBUF:0000 -> buffer
+        call 0x2345:0x1AC8
+        jmp dma_pop
+; delay line word ax -> LABBUF:0000, cx words
+dma_in:
+        push word [0x78E4]
+        push word [0x78E6]
+        mov [0x78E4], ax
+        mov word [0x78E6], 0
+        mov dx, LABBUF
+        xor di, di
+        call 0x2345:0x1AA0
+dma_pop:
         pop word [0x78E6]
         pop word [0x78E4]
         ret
@@ -457,8 +476,8 @@ vstart:
         mov dx, [cs:vs_len]
         mov cl, 4
         shr dx, cl
+        add dx, [cs:vs_off]   ; end = start + len (CRUSH starts inside its ring; REVERSE's sums never carry)
         or ax, dx
-        or ax, [cs:vs_off]
         out 0x84, ax
         in ax, 0x88           ; key on the selected voice, as the OS does it
         and ax, 0x7F

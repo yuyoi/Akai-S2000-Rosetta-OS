@@ -2,16 +2,17 @@
 // style: F0 47 channel op 48 ... F7) through POST /sx (sx.h). The Effect side is MIDI CC 102-108 and 20-29 over the pads' socket, read back by GET /fx.
 //  Bytes and ranges: src/rosetta_synui.asm and the stock EDIT pages.
 #pragma once
-static const char KNOBS[] PROGMEM = R"HTML(<!doctype html><html lang=en><meta charset=utf-8>
+static const char KNOBS[] PROGMEM = R"HTML(<!doctype html><html lang=en><meta charset=utf-8><script>try{if(!/full/.test(location.search)&&!(window.CSS&&CSS.supports&&CSS.supports('display','grid')&&window.Promise&&window.fetch))location.replace('/lite')}catch(e){}</script>
 <meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name=theme-color content="#15131f"><title>S2000 knobs</title>
 <style>*{box-sizing:border-box}body{margin:0 auto;padding:14px 14px 110px;background:#15131f;color:#eceaf6;font:600 15px/1.35 "Helvetica Neue",Arial,sans-serif;max-width:560px}
-h1{font-size:20px;margin:0;letter-spacing:-.4px}header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}a{color:#b9a5ff;padding:10px 0}
+h1{font-size:20px;margin:0;letter-spacing:-.4px}header{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}#rsb{margin:0 14px 0 auto}a{color:#b9a5ff;padding:10px 0}
 button,select{font:inherit;color:inherit;border:0;border-radius:7px;background:#2c2841;padding:12px;min-height:48px}button:disabled,select:disabled{opacity:.4}button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #fff;outline-offset:2px}
-.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pick #p{grid-column:1/3}#w.x{color:#ff9b8a}h2{font-size:15px;margin:24px 0 4px;color:#b9a5ff}
-.f{display:grid;grid-template-columns:92px 1fr 44px;gap:10px;align-items:center;min-height:46px}.f output{text-align:right;font-variant-numeric:tabular-nums}.f.new output{color:#ffb86b}.f button{grid-column:2/4}button[aria-pressed=true]{background:#6b4be8;color:#fff}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}[hidden]{display:none!important}#xt{width:100%}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}.pick #p{grid-column:1/3}
+@supports not (display:grid){.pick{display:flex;flex-wrap:wrap;margin-bottom:-8px}.pick>*{width:calc(50% - 4px);margin-bottom:8px}.pick>#p{width:100%}.pick>:nth-child(2n+3){margin-left:8px}.f>button{width:calc(100% - 102px)!important;margin-right:0!important}}   /* old browsers */#w.x{color:#ff9b8a}h2{font-size:15px;margin:24px 0 4px;color:#b9a5ff}
+.f{display:grid;grid-template-columns:92px 1fr 44px;gap:10px;align-items:center;min-height:46px}.f output{text-align:right;font-variant-numeric:tabular-nums}.f.new output{color:#ffb86b}.f button{grid-column:2/4}button[aria-pressed=true]{background:#6b4be8;color:#fff}.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}[hidden]{display:none!important}#xt{width:100%}
 input[type=range]{width:100%;height:44px;margin:0;background:#0000;accent-color:#6b4be8;touch-action:pan-y}#s,#xs{min-height:22px;margin:10px 0 0;font-weight:500;color:#9d97b8}#s.bad,#xs.bad{color:#ff9b8a}
 #k{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#0d0b15;touch-action:none;-webkit-user-select:none;user-select:none}#k button{flex:1;padding:0;min-height:62px;background:#eceaf6;color:#15131f;touch-action:none}#k button.d{background:#6b4be8;color:#fff}summary{cursor:pointer;background:#2c2841;border-radius:7px;padding:13px 12px;margin-top:10px}details[open] summary{background:#6b4be8}</style>
-<header><h1>Knobs</h1><a href="/">Pads</a></header>
+<header><h1>Knobs</h1><span id=rsslot></span><a href="/mods">Mods</a>&nbsp;&nbsp;<a href="/">Pads</a></header>
 <div class=tabs><button id=ts aria-pressed=true>Sound</button><button id=tx aria-pressed=false>Effect</button></div>
 <div id=fx hidden><select id=xt aria-label=Effect disabled></select><p id=xs role=status>Asking the S2000...</p><details id=gd><summary>More effects</summary><p id=gs role=status>They come from this panel and stay in the S2000 until it is switched off. The ones that ring need a rich sound: drums, noise or low notes. Time tunes them.</p><div id=gl></div></details><div id=xf></div></div>
 <div id=snd><div class=pick><select id=p aria-label=Program disabled></select><select id=g aria-label=Keygroup disabled></select><button id=u disabled>Undo all</button><select id=m aria-label="Saved sounds" disabled></select><button id=w disabled>Save sound</button></div><p id=s role=status>Asking the S2000...</p><div id=f></div></div><div id=k></div>
@@ -128,7 +129,7 @@ setInterval(()=>{for(const c of Object.keys(cc)){if(!ws||ws.readyState!=1)return
 X.forEach((f,i)=>{const e=$('x'+i),go=p=>{hot=Date.now();cc[f[2]]=p};if(f[5]===0)e.onclick=()=>{const v=e.getAttribute('aria-pressed')!='true';xon(i,v);go(v?127:0)};else e.oninput=()=>{e.nextSibling.value=xval(f,+e.value);go(+e.value)}});
 $('xt').onchange=()=>{hot=Date.now();cc[102]=Math.ceil($('xt').value*128/xnames.length)};
 // ---- guests: into the slot that is not playing, read back, and only then picked
-$('gl').style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';const gsay=(t,b)=>{$('gs').textContent=t;$('gs').style.color=b?'#ff9b8a':'#9d97b8'};
+$('gl').classList.add('two');const gsay=(t,b)=>{$('gs').textContent=t;$('gs').style.color=b?'#ff9b8a':'#9d97b8'};
 async function labs(ms){const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);let a,x;try{a=await fetch('/sx',{method:'POST',headers:{'Content-Type':'text/plain'},body:toHex(ms.flat()),signal:c.signal});x=await a.text()}catch(e){throw Error('The panel is gone')}finally{clearTimeout(t)}if(!a.ok)throw Error(x);return split(fromHex(x))}
 const put2=async(at,b)=>{const g=(await labs(poke(at,b))).flatMap(m=>heard(m,0x44).slice(4));if(g.length!=b.length||g.some((v,i)=>v!=b[i]))throw Error('It did not arrive whole. Try again.')};
 async function guest(e){const all=[...$('gl').children];all.forEach(b=>b.disabled=1);try{gsay('Sending '+e.n+'...');const v=heard((await labs([lab(5)]))[0],0x45);if((v[0]<<8|v[1])<0x47)throw Error('This needs Rosetta 0.47 on the S2000.');

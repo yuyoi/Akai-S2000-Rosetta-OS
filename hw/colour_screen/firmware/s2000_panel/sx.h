@@ -5,6 +5,7 @@
 // drops bytes: so all of it happens here, not over Wi-Fi. Keep one answer under 200 bytes.
 #pragma once
 #include "akai.h"
+#include "web_es5.h"
 
 namespace sx {
 constexpr uint32_t IN = 4096, OUT = 8192, BREATH = 15;
@@ -64,7 +65,7 @@ static const char* talk(uint32_t n, uint32_t& have) {
 }
 
 static void page(WebServer& http) {
-  http.on("/knobs", [&http] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", KNOBS); });
+  http.on("/knobs", [&http] { http.sendHeader("Cache-Control", "no-store"); http.send_P(200, "text/html", WEB_KNOBS); });
   // The effect's settings, 36 bytes in hex (src/rosetta_fxpage.asm): ?n=N with the name of effect N, ?n=all = one after the other for all.
   http.on("/fx", [&http] {
     if (akai::state == akai::AWAY) { http.send(503, "text/plain", "The S2000 is off or still starting."); return; }

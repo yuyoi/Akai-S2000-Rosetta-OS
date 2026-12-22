@@ -13,6 +13,57 @@ _ins, _outs = s2kfx.mido.get_input_names(), s2kfx.mido.get_output_names()
 _pick = lambda names, key: next((n for n in names if key in n), None)
 if _pick(_ins, "Focusrite USB MIDI"):
     s2kfx.MIDI_IN, s2kfx.MIDI_OUT = _pick(_ins, "Focusrite USB MIDI"), _pick(_outs, "Focusrite USB MIDI")
+
+
+class PanelLab(s2kfx.Lab):
+    """The same lab SysEx, through the panel (PANEL=address): POST /sx sends it over the SCSI wires and returns the
+    answer in the same reply, so no MIDI cable is needed."""
+    def __init__(self, ip):
+        import urllib.request
+        self.ip, self.u, self.got = ip, urllib.request, b""
+
+    def sx(self, body):
+        m = bytes([0xF0, 0x7D, 0x53] + body + [0xF7])
+        assert body[0] in (0x03, 0x04, 0x05, 0x07), "the panel's /sx waits for an answer to all but a poke: use the mailbox"
+        for k in range(6):
+            try:
+                r = self.u.urlopen(self.u.Request(f"http://{self.ip}/sx", data=m.hex().encode(), method="POST", headers={"Content-Type": "text/plain"}), timeout=5)
+                self.got = bytes.fromhex(r.read().decode().strip()); return
+            except Exception as e:
+                err = f"{e} {getattr(e, 'read', lambda: b'')().decode(errors='replace')}"; time.sleep(0.2)
+        raise SystemExit(f"panel /sx failed: {err}")
+
+    def poke(self, seg, off, data):
+        """the panel takes messages up to 200 bytes: 64 per poke, many pokes in one POST (pokes have no answer)"""
+        nib = s2kfx.nib
+        msgs = [bytes([0xF0, 0x7D, 0x53, 0x03] + nib(seg, 4) + nib(off + i, 4) + nib(len(data[i:i + 64]), 2) + [v for b in data[i:i + 64] for v in nib(b, 2)] + [0xF7])
+                for i in range(0, len(data), 64)]
+        for k in range(0, len(msgs), 12):
+            body = b"".join(msgs[k:k + 12]) + bytes([0xF0, 0x7D, 0x53, 0x05, 0xF7])    # a ping at the end: the panel wants one answer
+            for _ in range(6):
+                try:
+                    self.u.urlopen(self.u.Request(f"http://{self.ip}/sx", data=body.hex().encode(), method="POST", headers={"Content-Type": "text/plain"}), timeout=8).read(); break
+                except Exception as e:
+                    err = e; time.sleep(0.2)
+            else:
+                raise SystemExit(f"panel /sx poke failed: {err}")
+
+    def select(self, n):
+        """the effect, by CC 102 through the panel's socket (the S2000's own way; select over SysEx has no answer)"""
+        import websockets.sync.client as wsc
+        import fxbank
+        nfx = len(fxbank.bank()) + fxbank.NGUEST
+        with wsc.connect(f"ws://{self.ip}:81/", open_timeout=5) as ws:
+            ws.send(bytes([0xB0, 102, -(-n * 128 // nfx)])); time.sleep(0.3)
+
+    def reply(self, code, timeout=2.0):
+        d = self.got
+        i = d.find(bytes([0xF0, 0x7D, 0x53, code]))
+        if i < 0:
+            raise ValueError(f"no reply {code:#x}")
+        j = d.index(0xF7, i)
+        b = list(d[i + 4:j])
+        return bytes((b[k] << 4) | b[k + 1] for k in range(0, len(b) - 1, 2))
 AUDIO = int(os.environ.get("BUSLAB_IN", 3))
 CH = [int(c) for c in os.environ.get("BUSLAB_CH", "0,1").split(",")]
 HI, SR, MENU_SEG = 0x4000, 44100, 0x3EA0
@@ -23,7 +74,7 @@ hsym = lambda n: int(re.search(r"^\s*([0-9A-F]+)\s+[0-9A-F]+\s+" + n + r"\s*$", 
 _lsyms = open(os.path.join(BUILD, "lo_syms.inc")).read()
 lsym = lambda n: int(re.search(r"^LO_" + n + r"\s+equ\s+(\S+)", _lsyms, re.M).group(1), 0)
 MBOX, MB_ADDR, MB_RES = hsym("mbox"), hsym("mb_addr"), hsym("mb_res")
-lab = s2kfx.Lab()
+lab = PanelLab(os.environ["PANEL"]) if os.environ.get("PANEL") else s2kfx.Lab()
 
 
 def peek(seg, off, n):

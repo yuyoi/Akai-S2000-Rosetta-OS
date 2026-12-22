@@ -8,7 +8,7 @@ namespace akai {
 enum State : uint8_t { AWAY, OLD_OS, READY };                         // OLD_OS = it answers, but it isn't Rosetta 0.36 or newer
 static volatile State state = AWAY; static volatile uint16_t version = 0;   // 0x0036 = 0.36
 static volatile char letter = 0;                                      // C = the colour line (0.36C)
-static volatile uint32_t polls = 0, sent = 0, lost = 0; static volatile uint8_t mode = 0, pageNo = 0;
+static volatile uint32_t polls = 0, sent = 0, lost = 0, waitMax = 0, deepMax = 0;   // waitMax: ms from a phone to the S2000, deepMax: queue; /stat reads and clears them static volatile uint8_t mode = 0, pageNo = 0;
 
 static const uint8_t ID = 6, KEY = 1, WHEEL = 2;                      // the Akai's SCSI ID from the factory
 struct Ev { uint8_t a, b, c; uint32_t born; };                        // a >= 80h: MIDI. KEY, number, down. WHEEL, steps. born = when (ms)
@@ -39,6 +39,35 @@ static void readFx() {
   }
   xSemaphoreTake(look, portMAX_DELAY); memcpy(fx, in, 36); if (rename) { memcpy(fxName, nm, 9); named = in[1]; } fxSeen = millis() | 1; xSemaphoreGive(look);
 }
+// The voices, for the scopes (0.49J, src/rosetta_panel.asm page >= 5 = a read-only look at 2D95:xxxx): per voice its MIDI channel,
+// key, envelope stage (0 = silent) and loudness 0-3FFF, straight from the OS's voice table (2D95:9F80, 32 x 1BCh). 8 voices a pass,
+// so a sweep takes 4 passes (about 120 ms) and notes from the phones never wait for more than a few looks.
+struct Vx { uint8_t ch, key, stage; uint16_t lvl; };
+static Vx vox[32]; static volatile uint32_t voxGen = 0, voxUs = 0, voxWant = 0;  // voxWant: millis() until which somebody watches
+static volatile bool voxNo = false;                                   // the running build answers the LCD page instead: it is older than 0.49J
+static bool peek36(uint16_t off, uint8_t out[36]) {                   // a page byte under 5 is one of the old pages: start 5 sooner
+  uint8_t s = (off & 0xFF) < 5 ? 5 : 0, in[36]; uint16_t a = off - s; const uint8_t c[3] = {(uint8_t)a, (uint8_t)(a >> 8), 36};
+  if (!ask(0x12, 0x12, c, nullptr, 0, in, 36)) return false;
+  memcpy(out, in + s, 36 - s); return true;
+}
+static void readVox() {
+  static uint8_t part = 0; static Vx got[32]; static uint32_t t0;
+  static uint32_t retry = 0;
+  if ((int32_t)(voxWant - millis()) < 0 || state != READY || version < 0x49 || scsi::driveActive(1000)) { part = 0; return; }
+  if (voxNo && millis() - retry < 10000) return;
+  if (!part) t0 = micros();
+  for (int v = part * 8; v < part * 8 + 8; v++) {
+    uint16_t at = 0x9F80 + v * 0x1BC; uint8_t b[36];
+    if (!peek36(at + 0x10C, b)) { part = 0; return; }
+    if (!v) { voxNo = b[0] == 'R'; retry = millis(); if (voxNo) return; }   // voice 0's stage is 0-6; the LCD page starts with 'R'
+    got[v].stage = b[0]; got[v].lvl = b[28] | b[29] << 8;
+    if (got[v].stage && got[v].lvl) { if (!peek36(at + 0x0A, b)) { part = 0; return; } got[v].ch = b[0] & 15; got[v].key = b[1] & 127; }
+    else got[v].lvl = 0;
+  }
+  if (++part < 4) return;
+  part = 0; xSemaphoreTake(look, portMAX_DELAY); memcpy(vox, got, sizeof vox); voxUs = micros() - t0; voxGen = voxGen + 1; xSemaphoreGive(look);
+}
+static uint32_t takeVox(Vx out[32]) { xSemaphoreTake(look, portMAX_DELAY); memcpy(out, vox, sizeof vox); uint32_t g = voxGen; xSemaphoreGive(look); return g; }
 static bool takeFx(uint8_t out[36], char name[9]) {                   // main loop: false = not known (lately)
   uint32_t seen = fxSeen; if (!seen || (int32_t)(millis() - seen) > 20000) return false;      // seen first: the akai task may write it while we look (it blinked)      // a look that fails or reads wrong now and then keeps the last one: no blinking. Gone 20 s = blank
   xSemaphoreTake(look, portMAX_DELAY); memcpy(out, fx, 36); memcpy(name, fxName, 9); xSemaphoreGive(look); return true;
@@ -52,7 +81,7 @@ static bool tell(uint8_t c1, const uint8_t c[3], const uint8_t out[5], uint32_t 
   for (;;) {
     bool disk = scsi::driveActive(1000);
     if (disk && c1 == 0x13 && (!readGlass() || used > 42)) {}         // a full mailbox drops things without a word: look first
-    else if (ask(0x20, c1, c, out, 5, nullptr, 0)) { sent = sent + 1; return true; }
+    else if (ask(0x20, c1, c, out, 5, nullptr, 0)) { sent = sent + 1; uint32_t w = millis() - born; if (w > waitMax) waitMax = w; return true; }
     else tries++;
     uint32_t now = millis();
     if (disk ? now - born > (late ? 30000 : 300) : tries >= 6 && now - born > (late ? 2500 : 0)) break;
@@ -62,6 +91,7 @@ static bool tell(uint8_t c1, const uint8_t c[3], const uint8_t out[5], uint32_t 
   lost = lost + 1; return false;
 }
 
+static String waits() { uint32_t w = waitMax, d = deepMax; waitMax = 0; deepMax = 0; return "MIDI waited up to " + String(w) + " ms, queue up to " + String(d); }   // since the last /stat
 static bool readGlass() {
   static uint8_t gen = 0; static bool first = true; uint8_t in[36], cg[64];
   if (!get(0, in)) return false;
@@ -83,6 +113,7 @@ static void talk(void*) {
     uint32_t every = state == AWAY ? 700 : scsi::disk.fast && scsi::driveActive(250) ? 200 : 30,      // it loads: every question costs it time
              gone = millis() - last; Ev e;
     if (xQueueReceive(q, &e, gone >= every ? 0 : pdMS_TO_TICKS(every - gone))) {
+      { uint32_t w = uxQueueMessagesWaiting(q) + 1; if (w > deepMax) deepMax = w; }
       if (state == AWAY) continue;
       bool late = e.a < 0x90 || e.a >= 0xA0 || !e.c;                  // anything but a note-on (a key going down is "late" too: its release follows)
       if (e.a >= 0x80) {
@@ -98,7 +129,7 @@ static void talk(void*) {
       if (millis() - last < 80) continue;                             // playing comes first, but the screen never stops
     } else if (millis() - last < every) continue;
     last = millis();
-    if (readGlass()) { bad = 0; readFx(); } else if (scsi::driveActive(3000)) bad = 0; else if (++bad >= 5) { bad = 5; state = AWAY; }
+    if (readGlass()) { bad = 0; readFx(); readVox(); } else if (scsi::driveActive(3000)) bad = 0; else if (++bad >= 5) { bad = 5; state = AWAY; }
   }
 }
 

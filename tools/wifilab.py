@@ -46,7 +46,12 @@ class Wifi:
         data = bytes(data)
         for i in range(0, len(data), 160):          # its ring holds 256
             p = data[i:i + 160]
-            self.cmd([0x0C, 0, *len(p).to_bytes(3, "big"), 0], p)
+            try:
+                self.cmd([0x0C, 0, *len(p).to_bytes(3, "big"), 0], p)
+            except IOError as e:
+                if "status 2" in str(e):            # the stock OS refuses 0Ch until 09h switched MIDI over SCSI on
+                    raise IOError("MIDI over SCSI is off: use `with Wifi(ip) as lab:` (a cold boot starts it off)") from e
+                raise
 
     def sx(self, body):
         self.send([0xF0, 0x7D, 0x53, *body, 0xF7])

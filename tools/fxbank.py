@@ -81,7 +81,7 @@ def bank():
         # MFX REV menu, src/rosetta_rvui.asm) + REV HALL
         ("REVERSE", [], [], (34, None, 0)),       # 0.39 s
         ("REV HALL", hall, [], (40, None, 0)),    # the hall's tail flipped: swells into the note
-    ] + [p + (None,) for p in new047()] + [p + (None,) for p in drive()]
+    ] + [p + (None,) for p in new047()] + [p + (None,) for p in drive()] + crush()
 
 
 def dense(taps):
@@ -165,6 +165,17 @@ def drive():
     return [("DRIVE", [(1, 0.9, FB, 2), (2, -0.08, L, 2), (3, -0.08, R, 2)], [])]
 
 
+def crush():
+    """CRUSH presets (0.50, src/rosetta_crush.asm): no taps; the line records the send, the CPU masks bits off and
+    holds samples (decimator), a voice plays it back ~25 ms late, the voices' dry off. rev = ("crush", bits, rate step):
+    step = new samples per 256 at 44.1 kHz (0 = every one). TIME scales the rate, RATE the bits."""
+    hz = lambda f: int(round(256 * f / SR))
+    return [("LO-FI", [], [], ("crush", 12, hz(26040))),    # 12 bits, 26 kHz: the classic drum sampler grit
+            ("8 BIT", [], [], ("crush", 8, hz(16000))),
+            ("CRUSH", [], [], ("crush", 5, 0)),             # bits only
+            ("DECIM", [], [], ("crush", 16, hz(5500)))]     # rate only: aliasing, no bit noise
+
+
 BLEND = "DRIVE"        # RATE scales its output taps (src/rosetta_tap.asm st_set: the menu code is full)
 
 
@@ -207,7 +218,9 @@ def nasm(presets):
            "        db NPRESETS",
            "rev_tab:"]
     for name, static, mods, rev in presets:
-        if rev:
+        if rev and rev[0] == "crush":
+            out.append(f"        db 2, {rev[1]}, {rev[2]}, 0   ; {name}")
+        elif rev:
             out.append(f"        db 1, {rev[0]}, {1 if rev[1] else 0}, {rev[2]}   ; {name}")
         else:
             out.append(f"        db 0, 0, 0, 0             ; {name}")
@@ -222,7 +235,7 @@ def nasm(presets):
         used = [fn for fn, *_ in static] + [f for m in mods for f in (m["fne"], m["fno"])]
         assert len(used) == len(set(used)) and all(f in FNS for f in used), name
         assert len(mods) <= 4
-        fbm = rev[1] if rev and rev[1] else fbmax(static, mods)   # REV ECHO: FEEDBACK = reverse repeats
+        fbm = rev[1] if rev and rev[0] != "crush" and rev[1] else fbmax(static, mods)   # REV ECHO: FEEDBACK = reverse repeats
         same = first.setdefault(repr(static), i) if len(static) > 6 else i
         if same != i:
             out.append(f"fxp{i}:   db '{name:<8}', {fbm}, {len(static) | 0x80}, 0\n        dw fxp{same} + 11 + LOREL")

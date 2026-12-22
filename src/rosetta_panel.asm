@@ -11,6 +11,8 @@
 ;      byte 2 = 1: the 8 custom characters, 1-4 / = 2: 5-8 (32 bytes each, 8 rows per character)
 ;      byte 2 = 4: the effect's settings (src/rosetta_fxpage.asm); first byte 0 = not loaded yet
 ;      byte 2 = 3: mode, page, [762D], [762E], Rosetta's version (2 bytes), its letter
+;      byte 2 >= 5 (0.49J): 36 bytes of 2D95:xxyy, yy = byte 2, xx = byte 3. Read only: the voice table (2D95:9F80, 32 x 1BCh)
+;      for the panel's scope (+0A channel, +0B key, +10C envelope stage, +128 loudness 0-3FFF). Low byte 0-4 can't be asked.
 ;  - 0FE4:BEFE, remote command 20h after its 5 data bytes: +C. CDB byte 1 = 13h = two MIDI messages, 3 bytes each,
 ;      CDB 2-4 and data 0-2 (first byte 0 = none).
 ; +F, every main-loop tick (lfo_hook, DS = 0): plays the mailbox when the MIDI IN plug is between two messages, and puts
@@ -157,6 +159,8 @@ inq:    mov di, BUF
         cmp al, 4
         je .fx
         push ds
+        cmp al, 5
+        jae .pk
         cmp al, 3
         je .st
         mov si, cg
@@ -198,6 +202,13 @@ inq:    mov di, BUF
         stosw
         mov al, LINE_CH       ; 'C' = the colour line
         stosb
+        pop ds
+        retf
+
+.pk:    mov si, [CDB + 2]     ; read only, so any address is harmless
+        push 0x2D95
+        pop ds
+        rep movsb
         pop ds
         retf
 

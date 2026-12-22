@@ -21,6 +21,7 @@ const Theme THEMES[] = {
 const int NTHEMES = sizeof THEMES / sizeof *THEMES;
 
 namespace theme {
+static int saver = 0;                                // the screen saver (the scopes) after this many minutes, 0 = never
 static bool plain = false;                           // plain = always the S2000's own 16 x 2 letters, never a list
 static int now = 0; static uint16_t ramp[256], glow[256], bg, off, dim, bar, barInk;
 static uint16_t c565(uint32_t c) { return (c >> 8 & 0xF800) | (c >> 5 & 0x07E0) | (c >> 3 & 0x001F); }
@@ -36,8 +37,8 @@ static void use(int i) {
 }
 static uint16_t ink(int x, int y, uint32_t ms) { const Theme& t = THEMES[now]; return ramp[(x * t.xw / 428 + y * t.yw / 142 - (t.slow ? ms / t.slow : 0)) & 255]; }
 static bool flows() { return THEMES[now].slow; }
-static void load() { Preferences p; p.begin("look", true); use(p.getInt("theme", 0)); plain = p.getBool("plain", false); p.end(); }
-static void save() { Preferences p; p.begin("look", false); if (p.getInt("theme", -1) != now) p.putInt("theme", now); if (p.getBool("plain", false) != plain) p.putBool("plain", plain); p.end(); }
+static void load() { Preferences p; p.begin("look", true); use(p.getInt("theme", 0)); plain = p.getBool("plain", false); saver = p.getInt("saver", 0); p.end(); }
+static void save() { Preferences p; p.begin("look", false); if (p.getInt("theme", -1) != now) p.putInt("theme", now); if (p.getBool("plain", false) != plain) p.putBool("plain", plain); if (p.getInt("saver", 0) != saver) p.putInt("saver", saver); p.end(); }
 }  // namespace theme
 
 // ---------------------------------------------------------------- lists: Rosetta's menus (src/rosetta_prog.asm: a_title, g_names)

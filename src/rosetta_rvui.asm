@@ -65,7 +65,7 @@ rv_isrev:
         xor bh, bh
         shl bx, 1
         shl bx, 1
-        cmp byte [cs:rev_tab + bx], 0
+        test byte [cs:rev_tab + bx], 1    ; (2 = CRUSH: not a REV type)
         ret
 
 ; si = this page's field al (0-3)

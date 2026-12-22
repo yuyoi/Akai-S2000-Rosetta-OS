@@ -437,3 +437,45 @@ with an ESP32-S3 as initiator (ID 7, no ATN, no messages out); a call takes 1.5-
   voices 0, 10h, 15h, 17h kept away from MIDI notes (input writers + monitor), and the trigger latch bypassed.
 - 0FE4:53EB loads delay preset 2 ("recording") and 53D4 waits one full line period; which takes call it is not known yet
   (if every take does, the Rosetta effect is off while recording).
+
+## FILTER on the delay line (hw lab 2026-12-22, 0.49C, tools/lab/filtbus.py through the panel, model tools/fxfilter.py)
+Idea from the M-DC1 lane: feedback taps 1-2 samples long make the line itself a 2-pole resonant low-pass,
+H = 1 / (1 - a1 z^-1 - a2 z^-2), a1 split over two taps (one tap stops below 1.0).
+- **Feedback taps run one sample shorter than set**: set 1 = nothing heard (0 dB everywhere), set 2 = a real
+  1-sample loop (one tap 0.5: within 0.1-0.5 dB of 1/(1 - 0.5 z^-1), three runs), set 3 = 2 samples. So the filter
+  is taps set to 2, 2 and 3. (fxbank's "delay >= 2" was right for feedback.)
+- **It works**: GUEST 1 with those taps at 4.7 kHz, resonance 0.5: measured response within 0.2-0.3 dB of the
+  model, peak 4640 Hz (model ~4700). 2.3 kHz res 0.8 and 1.1 kHz res 0.5: 1.0-2.7 dB (reference near the floor).
+- **The catch is level**: an all-pole low-pass has gain 1 / (1 - a1 - a2) at the bottom: +15 dB at 4.7 kHz,
+  ~+48 dB at 1.1 kHz, +68 / +81 dB at 533 / 257 Hz with resonance 0.8. The line clips (hard) above that, so the
+  send has to come down by the same amount. Send byte 1-7Fh = 42 dB of range; a normal note at WET 99 already
+  needs ~15-20 dB less. Below ~1.5 kHz the lab needed MIDI volume (CC 7) down too, and the dry is still there:
+  the S2000 rewrites a voice's dry L/R all the time (a write over the lab mailbox reads back unchanged).
+- **Noise** (model, the 16-bit store rounding, not the quiet input): 32 dB under the signal at 257 Hz, 38-42 at
+  533, 47 at 1.1 k, 54 at 2.3 k. After a note only a DC offset / a hum ~7 dB over the floor stays.
+- To make it an effect: (1) dry off for the voices that feed it (program stereo level 0, or an OS hook after the
+  ~15 ms level writes), (2) send per pass = base x (1 - a1 - a2) so the loudness holds when the cutoff moves, with a
+  fixed voice level drop for the bottom 25 dB the send can't reach, (3) cutoff / resonance / env from CC 74/71/12/75
+  every 2 ms tick, a2 written before a1 when closing (stays stable between the writes). Under ~300 Hz it clips: drive.
+- Lab over Wi-Fi: tools/lab/labcore.py PANEL=address sends the lab SysEx through the panel's POST /sx (pokes batched,
+  peeks answer in the same reply). The panel waits for an answer to every message but a poke, so select = CC 102.
+
+## CRUSH: bit crusher + decimator on the CPU (0.50 work, hw 12-22)
+- Route (src/rosetta_crush.asm): the delay line records the voices' send (as REVERSE). The hi tick copies every 256 new
+  samples out (OS DMA 2345:1AA0), masks low bits (BITS) and holds samples (sample-and-hold, 8-bit phase: the
+  decimator), copies them to a 16K-word ring at FE0000 (1AC8). Voice 29 loops the ring at rate 1000h, cr_lat = 1088
+  samples behind the line. No drift: hw ran with 0 late slices in every take.
+- Presets (rev_tab byte 0 = 2): LO-FI 12 bit 26 kHz, 8 BIT 8 bit 16 kHz, CRUSH 5 bit, DECIM 16 bit 5.5 kHz. TIME scales
+  the rate, RATE the bits, WET is the drive (the line peaks ~-5 dBFS for a hot saw at WET 99).
+- Measured in one recording (tools/lab/crushcal.py): 27.7 ms after the clean note (+-1.6), level 0.0 dB with the ring
+  voice at envelope level 7FFFh (3200h = -8.4 dB, 741Ah = -1.2 dB). The copy is inverted (the line is): no matter, fully wet.
+- Main-loop gaps on hw (maxgap, with lab traffic): up to 29 ticks = 15 ms. That sets cr_lat (gap + a slice).
+- DRY OFF: the OS writes a voice's dry L/R (reg 7 word 0) only at 2345:5385, inside 536C-5387, right before the send
+  (send84). Zeroing it afterwards from kfx_send left one or two samples of dry out at every voice update (~2 ms):
+  needles on the output (hw: 1000+ steep steps in 1.4 s, gone with the hook). The hook now: 2345:5377 `ja` -> 5380,
+  5380 = `pop bx / lcall dry_out / ret`; both ways of the stock gate meet there with ZF = 1 for "no dry"
+  (0:8539+[si+86] bit 0, the stereo-mix-off table; [si+86] = 2 for normal voices, so the stock gate never mutes them).
+- The divide-error vector: the OS sets 2345:170B at boot. The 12-18 crash reporter is gone (hi code space); int0_os
+  puts the OS's own back (a hot swap from 0.34-0.49 builds left it pointing into the hi code).
+- Hi code space: 8 bytes left before kn_blk's 1 KB block at 4400h. The next effect needs room (live reverse history
+  starts at 4800h).

@@ -9,8 +9,9 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms));let bad=0;const check=(ok,t)=>{
  const ws=new WebSocket(t.webSocketDebuggerUrl);await new Promise(r=>ws.onopen=r);let id=0;const wait={},errs=[];
  ws.onmessage=e=>{const m=JSON.parse(e.data);if(m.id)wait[m.id](m);if(m.method=='Runtime.exceptionThrown')errs.push(m.params.exceptionDetails.exception?.description||m.params.exceptionDetails.text)};
  const cdp=(method,params={})=>new Promise(r=>{wait[++id]=r;ws.send(JSON.stringify({id,method,params}))});
- const js=async x=>{const m=await cdp('Runtime.evaluate',{expression:x,awaitPromise:true,returnByValue:true});if(m.result.exceptionDetails)throw Error(m.result.exceptionDetails.exception?.description);return m.result.result.value};
- const until=async(x,ms=60000)=>{const a=Date.now();while(Date.now()-a<ms){if(await js(x))return true;await sleep(100)}console.log('   gave up on',x,'| status:',await js("$('s').textContent"));return false};
+ const js=async x=>{if(process.env.WEB=='emu')x=`(async()=>await eval(${JSON.stringify(x)}))()`;   // the page's own Promise stand-in is not one CDP can wait for
+ const m=await cdp('Runtime.evaluate',{expression:x,awaitPromise:true,returnByValue:true});if(m.result.exceptionDetails)throw Error(m.result.exceptionDetails.exception?.description);return m.result.result.value};
+ const until=async(x,ms=60000)=>{const a=Date.now();while(Date.now()-a<ms){if(await js(x).catch(()=>false))return true;await sleep(100)}console.log('   gave up on',x,'| status:',await js("$('s').textContent"));return false};
  await cdp('Runtime.enable');await cdp('Page.enable');await cdp('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:2,mobile:true});await cdp('Page.addScriptToEvaluateOnNewDocument',{source:"window.midi=[];window.WebSocket=class{constructor(){this.readyState=1}send(b){midi.push([...b]);this.p=(this.p||Promise.resolve()).then(()=>fetch('/midi',{method:'POST',body:b}))}}"});await cdp('Page.navigate',{url:URL_});await sleep(800);
  const idle="!busy&&!Object.keys(want).length&&now&&!$('r0').disabled",fresh="read(item).then(s=>JSON.stringify(s))";
  check(await until(idle),'the page reads the S2000: '+await js("$('p').options.length+' programs, '+$('p').selectedOptions[0].text+', '+now.k.length+' keygroups'"));
