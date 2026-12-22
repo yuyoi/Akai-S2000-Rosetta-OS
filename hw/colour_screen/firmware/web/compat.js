@@ -342,21 +342,32 @@
       });
     });
     // a knob that drags badly on an old tablet: the first 3 drags on a slider are written down and told to the panel (/jserr)
+    // while a drag is traced: how often the screen gets a new frame, and how much of the time goes to the page's own scripts
+    var FR = null, raf0 = W.requestAnimationFrame ? W.requestAnimationFrame.bind(W) : null;
+    if (oldOne && raf0) {
+      var timed = function (f) { return typeof f != 'function' ? f : function () { var a = Date.now(); try { return f.apply(this, arguments); } finally { if (FR) { var d = Date.now() - a; FR.js += d; if (d > FR.top) FR.top = d; } } }; };
+      W.requestAnimationFrame = function (f) { return raf0(timed(f)); };
+      var st0 = W.setTimeout, si0 = W.setInterval;
+      W.setTimeout = function (f, ms) { var a = [].slice.call(arguments); a[0] = timed(f); return st0.apply(W, a); };
+      W.setInterval = function (f, ms) { var a = [].slice.call(arguments); a[0] = timed(f); return si0.apply(W, a); };
+    }
     var TR = null, nTR = 0, slider = function (el) { for (var n = el; n && n.nodeType == 1; n = n.parentNode) if (n.getAttribute('role') == 'slider') return n; return null; };
     var trace = function (el) {
       var s = slider(el); if (!s || nTR >= 3 || TR) return; nTR++;
+      if (raf0) { FR = { js: 0, top: 0, last: 0, gaps: [] }; var loop = function () { if (!FR) return; var n = Date.now(); if (FR.last) FR.gaps.push(n - FR.last); FR.last = n; raf0(loop); }; raf0(loop); }
       var at = Date.now(), last = 0, gaps = [], hand = [], seq = [], vals = [], kinds = {}, ids = {}, downs = 0, raw = 0, y0 = null, y1 = null;
       TR = { ev: function (type, id, kind, src, ms, target) {
           var now = Date.now() - at; kinds[kind] = 1; ids[id] = 1;
           if (type == 'pointerdown') downs++;
           if (type == 'pointermove') { if (last) gaps.push(now - last); last = now; hand.push(ms); if (y0 == null) y0 = src.clientY; y1 = src.clientY; vals.push(s.getAttribute('aria-valuenow')); }
-          if (seq.length < 20 && !/over|out|enter|leave|capture/.test(type)) seq.push(type.slice(7, 9) + id + '@' + now + (ms > 8 ? '!' + ms : ''));
+          if (seq.length < 8 && !/over|out|enter|leave|capture/.test(type)) seq.push(type.slice(7, 9) + id + '@' + now + (ms > 8 ? '!' + ms : ''));
           if (type == 'pointerup' || type == 'pointercancel') done(type);
         }, raw: function () { raw++; } };
       var mx = function (a) { return a.length ? Math.max.apply(null, a) : 0; }, av = function (a) { var x = 0; a.forEach(function (v) { x += v; }); return a.length ? Math.round(x / a.length) : 0; };
-      var done = function (how) { if (!TR) return; TR = null; clearTimeout(tm);
+      var done = function (how) { if (!TR) return; TR = null; clearTimeout(tm); var fr = FR; FR = null; var took = Date.now() - at;
         tell('drag ' + nTR + ' on ' + (s.getAttribute('aria-label') || s.id || s.className) + ' ' + (Date.now() - at) + ' ms, ended by ' + how + '; finger moves ' + raw + ', pointer moves ' + (gaps.length + 1) +
           ', gap avg/max ' + av(gaps) + '/' + mx(gaps) + ' ms, page took avg/max ' + av(hand) + '/' + mx(hand) + ' ms, downs ' + downs + ', ids ' + O.keys(ids) + ', kinds ' + O.keys(kinds) +
+          (fr ? ', frames ' + fr.gaps.length + ' gap avg/max ' + av(fr.gaps) + '/' + mx(fr.gaps) + ' ms, page scripts ' + Math.round(100 * fr.js / Math.max(1, took)) + '% of the time, longest ' + fr.top + ' ms' : '') +
           ', y ' + Math.round(y0) + '>' + Math.round(y1) + ', values ' + vals.filter(function (v, i) { return i % Math.max(1, Math.ceil(vals.length / 12)) == 0; }).join(' ') + ' | ' + seq.join(' ')); };
       var tm = setTimeout(function () { done('3 s'); }, 3000);
     };
@@ -386,6 +397,14 @@
       }
       return false;
     };
+    var noTouch = function (el) {
+      for (var n = el; n && n.nodeType == 1; n = n.parentNode) {
+        if (n === D.documentElement || n === D.body) break;
+        if (n.getAttribute('role') == 'slider') return true;
+        for (var i = 0; i < (W.__TA || []).length; i++) if (n.matches(W.__TA[i])) return true;
+      }
+      return false;
+    };
     var tid = function (t) { return 2 + t.identifier; }, moved = {};
     D.addEventListener('touchstart', function (ev) {
       lastTouch = Date.now();
@@ -395,8 +414,9 @@
         downAt[id] = { t: el, x: t.clientX, y: t.clientY, at: Date.now(), grab: grabs(el) }; cap[id] = el; moved[id] = 0;
         fire('pointerover', el, t, id, 'touch', 0, 1); fire('pointerenter', el, t, id, 'touch', 0, 1);
         trace(el); fire('pointerdown', el, t, id, 'touch', 0, 1);
+        if (noTouch(el) && ev.cancelable) ev.preventDefault();   // old Chrome would turn a held finger into a long press and cancel the drag
       });
-    }, true);
+    }, { passive: false, capture: true });
     D.addEventListener('touchmove', function (ev) {
       lastTouch = Date.now(); var stop = false;
       each(ev.changedTouches, function (t) { var id = tid(t), d = downAt[id]; if (!d) return; if (Math.abs(t.clientX - d.x) + Math.abs(t.clientY - d.y) > 10) moved[id] = 1; if (d.grab) stop = true; fire('pointermove', cap[id] || D.elementFromPoint(t.clientX, t.clientY) || d.t, t, id, 'touch', -1, 1); });

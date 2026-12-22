@@ -637,6 +637,24 @@ static const char WEB_PAGE[] PROGMEM = R"WPAGE(<!doctype html><html lang=en><met
                     } });
             });
         });
+        var FR = null, raf0 = W.requestAnimationFrame ? W.requestAnimationFrame.bind(W) : null;
+        if (oldOne && raf0) {
+            var timed = function (f) { return typeof f != 'function' ? f : function () { var a = Date.now(); try {
+                return f.apply(this, arguments);
+            }
+            finally {
+                if (FR) {
+                    var d = Date.now() - a;
+                    FR.js += d;
+                    if (d > FR.top)
+                        FR.top = d;
+                }
+            } }; };
+            W.requestAnimationFrame = function (f) { return raf0(timed(f)); };
+            var st0 = W.setTimeout, si0 = W.setInterval;
+            W.setTimeout = function (f, ms) { var a = [].slice.call(arguments); a[0] = timed(f); return st0.apply(W, a); };
+            W.setInterval = function (f, ms) { var a = [].slice.call(arguments); a[0] = timed(f); return si0.apply(W, a); };
+        }
         var TR = null, nTR = 0, slider = function (el) { for (var n = el; n && n.nodeType == 1; n = n.parentNode)
             if (n.getAttribute('role') == 'slider')
                 return n; return null; };
@@ -645,6 +663,13 @@ static const char WEB_PAGE[] PROGMEM = R"WPAGE(<!doctype html><html lang=en><met
             if (!s || nTR >= 3 || TR)
                 return;
             nTR++;
+            if (raf0) {
+                FR = { js: 0, top: 0, last: 0, gaps: [] };
+                var loop = function () { if (!FR)
+                    return; var n = Date.now(); if (FR.last)
+                    FR.gaps.push(n - FR.last); FR.last = n; raf0(loop); };
+                raf0(loop);
+            }
             var at = Date.now(), last = 0, gaps = [], hand = [], seq = [], vals = [], kinds = {}, ids = {}, downs = 0, raw = 0, y0 = null, y1 = null;
             TR = { ev: function (type, id, kind, src, ms, target) {
                     var now = Date.now() - at;
@@ -662,7 +687,7 @@ static const char WEB_PAGE[] PROGMEM = R"WPAGE(<!doctype html><html lang=en><met
                         y1 = src.clientY;
                         vals.push(s.getAttribute('aria-valuenow'));
                     }
-                    if (seq.length < 20 && !/over|out|enter|leave|capture/.test(type))
+                    if (seq.length < 8 && !/over|out|enter|leave|capture/.test(type))
                         seq.push(type.slice(7, 9) + id + '@' + now + (ms > 8 ? '!' + ms : ''));
                     if (type == 'pointerup' || type == 'pointercancel')
                         done(type);
@@ -673,8 +698,12 @@ static const char WEB_PAGE[] PROGMEM = R"WPAGE(<!doctype html><html lang=en><met
                     return;
                 TR = null;
                 clearTimeout(tm);
+                var fr = FR;
+                FR = null;
+                var took = Date.now() - at;
                 tell('drag ' + nTR + ' on ' + (s.getAttribute('aria-label') || s.id || s.className) + ' ' + (Date.now() - at) + ' ms, ended by ' + how + '; finger moves ' + raw + ', pointer moves ' + (gaps.length + 1) +
                     ', gap avg/max ' + av(gaps) + '/' + mx(gaps) + ' ms, page took avg/max ' + av(hand) + '/' + mx(hand) + ' ms, downs ' + downs + ', ids ' + O.keys(ids) + ', kinds ' + O.keys(kinds) +
+                    (fr ? ', frames ' + fr.gaps.length + ' gap avg/max ' + av(fr.gaps) + '/' + mx(fr.gaps) + ' ms, page scripts ' + Math.round(100 * fr.js / Math.max(1, took)) + '% of the time, longest ' + fr.top + ' ms' : '') +
                     ', y ' + Math.round(y0) + '>' + Math.round(y1) + ', values ' + vals.filter(function (v, i) { return i % Math.max(1, Math.ceil(vals.length / 12)) == 0; }).join(' ') + ' | ' + seq.join(' '));
             };
             var tm = setTimeout(function () { done('3 s'); }, 3000);
@@ -731,6 +760,18 @@ static const char WEB_PAGE[] PROGMEM = R"WPAGE(<!doctype html><html lang=en><met
             }
             return false;
         };
+        var noTouch = function (el) {
+            for (var n = el; n && n.nodeType == 1; n = n.parentNode) {
+                if (n === D.documentElement || n === D.body)
+                    break;
+                if (n.getAttribute('role') == 'slider')
+                    return true;
+                for (var i = 0; i < (W.__TA || []).length; i++)
+                    if (n.matches(W.__TA[i]))
+                        return true;
+            }
+            return false;
+        };
         var tid = function (t) { return 2 + t.identifier; }, moved = {};
         D.addEventListener('touchstart', function (ev) {
             lastTouch = Date.now();
@@ -745,8 +786,10 @@ static const char WEB_PAGE[] PROGMEM = R"WPAGE(<!doctype html><html lang=en><met
                 fire('pointerenter', el, t, id, 'touch', 0, 1);
                 trace(el);
                 fire('pointerdown', el, t, id, 'touch', 0, 1);
+                if (noTouch(el) && ev.cancelable)
+                    ev.preventDefault();
             });
-        }, true);
+        }, { passive: false, capture: true });
         D.addEventListener('touchmove', function (ev) {
             lastTouch = Date.now();
             var stop = false;
@@ -2177,6 +2220,24 @@ static const char WEB_KNOBS[] PROGMEM = R"WKNOB(<!doctype html><html lang=en><me
                     } });
             });
         });
+        var FR = null, raf0 = W.requestAnimationFrame ? W.requestAnimationFrame.bind(W) : null;
+        if (oldOne && raf0) {
+            var timed = function (f) { return typeof f != 'function' ? f : function () { var a = Date.now(); try {
+                return f.apply(this, arguments);
+            }
+            finally {
+                if (FR) {
+                    var d = Date.now() - a;
+                    FR.js += d;
+                    if (d > FR.top)
+                        FR.top = d;
+                }
+            } }; };
+            W.requestAnimationFrame = function (f) { return raf0(timed(f)); };
+            var st0 = W.setTimeout, si0 = W.setInterval;
+            W.setTimeout = function (f, ms) { var a = [].slice.call(arguments); a[0] = timed(f); return st0.apply(W, a); };
+            W.setInterval = function (f, ms) { var a = [].slice.call(arguments); a[0] = timed(f); return si0.apply(W, a); };
+        }
         var TR = null, nTR = 0, slider = function (el) { for (var n = el; n && n.nodeType == 1; n = n.parentNode)
             if (n.getAttribute('role') == 'slider')
                 return n; return null; };
@@ -2185,6 +2246,13 @@ static const char WEB_KNOBS[] PROGMEM = R"WKNOB(<!doctype html><html lang=en><me
             if (!s || nTR >= 3 || TR)
                 return;
             nTR++;
+            if (raf0) {
+                FR = { js: 0, top: 0, last: 0, gaps: [] };
+                var loop = function () { if (!FR)
+                    return; var n = Date.now(); if (FR.last)
+                    FR.gaps.push(n - FR.last); FR.last = n; raf0(loop); };
+                raf0(loop);
+            }
             var at = Date.now(), last = 0, gaps = [], hand = [], seq = [], vals = [], kinds = {}, ids = {}, downs = 0, raw = 0, y0 = null, y1 = null;
             TR = { ev: function (type, id, kind, src, ms, target) {
                     var now = Date.now() - at;
@@ -2202,7 +2270,7 @@ static const char WEB_KNOBS[] PROGMEM = R"WKNOB(<!doctype html><html lang=en><me
                         y1 = src.clientY;
                         vals.push(s.getAttribute('aria-valuenow'));
                     }
-                    if (seq.length < 20 && !/over|out|enter|leave|capture/.test(type))
+                    if (seq.length < 8 && !/over|out|enter|leave|capture/.test(type))
                         seq.push(type.slice(7, 9) + id + '@' + now + (ms > 8 ? '!' + ms : ''));
                     if (type == 'pointerup' || type == 'pointercancel')
                         done(type);
@@ -2213,8 +2281,12 @@ static const char WEB_KNOBS[] PROGMEM = R"WKNOB(<!doctype html><html lang=en><me
                     return;
                 TR = null;
                 clearTimeout(tm);
+                var fr = FR;
+                FR = null;
+                var took = Date.now() - at;
                 tell('drag ' + nTR + ' on ' + (s.getAttribute('aria-label') || s.id || s.className) + ' ' + (Date.now() - at) + ' ms, ended by ' + how + '; finger moves ' + raw + ', pointer moves ' + (gaps.length + 1) +
                     ', gap avg/max ' + av(gaps) + '/' + mx(gaps) + ' ms, page took avg/max ' + av(hand) + '/' + mx(hand) + ' ms, downs ' + downs + ', ids ' + O.keys(ids) + ', kinds ' + O.keys(kinds) +
+                    (fr ? ', frames ' + fr.gaps.length + ' gap avg/max ' + av(fr.gaps) + '/' + mx(fr.gaps) + ' ms, page scripts ' + Math.round(100 * fr.js / Math.max(1, took)) + '% of the time, longest ' + fr.top + ' ms' : '') +
                     ', y ' + Math.round(y0) + '>' + Math.round(y1) + ', values ' + vals.filter(function (v, i) { return i % Math.max(1, Math.ceil(vals.length / 12)) == 0; }).join(' ') + ' | ' + seq.join(' '));
             };
             var tm = setTimeout(function () { done('3 s'); }, 3000);
@@ -2271,6 +2343,18 @@ static const char WEB_KNOBS[] PROGMEM = R"WKNOB(<!doctype html><html lang=en><me
             }
             return false;
         };
+        var noTouch = function (el) {
+            for (var n = el; n && n.nodeType == 1; n = n.parentNode) {
+                if (n === D.documentElement || n === D.body)
+                    break;
+                if (n.getAttribute('role') == 'slider')
+                    return true;
+                for (var i = 0; i < (W.__TA || []).length; i++)
+                    if (n.matches(W.__TA[i]))
+                        return true;
+            }
+            return false;
+        };
         var tid = function (t) { return 2 + t.identifier; }, moved = {};
         D.addEventListener('touchstart', function (ev) {
             lastTouch = Date.now();
@@ -2285,8 +2369,10 @@ static const char WEB_KNOBS[] PROGMEM = R"WKNOB(<!doctype html><html lang=en><me
                 fire('pointerenter', el, t, id, 'touch', 0, 1);
                 trace(el);
                 fire('pointerdown', el, t, id, 'touch', 0, 1);
+                if (noTouch(el) && ev.cancelable)
+                    ev.preventDefault();
             });
-        }, true);
+        }, { passive: false, capture: true });
         D.addEventListener('touchmove', function (ev) {
             lastTouch = Date.now();
             var stop = false;
@@ -3939,6 +4025,24 @@ static const char WEB_SPACE[] PROGMEM = R"WSPAC(<!doctype html><html lang=en><me
                     } });
             });
         });
+        var FR = null, raf0 = W.requestAnimationFrame ? W.requestAnimationFrame.bind(W) : null;
+        if (oldOne && raf0) {
+            var timed = function (f) { return typeof f != 'function' ? f : function () { var a = Date.now(); try {
+                return f.apply(this, arguments);
+            }
+            finally {
+                if (FR) {
+                    var d = Date.now() - a;
+                    FR.js += d;
+                    if (d > FR.top)
+                        FR.top = d;
+                }
+            } }; };
+            W.requestAnimationFrame = function (f) { return raf0(timed(f)); };
+            var st0 = W.setTimeout, si0 = W.setInterval;
+            W.setTimeout = function (f, ms) { var a = [].slice.call(arguments); a[0] = timed(f); return st0.apply(W, a); };
+            W.setInterval = function (f, ms) { var a = [].slice.call(arguments); a[0] = timed(f); return si0.apply(W, a); };
+        }
         var TR = null, nTR = 0, slider = function (el) { for (var n = el; n && n.nodeType == 1; n = n.parentNode)
             if (n.getAttribute('role') == 'slider')
                 return n; return null; };
@@ -3947,6 +4051,13 @@ static const char WEB_SPACE[] PROGMEM = R"WSPAC(<!doctype html><html lang=en><me
             if (!s || nTR >= 3 || TR)
                 return;
             nTR++;
+            if (raf0) {
+                FR = { js: 0, top: 0, last: 0, gaps: [] };
+                var loop = function () { if (!FR)
+                    return; var n = Date.now(); if (FR.last)
+                    FR.gaps.push(n - FR.last); FR.last = n; raf0(loop); };
+                raf0(loop);
+            }
             var at = Date.now(), last = 0, gaps = [], hand = [], seq = [], vals = [], kinds = {}, ids = {}, downs = 0, raw = 0, y0 = null, y1 = null;
             TR = { ev: function (type, id, kind, src, ms, target) {
                     var now = Date.now() - at;
@@ -3964,7 +4075,7 @@ static const char WEB_SPACE[] PROGMEM = R"WSPAC(<!doctype html><html lang=en><me
                         y1 = src.clientY;
                         vals.push(s.getAttribute('aria-valuenow'));
                     }
-                    if (seq.length < 20 && !/over|out|enter|leave|capture/.test(type))
+                    if (seq.length < 8 && !/over|out|enter|leave|capture/.test(type))
                         seq.push(type.slice(7, 9) + id + '@' + now + (ms > 8 ? '!' + ms : ''));
                     if (type == 'pointerup' || type == 'pointercancel')
                         done(type);
@@ -3975,8 +4086,12 @@ static const char WEB_SPACE[] PROGMEM = R"WSPAC(<!doctype html><html lang=en><me
                     return;
                 TR = null;
                 clearTimeout(tm);
+                var fr = FR;
+                FR = null;
+                var took = Date.now() - at;
                 tell('drag ' + nTR + ' on ' + (s.getAttribute('aria-label') || s.id || s.className) + ' ' + (Date.now() - at) + ' ms, ended by ' + how + '; finger moves ' + raw + ', pointer moves ' + (gaps.length + 1) +
                     ', gap avg/max ' + av(gaps) + '/' + mx(gaps) + ' ms, page took avg/max ' + av(hand) + '/' + mx(hand) + ' ms, downs ' + downs + ', ids ' + O.keys(ids) + ', kinds ' + O.keys(kinds) +
+                    (fr ? ', frames ' + fr.gaps.length + ' gap avg/max ' + av(fr.gaps) + '/' + mx(fr.gaps) + ' ms, page scripts ' + Math.round(100 * fr.js / Math.max(1, took)) + '% of the time, longest ' + fr.top + ' ms' : '') +
                     ', y ' + Math.round(y0) + '>' + Math.round(y1) + ', values ' + vals.filter(function (v, i) { return i % Math.max(1, Math.ceil(vals.length / 12)) == 0; }).join(' ') + ' | ' + seq.join(' '));
             };
             var tm = setTimeout(function () { done('3 s'); }, 3000);
@@ -4033,6 +4148,18 @@ static const char WEB_SPACE[] PROGMEM = R"WSPAC(<!doctype html><html lang=en><me
             }
             return false;
         };
+        var noTouch = function (el) {
+            for (var n = el; n && n.nodeType == 1; n = n.parentNode) {
+                if (n === D.documentElement || n === D.body)
+                    break;
+                if (n.getAttribute('role') == 'slider')
+                    return true;
+                for (var i = 0; i < (W.__TA || []).length; i++)
+                    if (n.matches(W.__TA[i]))
+                        return true;
+            }
+            return false;
+        };
         var tid = function (t) { return 2 + t.identifier; }, moved = {};
         D.addEventListener('touchstart', function (ev) {
             lastTouch = Date.now();
@@ -4047,8 +4174,10 @@ static const char WEB_SPACE[] PROGMEM = R"WSPAC(<!doctype html><html lang=en><me
                 fire('pointerenter', el, t, id, 'touch', 0, 1);
                 trace(el);
                 fire('pointerdown', el, t, id, 'touch', 0, 1);
+                if (noTouch(el) && ev.cancelable)
+                    ev.preventDefault();
             });
-        }, true);
+        }, { passive: false, capture: true });
         D.addEventListener('touchmove', function (ev) {
             lastTouch = Date.now();
             var stop = false;
@@ -5900,6 +6029,24 @@ static const char WEB_SOUNDS[] PROGMEM = R"WSOUN(<!doctype html><html lang=en><m
                     } });
             });
         });
+        var FR = null, raf0 = W.requestAnimationFrame ? W.requestAnimationFrame.bind(W) : null;
+        if (oldOne && raf0) {
+            var timed = function (f) { return typeof f != 'function' ? f : function () { var a = Date.now(); try {
+                return f.apply(this, arguments);
+            }
+            finally {
+                if (FR) {
+                    var d = Date.now() - a;
+                    FR.js += d;
+                    if (d > FR.top)
+                        FR.top = d;
+                }
+            } }; };
+            W.requestAnimationFrame = function (f) { return raf0(timed(f)); };
+            var st0 = W.setTimeout, si0 = W.setInterval;
+            W.setTimeout = function (f, ms) { var a = [].slice.call(arguments); a[0] = timed(f); return st0.apply(W, a); };
+            W.setInterval = function (f, ms) { var a = [].slice.call(arguments); a[0] = timed(f); return si0.apply(W, a); };
+        }
         var TR = null, nTR = 0, slider = function (el) { for (var n = el; n && n.nodeType == 1; n = n.parentNode)
             if (n.getAttribute('role') == 'slider')
                 return n; return null; };
@@ -5908,6 +6055,13 @@ static const char WEB_SOUNDS[] PROGMEM = R"WSOUN(<!doctype html><html lang=en><m
             if (!s || nTR >= 3 || TR)
                 return;
             nTR++;
+            if (raf0) {
+                FR = { js: 0, top: 0, last: 0, gaps: [] };
+                var loop = function () { if (!FR)
+                    return; var n = Date.now(); if (FR.last)
+                    FR.gaps.push(n - FR.last); FR.last = n; raf0(loop); };
+                raf0(loop);
+            }
             var at = Date.now(), last = 0, gaps = [], hand = [], seq = [], vals = [], kinds = {}, ids = {}, downs = 0, raw = 0, y0 = null, y1 = null;
             TR = { ev: function (type, id, kind, src, ms, target) {
                     var now = Date.now() - at;
@@ -5925,7 +6079,7 @@ static const char WEB_SOUNDS[] PROGMEM = R"WSOUN(<!doctype html><html lang=en><m
                         y1 = src.clientY;
                         vals.push(s.getAttribute('aria-valuenow'));
                     }
-                    if (seq.length < 20 && !/over|out|enter|leave|capture/.test(type))
+                    if (seq.length < 8 && !/over|out|enter|leave|capture/.test(type))
                         seq.push(type.slice(7, 9) + id + '@' + now + (ms > 8 ? '!' + ms : ''));
                     if (type == 'pointerup' || type == 'pointercancel')
                         done(type);
@@ -5936,8 +6090,12 @@ static const char WEB_SOUNDS[] PROGMEM = R"WSOUN(<!doctype html><html lang=en><m
                     return;
                 TR = null;
                 clearTimeout(tm);
+                var fr = FR;
+                FR = null;
+                var took = Date.now() - at;
                 tell('drag ' + nTR + ' on ' + (s.getAttribute('aria-label') || s.id || s.className) + ' ' + (Date.now() - at) + ' ms, ended by ' + how + '; finger moves ' + raw + ', pointer moves ' + (gaps.length + 1) +
                     ', gap avg/max ' + av(gaps) + '/' + mx(gaps) + ' ms, page took avg/max ' + av(hand) + '/' + mx(hand) + ' ms, downs ' + downs + ', ids ' + O.keys(ids) + ', kinds ' + O.keys(kinds) +
+                    (fr ? ', frames ' + fr.gaps.length + ' gap avg/max ' + av(fr.gaps) + '/' + mx(fr.gaps) + ' ms, page scripts ' + Math.round(100 * fr.js / Math.max(1, took)) + '% of the time, longest ' + fr.top + ' ms' : '') +
                     ', y ' + Math.round(y0) + '>' + Math.round(y1) + ', values ' + vals.filter(function (v, i) { return i % Math.max(1, Math.ceil(vals.length / 12)) == 0; }).join(' ') + ' | ' + seq.join(' '));
             };
             var tm = setTimeout(function () { done('3 s'); }, 3000);
@@ -5994,6 +6152,18 @@ static const char WEB_SOUNDS[] PROGMEM = R"WSOUN(<!doctype html><html lang=en><m
             }
             return false;
         };
+        var noTouch = function (el) {
+            for (var n = el; n && n.nodeType == 1; n = n.parentNode) {
+                if (n === D.documentElement || n === D.body)
+                    break;
+                if (n.getAttribute('role') == 'slider')
+                    return true;
+                for (var i = 0; i < (W.__TA || []).length; i++)
+                    if (n.matches(W.__TA[i]))
+                        return true;
+            }
+            return false;
+        };
         var tid = function (t) { return 2 + t.identifier; }, moved = {};
         D.addEventListener('touchstart', function (ev) {
             lastTouch = Date.now();
@@ -6008,8 +6178,10 @@ static const char WEB_SOUNDS[] PROGMEM = R"WSOUN(<!doctype html><html lang=en><m
                 fire('pointerenter', el, t, id, 'touch', 0, 1);
                 trace(el);
                 fire('pointerdown', el, t, id, 'touch', 0, 1);
+                if (noTouch(el) && ev.cancelable)
+                    ev.preventDefault();
             });
-        }, true);
+        }, { passive: false, capture: true });
         D.addEventListener('touchmove', function (ev) {
             lastTouch = Date.now();
             var stop = false;
@@ -7662,6 +7834,24 @@ static const char WEB_FORM[] PROGMEM = R"WFORM(<!doctype html><html lang=en><met
                     } });
             });
         });
+        var FR = null, raf0 = W.requestAnimationFrame ? W.requestAnimationFrame.bind(W) : null;
+        if (oldOne && raf0) {
+            var timed = function (f) { return typeof f != 'function' ? f : function () { var a = Date.now(); try {
+                return f.apply(this, arguments);
+            }
+            finally {
+                if (FR) {
+                    var d = Date.now() - a;
+                    FR.js += d;
+                    if (d > FR.top)
+                        FR.top = d;
+                }
+            } }; };
+            W.requestAnimationFrame = function (f) { return raf0(timed(f)); };
+            var st0 = W.setTimeout, si0 = W.setInterval;
+            W.setTimeout = function (f, ms) { var a = [].slice.call(arguments); a[0] = timed(f); return st0.apply(W, a); };
+            W.setInterval = function (f, ms) { var a = [].slice.call(arguments); a[0] = timed(f); return si0.apply(W, a); };
+        }
         var TR = null, nTR = 0, slider = function (el) { for (var n = el; n && n.nodeType == 1; n = n.parentNode)
             if (n.getAttribute('role') == 'slider')
                 return n; return null; };
@@ -7670,6 +7860,13 @@ static const char WEB_FORM[] PROGMEM = R"WFORM(<!doctype html><html lang=en><met
             if (!s || nTR >= 3 || TR)
                 return;
             nTR++;
+            if (raf0) {
+                FR = { js: 0, top: 0, last: 0, gaps: [] };
+                var loop = function () { if (!FR)
+                    return; var n = Date.now(); if (FR.last)
+                    FR.gaps.push(n - FR.last); FR.last = n; raf0(loop); };
+                raf0(loop);
+            }
             var at = Date.now(), last = 0, gaps = [], hand = [], seq = [], vals = [], kinds = {}, ids = {}, downs = 0, raw = 0, y0 = null, y1 = null;
             TR = { ev: function (type, id, kind, src, ms, target) {
                     var now = Date.now() - at;
@@ -7687,7 +7884,7 @@ static const char WEB_FORM[] PROGMEM = R"WFORM(<!doctype html><html lang=en><met
                         y1 = src.clientY;
                         vals.push(s.getAttribute('aria-valuenow'));
                     }
-                    if (seq.length < 20 && !/over|out|enter|leave|capture/.test(type))
+                    if (seq.length < 8 && !/over|out|enter|leave|capture/.test(type))
                         seq.push(type.slice(7, 9) + id + '@' + now + (ms > 8 ? '!' + ms : ''));
                     if (type == 'pointerup' || type == 'pointercancel')
                         done(type);
@@ -7698,8 +7895,12 @@ static const char WEB_FORM[] PROGMEM = R"WFORM(<!doctype html><html lang=en><met
                     return;
                 TR = null;
                 clearTimeout(tm);
+                var fr = FR;
+                FR = null;
+                var took = Date.now() - at;
                 tell('drag ' + nTR + ' on ' + (s.getAttribute('aria-label') || s.id || s.className) + ' ' + (Date.now() - at) + ' ms, ended by ' + how + '; finger moves ' + raw + ', pointer moves ' + (gaps.length + 1) +
                     ', gap avg/max ' + av(gaps) + '/' + mx(gaps) + ' ms, page took avg/max ' + av(hand) + '/' + mx(hand) + ' ms, downs ' + downs + ', ids ' + O.keys(ids) + ', kinds ' + O.keys(kinds) +
+                    (fr ? ', frames ' + fr.gaps.length + ' gap avg/max ' + av(fr.gaps) + '/' + mx(fr.gaps) + ' ms, page scripts ' + Math.round(100 * fr.js / Math.max(1, took)) + '% of the time, longest ' + fr.top + ' ms' : '') +
                     ', y ' + Math.round(y0) + '>' + Math.round(y1) + ', values ' + vals.filter(function (v, i) { return i % Math.max(1, Math.ceil(vals.length / 12)) == 0; }).join(' ') + ' | ' + seq.join(' '));
             };
             var tm = setTimeout(function () { done('3 s'); }, 3000);
@@ -7756,6 +7957,18 @@ static const char WEB_FORM[] PROGMEM = R"WFORM(<!doctype html><html lang=en><met
             }
             return false;
         };
+        var noTouch = function (el) {
+            for (var n = el; n && n.nodeType == 1; n = n.parentNode) {
+                if (n === D.documentElement || n === D.body)
+                    break;
+                if (n.getAttribute('role') == 'slider')
+                    return true;
+                for (var i = 0; i < (W.__TA || []).length; i++)
+                    if (n.matches(W.__TA[i]))
+                        return true;
+            }
+            return false;
+        };
         var tid = function (t) { return 2 + t.identifier; }, moved = {};
         D.addEventListener('touchstart', function (ev) {
             lastTouch = Date.now();
@@ -7770,8 +7983,10 @@ static const char WEB_FORM[] PROGMEM = R"WFORM(<!doctype html><html lang=en><met
                 fire('pointerenter', el, t, id, 'touch', 0, 1);
                 trace(el);
                 fire('pointerdown', el, t, id, 'touch', 0, 1);
+                if (noTouch(el) && ev.cancelable)
+                    ev.preventDefault();
             });
-        }, true);
+        }, { passive: false, capture: true });
         D.addEventListener('touchmove', function (ev) {
             lastTouch = Date.now();
             var stop = false;
@@ -8492,6 +8707,24 @@ static const char WEB_303[] PROGMEM = R"W303(<!doctype html><html lang=en><meta 
                     } });
             });
         });
+        var FR = null, raf0 = W.requestAnimationFrame ? W.requestAnimationFrame.bind(W) : null;
+        if (oldOne && raf0) {
+            var timed = function (f) { return typeof f != 'function' ? f : function () { var a = Date.now(); try {
+                return f.apply(this, arguments);
+            }
+            finally {
+                if (FR) {
+                    var d = Date.now() - a;
+                    FR.js += d;
+                    if (d > FR.top)
+                        FR.top = d;
+                }
+            } }; };
+            W.requestAnimationFrame = function (f) { return raf0(timed(f)); };
+            var st0 = W.setTimeout, si0 = W.setInterval;
+            W.setTimeout = function (f, ms) { var a = [].slice.call(arguments); a[0] = timed(f); return st0.apply(W, a); };
+            W.setInterval = function (f, ms) { var a = [].slice.call(arguments); a[0] = timed(f); return si0.apply(W, a); };
+        }
         var TR = null, nTR = 0, slider = function (el) { for (var n = el; n && n.nodeType == 1; n = n.parentNode)
             if (n.getAttribute('role') == 'slider')
                 return n; return null; };
@@ -8500,6 +8733,13 @@ static const char WEB_303[] PROGMEM = R"W303(<!doctype html><html lang=en><meta 
             if (!s || nTR >= 3 || TR)
                 return;
             nTR++;
+            if (raf0) {
+                FR = { js: 0, top: 0, last: 0, gaps: [] };
+                var loop = function () { if (!FR)
+                    return; var n = Date.now(); if (FR.last)
+                    FR.gaps.push(n - FR.last); FR.last = n; raf0(loop); };
+                raf0(loop);
+            }
             var at = Date.now(), last = 0, gaps = [], hand = [], seq = [], vals = [], kinds = {}, ids = {}, downs = 0, raw = 0, y0 = null, y1 = null;
             TR = { ev: function (type, id, kind, src, ms, target) {
                     var now = Date.now() - at;
@@ -8517,7 +8757,7 @@ static const char WEB_303[] PROGMEM = R"W303(<!doctype html><html lang=en><meta 
                         y1 = src.clientY;
                         vals.push(s.getAttribute('aria-valuenow'));
                     }
-                    if (seq.length < 20 && !/over|out|enter|leave|capture/.test(type))
+                    if (seq.length < 8 && !/over|out|enter|leave|capture/.test(type))
                         seq.push(type.slice(7, 9) + id + '@' + now + (ms > 8 ? '!' + ms : ''));
                     if (type == 'pointerup' || type == 'pointercancel')
                         done(type);
@@ -8528,8 +8768,12 @@ static const char WEB_303[] PROGMEM = R"W303(<!doctype html><html lang=en><meta 
                     return;
                 TR = null;
                 clearTimeout(tm);
+                var fr = FR;
+                FR = null;
+                var took = Date.now() - at;
                 tell('drag ' + nTR + ' on ' + (s.getAttribute('aria-label') || s.id || s.className) + ' ' + (Date.now() - at) + ' ms, ended by ' + how + '; finger moves ' + raw + ', pointer moves ' + (gaps.length + 1) +
                     ', gap avg/max ' + av(gaps) + '/' + mx(gaps) + ' ms, page took avg/max ' + av(hand) + '/' + mx(hand) + ' ms, downs ' + downs + ', ids ' + O.keys(ids) + ', kinds ' + O.keys(kinds) +
+                    (fr ? ', frames ' + fr.gaps.length + ' gap avg/max ' + av(fr.gaps) + '/' + mx(fr.gaps) + ' ms, page scripts ' + Math.round(100 * fr.js / Math.max(1, took)) + '% of the time, longest ' + fr.top + ' ms' : '') +
                     ', y ' + Math.round(y0) + '>' + Math.round(y1) + ', values ' + vals.filter(function (v, i) { return i % Math.max(1, Math.ceil(vals.length / 12)) == 0; }).join(' ') + ' | ' + seq.join(' '));
             };
             var tm = setTimeout(function () { done('3 s'); }, 3000);
@@ -8586,6 +8830,18 @@ static const char WEB_303[] PROGMEM = R"W303(<!doctype html><html lang=en><meta 
             }
             return false;
         };
+        var noTouch = function (el) {
+            for (var n = el; n && n.nodeType == 1; n = n.parentNode) {
+                if (n === D.documentElement || n === D.body)
+                    break;
+                if (n.getAttribute('role') == 'slider')
+                    return true;
+                for (var i = 0; i < (W.__TA || []).length; i++)
+                    if (n.matches(W.__TA[i]))
+                        return true;
+            }
+            return false;
+        };
         var tid = function (t) { return 2 + t.identifier; }, moved = {};
         D.addEventListener('touchstart', function (ev) {
             lastTouch = Date.now();
@@ -8600,8 +8856,10 @@ static const char WEB_303[] PROGMEM = R"W303(<!doctype html><html lang=en><meta 
                 fire('pointerenter', el, t, id, 'touch', 0, 1);
                 trace(el);
                 fire('pointerdown', el, t, id, 'touch', 0, 1);
+                if (noTouch(el) && ev.cancelable)
+                    ev.preventDefault();
             });
-        }, true);
+        }, { passive: false, capture: true });
         D.addEventListener('touchmove', function (ev) {
             lastTouch = Date.now();
             var stop = false;
@@ -10608,6 +10866,24 @@ static const char WEB_DRUMS[] PROGMEM = R"WDRUM(<!doctype html><html lang=en><me
                     } });
             });
         });
+        var FR = null, raf0 = W.requestAnimationFrame ? W.requestAnimationFrame.bind(W) : null;
+        if (oldOne && raf0) {
+            var timed = function (f) { return typeof f != 'function' ? f : function () { var a = Date.now(); try {
+                return f.apply(this, arguments);
+            }
+            finally {
+                if (FR) {
+                    var d = Date.now() - a;
+                    FR.js += d;
+                    if (d > FR.top)
+                        FR.top = d;
+                }
+            } }; };
+            W.requestAnimationFrame = function (f) { return raf0(timed(f)); };
+            var st0 = W.setTimeout, si0 = W.setInterval;
+            W.setTimeout = function (f, ms) { var a = [].slice.call(arguments); a[0] = timed(f); return st0.apply(W, a); };
+            W.setInterval = function (f, ms) { var a = [].slice.call(arguments); a[0] = timed(f); return si0.apply(W, a); };
+        }
         var TR = null, nTR = 0, slider = function (el) { for (var n = el; n && n.nodeType == 1; n = n.parentNode)
             if (n.getAttribute('role') == 'slider')
                 return n; return null; };
@@ -10616,6 +10892,13 @@ static const char WEB_DRUMS[] PROGMEM = R"WDRUM(<!doctype html><html lang=en><me
             if (!s || nTR >= 3 || TR)
                 return;
             nTR++;
+            if (raf0) {
+                FR = { js: 0, top: 0, last: 0, gaps: [] };
+                var loop = function () { if (!FR)
+                    return; var n = Date.now(); if (FR.last)
+                    FR.gaps.push(n - FR.last); FR.last = n; raf0(loop); };
+                raf0(loop);
+            }
             var at = Date.now(), last = 0, gaps = [], hand = [], seq = [], vals = [], kinds = {}, ids = {}, downs = 0, raw = 0, y0 = null, y1 = null;
             TR = { ev: function (type, id, kind, src, ms, target) {
                     var now = Date.now() - at;
@@ -10633,7 +10916,7 @@ static const char WEB_DRUMS[] PROGMEM = R"WDRUM(<!doctype html><html lang=en><me
                         y1 = src.clientY;
                         vals.push(s.getAttribute('aria-valuenow'));
                     }
-                    if (seq.length < 20 && !/over|out|enter|leave|capture/.test(type))
+                    if (seq.length < 8 && !/over|out|enter|leave|capture/.test(type))
                         seq.push(type.slice(7, 9) + id + '@' + now + (ms > 8 ? '!' + ms : ''));
                     if (type == 'pointerup' || type == 'pointercancel')
                         done(type);
@@ -10644,8 +10927,12 @@ static const char WEB_DRUMS[] PROGMEM = R"WDRUM(<!doctype html><html lang=en><me
                     return;
                 TR = null;
                 clearTimeout(tm);
+                var fr = FR;
+                FR = null;
+                var took = Date.now() - at;
                 tell('drag ' + nTR + ' on ' + (s.getAttribute('aria-label') || s.id || s.className) + ' ' + (Date.now() - at) + ' ms, ended by ' + how + '; finger moves ' + raw + ', pointer moves ' + (gaps.length + 1) +
                     ', gap avg/max ' + av(gaps) + '/' + mx(gaps) + ' ms, page took avg/max ' + av(hand) + '/' + mx(hand) + ' ms, downs ' + downs + ', ids ' + O.keys(ids) + ', kinds ' + O.keys(kinds) +
+                    (fr ? ', frames ' + fr.gaps.length + ' gap avg/max ' + av(fr.gaps) + '/' + mx(fr.gaps) + ' ms, page scripts ' + Math.round(100 * fr.js / Math.max(1, took)) + '% of the time, longest ' + fr.top + ' ms' : '') +
                     ', y ' + Math.round(y0) + '>' + Math.round(y1) + ', values ' + vals.filter(function (v, i) { return i % Math.max(1, Math.ceil(vals.length / 12)) == 0; }).join(' ') + ' | ' + seq.join(' '));
             };
             var tm = setTimeout(function () { done('3 s'); }, 3000);
@@ -10702,6 +10989,18 @@ static const char WEB_DRUMS[] PROGMEM = R"WDRUM(<!doctype html><html lang=en><me
             }
             return false;
         };
+        var noTouch = function (el) {
+            for (var n = el; n && n.nodeType == 1; n = n.parentNode) {
+                if (n === D.documentElement || n === D.body)
+                    break;
+                if (n.getAttribute('role') == 'slider')
+                    return true;
+                for (var i = 0; i < (W.__TA || []).length; i++)
+                    if (n.matches(W.__TA[i]))
+                        return true;
+            }
+            return false;
+        };
         var tid = function (t) { return 2 + t.identifier; }, moved = {};
         D.addEventListener('touchstart', function (ev) {
             lastTouch = Date.now();
@@ -10716,8 +11015,10 @@ static const char WEB_DRUMS[] PROGMEM = R"WDRUM(<!doctype html><html lang=en><me
                 fire('pointerenter', el, t, id, 'touch', 0, 1);
                 trace(el);
                 fire('pointerdown', el, t, id, 'touch', 0, 1);
+                if (noTouch(el) && ev.cancelable)
+                    ev.preventDefault();
             });
-        }, true);
+        }, { passive: false, capture: true });
         D.addEventListener('touchmove', function (ev) {
             lastTouch = Date.now();
             var stop = false;
