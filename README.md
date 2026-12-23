@@ -47,7 +47,7 @@ The hardware is **an ESP32-S3, the screen, an antenna and wires**. You solder it
 
 ### Build the panel
 
-No circuit board, no level shifters, no extra chips: a pin header and **32 DuPont wires** from an ESP32-S3 to the screen and to empty holes on the S2000's own board. Same colour = same wire:
+No circuit board, no level shifters, no extra chips: a pin header and **30 DuPont wires** from an ESP32-S3 to the screen and to empty holes on the S2000's own board. No MIDI cable either: the phone plays the S2000 over SCSI, so its MIDI IN stays free for your keyboard. Same colour = same wire:
 
 <p align="center"><img src="docs/img/wiring/s2000-panel-wiring-screen-power.png" width="820" alt="Akai S2000 colour screen mod: the screen and power wired to an ESP32-S3"><br><img src="docs/img/wiring/s2000-panel-wiring-scsi-1.jpg" width="400" alt="SCSI ribbon 1 on the S2000's empty P11 holes"> <img src="docs/img/wiring/s2000-panel-wiring-scsi-2.jpg" width="400" alt="SCSI ribbon 2 on the S2000's empty P11 holes"></p>
 

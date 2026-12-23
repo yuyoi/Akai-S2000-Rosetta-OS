@@ -9,7 +9,7 @@ Source: the S2000 service manual, MAIN 1/3 schematic, and his photo of the open 
 Firmware: `firmware/s2000_panel` (`build.ps1`), pins in its `config.h`.
 
 **The whole build in pictures** (same colour = same wire): the screen + power first, then the two SCSI ribbons, then where the 5 V comes from.
-32 wires in all: 8 to the screen, 2 for power, 2 x 10 for SCSI, 2 for MIDI.
+30 wires in all: 8 to the screen, 2 for power, 2 x 10 for SCSI. No MIDI wires: everything the phone plays goes in over SCSI.
 
 <p align="center"><img src="../../docs/img/wiring/s2000-panel-wiring-screen-power.png" width="900" alt="Wiring: the NV3007 screen and the Akai power on the ESP32-S3, every wire in its colour"></p>
 
@@ -29,14 +29,12 @@ Firmware: `firmware/s2000_panel` (`build.ps1`), pins in its `config.h`.
 Same order on both boards, so a flat ribbon goes straight across (colours: a 10-strand rainbow ribbon without its brown and red). The 5V pin sits between 14 and GND: leave it.
 Go by the names printed on the module. Wires under ~15 cm, or lower `TFT_HZ`.
 
-## 2. Phone -> S2000: the MIDI IN jack, two wires
+## 2. Phone -> S2000: no MIDI wires
 
-| DIN plug | ESP32-S3 |
-|---|---|
-| pin 4 | 3V3 |
-| pin 5 | GPIO 1 |
-
-The S2000 has the 220 ohm resistor and the opto inside (R6, PH1): about 8 mA, what MIDI expects.
+Notes, controllers, the panel keys and the DATA wheel from the phone all go in over SCSI (Akai's remote command 20h, two MIDI
+messages per call, since Rosetta 0.36), the same channel MESA uses. The MIDI IN jack stays free for your own keyboard, and both
+play at the same time. Older notes here showed two wires from the DIN plug (pin 4 to 3V3, pin 5 to GPIO 1): not needed, the
+firmware doesn't drive that pin.
 
 ## 3. S2000 <-> ESP: the internal SCSI holes (works on the prototype)
 
