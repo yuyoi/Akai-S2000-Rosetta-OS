@@ -14,7 +14,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
-#include "scsi_win.h"
+#include "scsi_pc.h"
 #include "font5x8.h"
 
 #define VERSION "0.1"

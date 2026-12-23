@@ -1,11 +1,14 @@
-/* Rosetta PC: the SCSI wires to the S2000 from Windows XP .. 11.
+/* Rosetta PC: the SCSI wires to the S2000 from Windows XP .. 11 (scsi_win.c) or Linux (scsi_linux.c).
    Three ways in, the same calls for the rest of the app:
      SPTI  - Windows' own pass-through (XP and newer, needs an administrator account)
      ASPI  - wnaspi32.dll (Adaptec's ASPI, what MESA-era sampler PCs have installed; 32-bit only)
      RELAY - a Rosetta colour panel's /akai test page over the network (development: no SCSI card needed) */
-#ifndef SCSI_WIN_H
-#define SCSI_WIN_H
+#ifndef SCSI_PC_H
+#define SCSI_PC_H
 #include <stdint.h>
+#ifdef __cplusplus
+extern "C" {
+#endif
 
 enum { TR_NONE, TR_SPTI, TR_ASPI, TR_RELAY };
 
@@ -26,4 +29,7 @@ int scsi_find(Link* l, void (*log)(const char*));
 int scsi_relay(Link* l, const char* host);
 
 void scsi_close(Link* l);
+#ifdef __cplusplus
+}
+#endif
 #endif

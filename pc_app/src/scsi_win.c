@@ -6,7 +6,7 @@
 #include <ntddscsi.h>
 #include <stdio.h>
 #include <string.h>
-#include "scsi_win.h"
+#include "scsi_pc.h"
 
 static HANDLE sptiH = INVALID_HANDLE_VALUE;
 static int sptiPort = -1;
