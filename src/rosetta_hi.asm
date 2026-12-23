@@ -414,6 +414,20 @@ fx_ccrun:
         ret
 
 ; ---------------------------------------------------------------------------------------------
+; The DATA wheel on HOME picks a program, but the OS only rebuilds its list of programs that play
+; (count [74FA], list [74FB]) when it draws main page 0's "N prog active" field, which the HOME hub
+; dropped (0.12, mkbaby.py). With the count 0, notes went to the no-program branch = the current
+; sample's audition, filter open: every note a sine, no knob did anything (hw 0.49C 12-23). MIDI
+; program changes and loads rebuild it themselves. So: the OS's own rebuild whenever [758A] moves.
+pa_poll:
+        mov al, [0x758A]
+        cmp al, [cs:pa_sel]
+        je .r
+        mov [cs:pa_sel], al
+        call 0x2345:0x156B    ; single: the programs with that number; multi: the parts
+.r:     ret
+pa_sel: db 0xFF
+
 ; every main-loop tick: advance the LFO + drift by the OS ticks since the last call (0.511 ms each), recompute the
 ; per-voice offsets
 hi_tick:
@@ -430,15 +444,8 @@ hi_tick:
         call drv_chk          ; DRIVE on the guitar: fully wet on the SAMPLE page
         call wet_slew         ; WET on its way
         call ns_run           ; after a stretch / resample: the new sample is the selected one
-        inc word [cs:npass]       ; lab: passes + the longest gap in OS ticks (how often the FX LFO runs)
-        call 0x2345:0x0A47
-        mov ah, al
-        sub ah, [cs:ptick]
-        mov [cs:ptick], al
-        cmp ah, [cs:maxgap]
-        jbe .g
-        mov [cs:maxgap], ah
-.g:     cmp byte [cs:mbox], 0
+        call pa_poll          ; a program picked with the wheel: the OS's list of programs that play
+        cmp byte [cs:mbox], 0     ; (the lab's pass counter + longest-gap meter went for pa_poll: FINDINGS.md has its number)
         je .nomb
         call lab_cmd
 .nomb:  cmp byte [0x762B], 4      ; SAMPLE page (incl. armed / recording): the OS records through the same
@@ -781,9 +788,6 @@ mb_res:   dw 0
 pfail:    db 0
 inited:   db 0
 lasttick: db 0
-npass:    dw 0
-ptick:    db 0
-maxgap:   db 0
 dacc:     db 0
 racc:     db 0
 cacc:     db 0
