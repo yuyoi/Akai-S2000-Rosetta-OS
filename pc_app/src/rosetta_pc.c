@@ -17,7 +17,7 @@
 #include "scsi_pc.h"
 #include "font5x8.h"
 
-#define VERSION "0.1"
+#define VERSION "0.3"
 #define WM_FRESH (WM_APP + 1)
 
 /* ---------- what the worker and the window share ---------- */
@@ -82,6 +82,200 @@ static int readGlass(void) {
 
 static int late(const Ev* e) { return e->a < 0x90 || e->a >= 0xA0 || !e->c; }   /* anything but a note-on */
 
+/* ---------- SysEx over SCSI, as the colour panel does it (s2000_panel/sx.h): the stock OS's MIDI over SCSI,
+   09h on/off, 0Ch in, 0Dh count, 0Eh fetch. The Akai waits ~10 ms for its answer to be fetched, so it all
+   happens here; through a relay it goes to the panel's own /sx, which does it next to the cable. ---------- */
+#define SX_OUT 16384
+static uint8_t sxBack[SX_OUT];
+static int sxCmd(uint8_t op, uint8_t a, uint32_t n, const uint8_t* out, uint8_t* to, int room, int* got, int tries) {
+  uint8_t cdb[6] = {op, 0, (uint8_t)(op == 9 ? a : n >> 16), (uint8_t)(n >> 8), (uint8_t)n, 0};
+  while (tries--) {
+    int g = 0, r = scsi_cmd(&link, cdb, 6, out, out ? (int)n : 0, out ? NULL : to, out ? 0 : room, &g);
+    if (got) *got = g;
+    if (r == 0) return 1;
+    if (out && r > 0) return 0;                           /* it may have them already: never twice */
+    Sleep(2);
+  }
+  return 0;
+}
+static int sxTurn(int on) { return sxCmd(9, (uint8_t)on, 0, NULL, NULL, 0, NULL, on ? 25 : 60); }
+static int sxFetch(int* have, int* ends) {
+  uint8_t c[3]; int g, n, i;
+  if (!sxCmd(0x0D, 0, 0, NULL, c, 3, &g, 25) || g != 3) return 0;
+  n = c[0] << 16 | c[1] << 8 | c[2]; if (n > 192) n = 192; if (n > SX_OUT - *have) n = SX_OUT - *have;
+  if (!n) return 1;
+  if (!sxCmd(0x0E, 0, (uint32_t)n, NULL, sxBack + *have, n, &g, 25) || g != n) return 0;
+  for (i = 0; i < n; i++) *ends += sxBack[*have + i] == 0xF7;
+  *have += n; return 1;
+}
+static const char* sxNative(const uint8_t* in, int n, int* have) {          /* one message, its answer, then the next */
+  const char* why = NULL; int ends = 0, want = 0, i = 0, quiet = 0; DWORD on;
+  *have = 0;
+  if (!sxTurn(1)) { sxTurn(0); return "The S2000 doesn't answer"; }
+  on = timeGetTime();
+  while (!why && i < n) {
+    int e = i; int g; DWORD t;
+    if (!quiet && timeGetTime() - on >= 15) { if (!sxTurn(0) || !sxTurn(1)) { why = "Lost it halfway"; break; } on = timeGetTime(); }   /* MIDI IN breathes */
+    while (e < n && in[e] != 0xF7) e++;
+    if (e == n || in[i] != 0xF0 || e + 1 - i > 200) { why = "Not a whole SysEx message"; break; }
+    if (!sxCmd(0x0C, 0, (uint32_t)(e + 1 - i), in + i, NULL, 0, &g, 25)) { why = "Lost it halfway"; break; }
+    quiet = in[i + 1] == 0x7D && in[i + 2] == 0x53 && in[i + 3] == 3;
+    i = e + 1; if (quiet) continue; want++;
+    for (t = timeGetTime(); ends < want;) {
+      if (!sxFetch(have, &ends)) { why = "Lost it halfway"; break; }
+      if (ends < want && timeGetTime() - t > 400) { why = "No answer to a message"; break; }
+    }
+  }
+  sxTurn(0); return why;
+}
+static const char* sxRelay(const uint8_t* in, int n, int* have) {           /* the panel's /sx, 24 messages a time */
+  static char req[24000], ans[40000], err[200]; int i = 0;
+  *have = 0;
+  while (i < n) {
+    int e = i, msgs = 0, k, got = 0, len; char* p; SOCKET s; struct hostent* he; struct sockaddr_in a;
+    while (e < n && msgs < 24) { while (e < n && in[e] != 0xF7) e++; if (e < n) e++; msgs++; }
+    p = req + 800; for (k = i; k < e; k++) p += sprintf(p, "%02x", in[k]);
+    len = (int)(p - (req + 800));
+    k = sprintf(req, "POST /sx HTTP/1.0\r\nHost: %s\r\nContent-Type: text/plain\r\nContent-Length: %d\r\nConnection: close\r\n\r\n", relayHost, len);
+    memmove(req + k, req + 800, (size_t)len); len += k;
+    he = gethostbyname(relayHost); if (!he) return "The colour panel isn't there";
+    s = socket(AF_INET, SOCK_STREAM, 0); memset(&a, 0, sizeof a); a.sin_family = AF_INET; a.sin_port = htons(80); memcpy(&a.sin_addr, he->h_addr_list[0], 4);
+    { DWORD to = 15000; setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, (const char*)&to, sizeof to); }
+    if (connect(s, (struct sockaddr*)&a, sizeof a) || send(s, req, len, 0) != len) { closesocket(s); return "The colour panel doesn't answer"; }
+    while (got < (int)sizeof ans - 1 && (k = recv(s, ans + got, (int)sizeof ans - 1 - got, 0)) > 0) got += k;
+    closesocket(s); ans[got] = 0;
+    p = strstr(ans, "\r\n\r\n"); if (!p) return "The colour panel's answer was cut short"; p += 4;
+    if (atoi(ans + 9) != 200) { strncpy(err, p, sizeof err - 1); err[sizeof err - 1] = 0; return err; }
+    for (; p[0] && p[1] && *have < SX_OUT; p += 2) { char h[3] = {p[0], p[1], 0}; sxBack[(*have)++] = (uint8_t)strtol(h, NULL, 16); }
+    i = e;
+  }
+  return NULL;
+}
+
+/* ---------- KNOBS: the colour panel's knobs page (s2000_panel/knobs.h), the Sound tab ---------- */
+typedef struct { uint8_t b[16384]; int n, msgs; } Out;
+static void ob(Out* o, int v) { if (o->n < (int)sizeof o->b) o->b[o->n++] = (uint8_t)v; }
+static void mHead(Out* o, int op) { ob(o, 0xF0); ob(o, 0x47); ob(o, 0); ob(o, op); ob(o, 0x48); o->msgs++; }
+static void mPart(Out* o, int op, int item, int kg, int at, int n) {        /* 27h / 29h: read a piece of a program / keygroup */
+  mHead(o, op); ob(o, item & 127); ob(o, item >> 7); ob(o, kg); ob(o, at & 127); ob(o, at >> 7); ob(o, n & 127); ob(o, n >> 7); ob(o, 0xF7);
+}
+static void mPut(Out* o, int op, int item, int kg, int at, const uint8_t* b, int n) {   /* 28h / 2Ah: write one */
+  int i; mHead(o, op); ob(o, item & 127); ob(o, item >> 7); ob(o, kg); ob(o, at & 127); ob(o, at >> 7); ob(o, n & 127); ob(o, n >> 7);
+  for (i = 0; i < n; i++) { ob(o, b[i] & 15); ob(o, b[i] >> 4); } ob(o, 0xF7);
+}
+typedef struct { int at[1024], len[1024], n; } Ans;
+static const char* ask(const Out* o, Ans* a) {
+  int have = 0, i, m = -1; const char* why = relayHost[0] ? sxRelay(o->b, o->n, &have) : sxNative(o->b, o->n, &have);
+  if (why) return why;
+  a->n = 0;
+  for (i = 0; i < have; i++) { if (sxBack[i] == 0xF0) m = i; if (sxBack[i] == 0xF7 && m >= 0 && a->n < 1024) { a->at[a->n] = m; a->len[a->n++] = i + 1 - m; m = -1; } }
+  if (a->n != o->msgs) return "An answer is missing";
+  for (i = 0; i < a->n; i++) { const uint8_t* x = sxBack + a->at[i]; if (x[3] == 0x16 && x[5]) return "The S2000 said no. Was the program deleted?"; }
+  return NULL;
+}
+static int piece(const Ans* a, int k, int n, uint8_t* to) {
+  const uint8_t* d = sxBack + a->at[k] + 12; int i;
+  if (a->len[k] - 13 != 2 * n) return 0;
+  for (i = 0; i < n; i++) to[i] = (uint8_t)(d[2 * i] | d[2 * i + 1] << 4);
+  return 1;
+}
+/* group, label, k = keygroup byte / h = program byte, offset, lowest, highest, 1 = the filter's envelope */
+typedef struct { const char* grp; const char* lab; char where; int off, lo, hi, fe; } Field;
+static const Field F[] = {
+  {"FILTER", "Cutoff", 'k', 7, 0, 99, 0}, {"FILTER", "Resonance", 'k', 0x95, 0, 15, 0}, {"FILTER", "Key track", 'k', 8, -24, 24, 0}, {"FILTER", "Env amount", 'k', 0x99, -50, 50, 1},
+  {"VOLUME ENVELOPE", "Attack", 'k', 12, 0, 99, 0}, {"VOLUME ENVELOPE", "Decay", 'k', 13, 0, 99, 0}, {"VOLUME ENVELOPE", "Sustain", 'k', 14, 0, 99, 0}, {"VOLUME ENVELOPE", "Release", 'k', 15, 0, 99, 0},
+  {"FILTER ENVELOPE", "Attack", 'k', 20, 0, 99, 0}, {"FILTER ENVELOPE", "Decay", 'k', 21, 0, 99, 0}, {"FILTER ENVELOPE", "Sustain", 'k', 22, 0, 99, 0}, {"FILTER ENVELOPE", "Release", 'k', 23, 0, 99, 0},
+  {"VIBRATO", "Rate", 'h', 33, 0, 99, 0}, {"VIBRATO", "Depth", 'h', 34, 0, 99, 0}, {"VIBRATO", "Delay", 'h', 35, 0, 99, 0}, {"VIBRATO", "Mod wheel", 'h', 36, 0, 99, 0},
+  {"OUTPUT", "Loudness", 'h', 25, 0, 99, 0}, {"OUTPUT", "Velocity", 'h', 26, -50, 50, 0}, {"OUTPUT", "Pan", 'h', 24, -50, 50, 0}, {"OUTPUT", "Tune", 'h', 66, -50, 50, 0}};
+#define NF (int)(sizeof F / sizeof F[0])
+static const int HR[4][2] = {{24, 13}, {42, 1}, {66, 1}, {0x56, 1}}, KR[2][2] = {{7, 17}, {0x95, 11}};
+typedef struct { uint8_t h[256]; uint8_t k[100][256]; int nk; } Snd;
+static Snd was, now;                                      /* the sound as read, and as it is now (under cs) */
+static char progName[128][16]; static int progNo[128], nProg = 0, kItem = -1, kgSel = -1, knobsOn = 0, kStarted = 0;
+static volatile LONG kNeedStart = 0, kOpen = -1, kUndo = 0, kWantSet[32], kInFlight[32]; static volatile int kWant[32];
+#define WM_PROGS (WM_APP + 2)
+#define WM_KGS (WM_APP + 3)
+static int sgn(int v, const Field* f) { return f->lo < 0 && v > 127 ? v - 256 : v; }
+static int lim(int v, const Field* f) { return v < f->lo ? f->lo : v > f->hi ? f->hi : v; }
+static int valOf(const Snd* s, int i) { const Field* f = &F[i]; return sgn(f->where == 'h' ? s->h[f->off] : s->k[kgSel < 0 ? 0 : kgSel][f->off], f); }
+
+static const char* kStart(void) {
+  static const char AK[] = "0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ#+-."; static Out o; static Ans a; const char* why; int i, c, n;
+  memset(&o, 0, sizeof o); mHead(&o, 2); ob(&o, 0xF7);
+  if ((why = ask(&o, &a))) return strstr(why, "No answer") ? "The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL." : why;
+  { const uint8_t* m = sxBack + a.at[0]; n = m[5] | m[6] << 7; if (n > 128) n = 128;
+    if (!n) return "No programs in memory yet. Load a sound first.";
+    EnterCriticalSection(&cs);
+    for (i = 0; i < n; i++) { for (c = 0; c < 12; c++) { int x = m[7 + 12 * i + c]; progName[i][c] = x < (int)sizeof AK - 1 ? AK[x] : ' '; } progName[i][12] = 0;
+      for (c = 11; c >= 0 && progName[i][c] == ' '; c--) progName[i][c] = 0; }
+    LeaveCriticalSection(&cs); }
+  memset(&o, 0, sizeof o); for (i = 0; i < n; i++) mPart(&o, 0x27, i, 0, 15, 1);
+  if ((why = ask(&o, &a))) return why;
+  for (i = 0; i < n; i++) { uint8_t v; if (!piece(&a, i, 1, &v)) return "The answer was cut short"; progNo[i] = v + 1; }
+  nProg = n; kStarted = 1; PostMessage(win, WM_PROGS, 0, 0);
+  return NULL;
+}
+static const char* kRead(int item) {
+  static Out o; static Ans a; static Snd s; const char* why; int j, k, x;
+  memset(&o, 0, sizeof o); memset(&s, 0, sizeof s);
+  for (j = 0; j < 4; j++) mPart(&o, 0x27, item, 0, HR[j][0], HR[j][1]);
+  if ((why = ask(&o, &a))) return why;
+  for (j = 0; j < 4; j++) if (!piece(&a, j, HR[j][1], s.h + HR[j][0])) return "The answer was cut short";
+  s.nk = s.h[42] > 99 ? 99 : s.h[42];
+  if (!s.nk) return "This program has no keygroups.";
+  memset(&o, 0, sizeof o);
+  for (k = 0; k < s.nk; k++) for (j = 0; j < 2; j++) mPart(&o, 0x29, item, k, KR[j][0], KR[j][1]);
+  if ((why = ask(&o, &a))) return why;
+  for (k = 0, x = 0; k < s.nk; k++) for (j = 0; j < 2; j++, x++) if (!piece(&a, x, KR[j][1], s.k[k] + KR[j][0])) return "The answer was cut short";
+  EnterCriticalSection(&cs); was = s; now = s; kItem = item; LeaveCriticalSection(&cs);
+  PostMessage(win, WM_KGS, 0, 0);
+  return NULL;
+}
+static void setH(Out* o, Snd* s, int item, int at, int v) { uint8_t b = (uint8_t)v; if (s->h[at] != b) { s->h[at] = b; mPut(o, 0x28, item, 0, at, &b, 1); } }
+static void setK(Out* o, Snd* s, int item, int kg, int at, int v) { uint8_t b = (uint8_t)v; if (s->k[kg][at] != b) { s->k[kg][at] = b; mPut(o, 0x2A, item, kg, at, &b, 1); } }
+/* a slider moves every keygroup by the same amount from where it was, so a kit keeps its differences */
+static void change(Out* o, Snd* s, int item, int i, int v, int kg) {
+  const Field* f = &F[i]; int first = kg < 0 ? 0 : kg, last = kg < 0 ? s->nk - 1 : kg, d, k;
+  if (f->where == 'h') { setH(o, s, item, f->off, v & 255); return; }
+  d = v - sgn(was.k[first][f->off], f);
+  if (f->fe && d) setH(o, s, item, 0x56, 10);                                    /* the filter listens to envelope 2 */
+  for (k = first; k <= last; k++) {
+    setK(o, s, item, k, f->off, lim(sgn(was.k[k][f->off], f) + d, f) & 255);
+    if (f->fe && d && !s->k[k][0x9C] && !s->k[k][0x9E]) { setK(o, s, item, k, 0x9C, 99); setK(o, s, item, k, 0x9E, 99); }
+  }
+}
+static void undoAll(Out* o, Snd* s, int item) {
+  int j, k;
+  for (j = 0; j < 4; j++) if (memcmp(s->h + HR[j][0], was.h + HR[j][0], (size_t)HR[j][1])) { memcpy(s->h + HR[j][0], was.h + HR[j][0], (size_t)HR[j][1]); mPut(o, 0x28, item, 0, HR[j][0], was.h + HR[j][0], HR[j][1]); }
+  for (k = 0; k < s->nk; k++) for (j = 0; j < 2; j++) if (memcmp(s->k[k] + KR[j][0], was.k[k] + KR[j][0], (size_t)KR[j][1])) {
+    memcpy(s->k[k] + KR[j][0], was.k[k] + KR[j][0], (size_t)KR[j][1]); mPut(o, 0x2A, item, k, KR[j][0], was.k[k] + KR[j][0], KR[j][1]); }
+}
+static void knobsWork(void) {
+  static DWORD retry = 0; static Out o; static Ans a; static Snd s; const char* why; int i;
+  if (kNeedStart && GetTickCount() - retry > 3000) {
+    setStatus("Asking the S2000 for its programs...");
+    if ((why = kStart())) { char m[240]; sprintf(m, "%s Trying again.", why); setStatus(m); retry = GetTickCount(); return; }
+    kNeedStart = 0; setStatus("Pick a program. Select the same one on the S2000 to hear it.");
+  }
+  if (kOpen >= 0) { int item = (int)InterlockedExchange(&kOpen, -1); setStatus("Reading the sound...");
+    if ((why = kRead(item))) setStatus(why); else setStatus("Select the same program on the S2000 to hear it."); }
+  if (kItem < 0) return;
+  for (i = 0; i < NF; i++) if (InterlockedExchange(&kWantSet[i], 0)) {
+    int v = kWant[i]; kInFlight[i] = 1;
+    EnterCriticalSection(&cs); s = now; LeaveCriticalSection(&cs);
+    memset(&o, 0, sizeof o); change(&o, &s, kItem, i, v, kgSel);
+    if (o.msgs) { if ((why = ask(&o, &a))) { setStatus(why); kOpen = kItem; kInFlight[i] = 0; return; } }
+    EnterCriticalSection(&cs); now = s; LeaveCriticalSection(&cs);
+    kInFlight[i] = 0; setStatus("You hear a change on the next note. Nothing is saved to disk.");
+  }
+  if (InterlockedExchange(&kUndo, 0)) {
+    EnterCriticalSection(&cs); s = now; LeaveCriticalSection(&cs);
+    memset(&o, 0, sizeof o); undoAll(&o, &s, kItem);
+    if (o.msgs && (why = ask(&o, &a))) { setStatus(why); kOpen = kItem; return; }
+    EnterCriticalSection(&cs); now = s; LeaveCriticalSection(&cs); setStatus("Back to how it was.");
+  }
+}
+
 static DWORD WINAPI worker(LPVOID unused) {
   DWORD last = 0; int bad = 0; (void)unused;
   for (;;) {
@@ -116,6 +310,7 @@ static DWORD WINAPI worker(LPVOID unused) {
         { uint8_t o[5] = {0, 0, (uint8_t)(int8_t)n, 0, 0}; remote(0, none, o); }
       }
     }
+    if (knobsOn) knobsWork();
     if (GetTickCount() - last >= 30) {
       last = GetTickCount();
       if (readGlass()) bad = 0;
@@ -152,10 +347,31 @@ static void note(int n, int on) {
 }
 static void allOff(void) { int n; for (n = 0; n < 128; n++) if (heldNote[n]) note(n, 0); }
 
+static int pageNo = 0;                                  /* 0 = the panel, 1 = KNOBS */
+static RECT tabR[2], undoR, kHead[NF], kLab[NF], kSlot[NF], kVal[NF];
+static HWND cbProg, cbKg; static int kDrag = -1;
+static const char* TABS[2] = {"PANEL", "KNOBS"};
+
 static void layout(int w, int h) {
-  int x, y, i, bw;
-  lcdR.left = 24; lcdR.top = 20; lcdR.right = 24 + 16 * 42 + 24; lcdR.bottom = 20 + 2 * 60 + 30;
-  wheelR.left = lcdR.right + 40; wheelR.top = 24; wheelR.right = wheelR.left + 140; wheelR.bottom = wheelR.top + 140;
+  int x, y, i, bw, top = 44;
+  SetRect(&tabR[0], 24, 8, 124, 36); SetRect(&tabR[1], 130, 8, 230, 36);
+  if (pageNo == 1) {
+    int areaT = top + 50, areaB, colW = (w - 48 - 48) / 3, rowH;
+    SetRect(&pianoR, 24, h - 150, w - 24, h - 40); areaB = pianoR.top - 14;
+    rowH = (areaB - areaT - 2 * 26) / 8; if (rowH > 38) rowH = 38;
+    if (cbProg) { MoveWindow(cbProg, 24, top + 8, 340, 400, TRUE); MoveWindow(cbKg, 376, top + 8, 230, 400, TRUE); }
+    SetRect(&undoR, w - 24 - 130, top + 8, w - 24, top + 36);
+    for (i = 0; i < NF; i++) {
+      int col = i / 8, g = (i % 8) / 4, r = i % 4, x0 = 24 + col * (colW + 24), y0 = areaT + g * (26 + 4 * rowH) + 26 + r * rowH;
+      SetRect(&kHead[i], x0, y0 - 24, x0 + colW, y0 - 4);
+      SetRect(&kLab[i], x0, y0, x0 + 100, y0 + rowH);
+      SetRect(&kSlot[i], x0 + 108, y0, x0 + colW - 62, y0 + rowH);
+      SetRect(&kVal[i], x0 + colW - 52, y0 + rowH / 2 - 12, x0 + colW, y0 + rowH / 2 + 12);
+    }
+    return;
+  }
+  lcdR.left = 24; lcdR.top = 20 + top; lcdR.right = 24 + 16 * 42 + 24; lcdR.bottom = lcdR.top + 2 * 60 + 30;
+  wheelR.left = lcdR.right + 40; wheelR.top = 24 + top; wheelR.right = wheelR.left + 140; wheelR.bottom = wheelR.top + 140;
   /* soft keys under the screen's two ends */
   SetRect(&btns[0].r, lcdR.left + 8, lcdR.bottom + 8, lcdR.left + 88, lcdR.bottom + 38);
   SetRect(&btns[1].r, lcdR.right - 88, lcdR.bottom + 8, lcdR.right - 8, lcdR.bottom + 38);
@@ -251,21 +467,76 @@ static void drawWheel(HDC d) {
     DrawTextA(d, "DATA: mouse wheel or arrows", -1, &t, DT_CENTER | DT_SINGLELINE); }
 }
 
+static void drawTabs(HDC d, int w) {
+  RECT r; int i; SetRect(&r, 0, 0, w, 44); fillR(d, &r, RGB(0x14, 0x15, 0x16));
+  SelectObject(d, fSmall); SetBkMode(d, TRANSPARENT);
+  for (i = 0; i < 2; i++) {
+    fillR(d, &tabR[i], pageNo == i ? RGB(0xF0, 0x93, 0x9F) : RGB(0x22, 0x24, 0x27));
+    FrameRect(d, &tabR[i], (HBRUSH)GetStockObject(GRAY_BRUSH));
+    SetTextColor(d, pageNo == i ? INK : RGB(0xE4, 0xE6, 0xE8)); DrawTextA(d, TABS[i], -1, &tabR[i], DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+  }
+  SetRect(&r, 250, 8, w - 24, 36); SelectObject(d, fBig); SetTextColor(d, RGB(0xE4, 0xE6, 0xE8));
+  DrawTextA(d, "Rosetta", -1, &r, DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
+}
+
+static void drawKnobs(HDC d, int w, int h) {
+  static Snd n, o; int i, nk; RECT r; char t[16];
+  EnterCriticalSection(&cs); n = now; o = was; nk = kItem >= 0; LeaveCriticalSection(&cs);
+  SetRect(&r, 0, 44, w, h); fillR(d, &r, RGB(0xD3, 0xD6, 0xD9));
+  for (r.top = 44; r.top < h; r.top += 3) { r.bottom = r.top + 1; fillR(d, &r, RGB(0xC9, 0xCC, 0xD0)); }     /* brushed */
+  fillR(d, &undoR, RGB(0xE4, 0xE6, 0xE8)); FrameRect(d, &undoR, (HBRUSH)GetStockObject(BLACK_BRUSH));
+  SelectObject(d, fSmall); SetBkMode(d, TRANSPARENT); SetTextColor(d, INK);
+  DrawTextA(d, "UNDO ALL", -1, &undoR, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+  for (i = 0; i < NF; i++) {
+    int v = nk ? valOf(&n, i) : 0, x, cy; const Field* f = &F[i]; RECT s;
+    if (kDrag == i || kWantSet[i] || kInFlight[i]) v = kWant[i];
+    if (i % 4 == 0) { RECT u = kHead[i]; SetTextColor(d, INK); DrawTextA(d, f->grp, -1, &u, DT_LEFT | DT_BOTTOM | DT_SINGLELINE); u.top = u.bottom; u.bottom++; u.top--; fillR(d, &u, INK); }
+    SetTextColor(d, INK); DrawTextA(d, f->lab, -1, &kLab[i], DT_LEFT | DT_VCENTER | DT_SINGLELINE);
+    cy = (kSlot[i].top + kSlot[i].bottom) / 2;
+    SetRect(&s, kSlot[i].left, cy - 3, kSlot[i].right, cy + 3); fillR(d, &s, RGB(0x0B, 0x0C, 0x0D));
+    x = kSlot[i].left + (int)((long)(v - f->lo) * (kSlot[i].right - kSlot[i].left) / (f->hi - f->lo));
+    SetRect(&s, x - 9, cy - 13, x + 9, cy + 13); fillR(d, &s, nk ? RGB(0xEE, 0xF0, 0xF1) : RGB(0xB0, 0xB4, 0xB8));
+    FrameRect(d, &s, (HBRUSH)GetStockObject(BLACK_BRUSH));
+    SetRect(&s, x - 1, cy - 12, x + 1, cy + 12); fillR(d, &s, RGB(0x0B, 0x0C, 0x0D));
+    fillR(d, &kVal[i], LCDBG);
+    if (nk) { sprintf(t, f->lo < 0 && v > 0 ? "+%d" : "%d", v); SetTextColor(d, v != valOf(&o, i) ? RGB(0xFF, 0x6A, 0x7C) : AMBER);
+      DrawTextA(d, t, -1, &kVal[i], DT_CENTER | DT_VCENTER | DT_SINGLELINE); }
+  }
+}
+
 static void paint(HDC out, int w, int h) {
   HDC d = CreateCompatibleDC(out); HBITMAP bm = CreateCompatibleBitmap(out, w, h), ob = (HBITMAP)SelectObject(d, bm); int i; RECT r; char s[220], t[40];
   SetRect(&r, 0, 0, w, h); fillR(d, &r, BG);
-  drawLcd(d);
-  for (i = 0; i < NB; i++) drawBtn(d, &btns[i]);
-  drawWheel(d);
-  fillR(d, &chR, PANEL); fillR(d, &octR, PANEL); SetTextColor(d, INK); SelectObject(d, fSmall);
-  sprintf(t, "CH %d", chan + 1); DrawTextA(d, t, -1, &chR, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-  sprintf(t, "OCT C%d  < >", octave - 1); DrawTextA(d, t, -1, &octR, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+  if (pageNo == 1) drawKnobs(d, w, h);
+  else {
+    drawLcd(d);
+    for (i = 0; i < NB; i++) drawBtn(d, &btns[i]);
+    drawWheel(d);
+    fillR(d, &chR, PANEL); fillR(d, &octR, PANEL); SetTextColor(d, INK); SelectObject(d, fSmall);
+    sprintf(t, "CH %d", chan + 1); DrawTextA(d, t, -1, &chR, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    sprintf(t, "OCT C%d  < >", octave - 1); DrawTextA(d, t, -1, &octR, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+  }
+  drawTabs(d, w);
   drawPiano(d);
   EnterCriticalSection(&cs); strcpy(s, status); LeaveCriticalSection(&cs);
-  SetRect(&r, 24, h - 30, w - 24, h - 6); SetTextColor(d, linked ? RGB(0x6C, 0xD0, 0x8A) : RGB(0xFF, 0xB5, 0x47)); SetBkMode(d, TRANSPARENT);
+  SetRect(&r, 24, h - 30, w - 24, h - 6); SetTextColor(d, pageNo == 1 ? INK : linked ? RGB(0x6C, 0xD0, 0x8A) : RGB(0xFF, 0xB5, 0x47)); SetBkMode(d, TRANSPARENT);
   DrawTextA(d, s, -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
   BitBlt(out, 0, 0, w, h, d, 0, 0, SRCCOPY);
   SelectObject(d, ob); DeleteObject(bm); DeleteDC(d);
+}
+
+static void kSet(int i, int x) {
+  const Field* f = &F[i]; int wdt = kSlot[i].right - kSlot[i].left, v;
+  v = f->lo + (int)(((long)(x - kSlot[i].left) * (f->hi - f->lo) + wdt / 2) / wdt); v = lim(v, f);
+  if (v == kWant[i] && (kWantSet[i] || kInFlight[i] || kDrag == i)) return;
+  kWant[i] = v; InterlockedExchange(&kWantSet[i], 1); SetEvent(qWake);
+}
+static int kHit(POINT pt) { int i; for (i = 0; i < NF; i++) { RECT r = kSlot[i]; r.left -= 10; r.right += 10; if (PtInRect(&r, pt)) return i; } return -1; }
+static void showPage(int p) {
+  RECT r; pageNo = p; GetClientRect(win, &r); layout(r.right, r.bottom);
+  ShowWindow(cbProg, p == 1 ? SW_SHOW : SW_HIDE); ShowWindow(cbKg, p == 1 ? SW_SHOW : SW_HIDE);
+  if (p == 1) { knobsOn = 1; if (!kStarted) kNeedStart = 1; SetEvent(qWake); }
+  InvalidateRect(win, NULL, FALSE); SetFocus(win);
 }
 
 /* computer keys -> notes, like a tracker: Z..M + S D G H J = lower octave, Q..U + 2 3 5 6 7 = the one above */
@@ -285,8 +556,32 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     case WM_PAINT: { PAINTSTRUCT ps; HDC d = BeginPaint(h, &ps); paint(d, W, H); EndPaint(h, &ps); return 0; }
     case WM_FRESH: InvalidateRect(h, NULL, FALSE); return 0;
     case WM_TIMER: InvalidateRect(h, &lcdR, FALSE); return 0;      /* the blinking cursor */
+    case WM_PROGS: {
+      int i; char t[40]; SendMessageA(cbProg, CB_RESETCONTENT, 0, 0);
+      EnterCriticalSection(&cs); for (i = 0; i < nProg; i++) { snprintf(t, sizeof t, "%d  %.12s", progNo[i], progName[i]); SendMessageA(cbProg, CB_ADDSTRING, 0, (LPARAM)t); } LeaveCriticalSection(&cs);
+      SendMessageA(cbProg, CB_SETCURSEL, 0, 0); kOpen = 0; SetEvent(qWake); return 0;
+    }
+    case WM_KGS: {
+      int k, n; char t[40]; SendMessageA(cbKg, CB_RESETCONTENT, 0, 0);
+      EnterCriticalSection(&cs); n = now.nk; LeaveCriticalSection(&cs);
+      sprintf(t, n > 1 ? "All %d keygroups" : "1 keygroup", n); SendMessageA(cbKg, CB_ADDSTRING, 0, (LPARAM)t);
+      for (k = 0; n > 1 && k < n; k++) { sprintf(t, "Only keygroup %d", k + 1); SendMessageA(cbKg, CB_ADDSTRING, 0, (LPARAM)t); }
+      SendMessageA(cbKg, CB_SETCURSEL, 0, 0); kgSel = -1; EnableWindow(cbKg, n > 1); InvalidateRect(h, NULL, FALSE); return 0;
+    }
+    case WM_COMMAND:
+      if (HIWORD(wp) == CBN_SELCHANGE && (HWND)lp == cbProg) { kOpen = (LONG)SendMessageA(cbProg, CB_GETCURSEL, 0, 0); SetEvent(qWake); SetFocus(h); }
+      if (HIWORD(wp) == CBN_SELCHANGE && (HWND)lp == cbKg) { kgSel = (int)SendMessageA(cbKg, CB_GETCURSEL, 0, 0) - 1; InvalidateRect(h, NULL, FALSE); SetFocus(h); }
+      if (HIWORD(wp) == CBN_CLOSEUP) SetFocus(h);
+      return 0;
     case WM_LBUTTONDOWN: {
       int x = (short)LOWORD(lp), y = (short)HIWORD(lp), i; POINT pt; pt.x = x; pt.y = y; SetCapture(h);
+      for (i = 0; i < 2; i++) if (PtInRect(&tabR[i], pt)) { if (pageNo != i) { allOff(); showPage(i); } return 0; }
+      if (pageNo == 1) {
+        if (PtInRect(&undoR, pt)) { InterlockedExchange(&kUndo, 1); SetEvent(qWake); return 0; }
+        if (kItem >= 0 && (kDrag = kHit(pt)) >= 0) { kSet(kDrag, x); InvalidateRect(h, NULL, FALSE); return 0; }
+        if ((mouseNote = noteAt(x, y)) >= 0) note(mouseNote, 1);
+        return 0;
+      }
       for (i = 0; i < NB; i++) if (PtInRect(&btns[i].r, pt)) { btns[i].down = 1; mouseBtn = i; push(EV_KEY, (uint8_t)btns[i].key, 1, 0); InvalidateRect(h, &btns[i].r, FALSE); return 0; }
       if (PtInRect(&wheelR, pt)) { wheelDrag = 1; wheelY = y; return 0; }
       if (PtInRect(&chR, pt)) { allOff(); chan = (chan + 1) & 15; InvalidateRect(h, NULL, FALSE); return 0; }
@@ -301,17 +596,22 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
       return 0;
     }
     case WM_MOUSEMOVE:
+      if (kDrag >= 0) { kSet(kDrag, (short)LOWORD(lp)); InvalidateRect(h, NULL, FALSE); return 0; }
       if (wheelDrag) { int y = (short)HIWORD(lp), steps = (wheelY - y) / 6; if (steps) { wheelY -= steps * 6; push(EV_WHEEL, (uint8_t)(int8_t)steps, 0, 0); wheelAngle -= steps; InvalidateRect(h, &wheelR, FALSE); } }
       else if (mouseNote >= 0) { int n = noteAt((short)LOWORD(lp), (short)HIWORD(lp)); if (n != mouseNote) { note(mouseNote, 0); mouseNote = n; if (n >= 0) note(n, 1); } }
       return 0;
     case WM_LBUTTONUP: case WM_CAPTURECHANGED:
       if (mouseBtn >= 0) { btns[mouseBtn].down = 0; push(EV_KEY, (uint8_t)btns[mouseBtn].key, 0, 0); InvalidateRect(h, &btns[mouseBtn].r, FALSE); mouseBtn = -1; }
       if (mouseNote >= 0) { note(mouseNote, 0); mouseNote = -1; }
-      wheelDrag = 0; if (m == WM_LBUTTONUP) ReleaseCapture();
+      wheelDrag = 0; if (kDrag >= 0) { kDrag = -1; InvalidateRect(h, NULL, FALSE); } if (m == WM_LBUTTONUP) ReleaseCapture();
       return 0;
-    case WM_MOUSEWHEEL: { int s = (short)HIWORD(wp) / WHEEL_DELTA; if (s) { push(EV_WHEEL, (uint8_t)(int8_t)s, 0, 0); wheelAngle -= s; InvalidateRect(h, &wheelR, FALSE); } return 0; }
+    case WM_MOUSEWHEEL: { int s = (short)HIWORD(wp) / WHEEL_DELTA; POINT pt; pt.x = (short)LOWORD(lp); pt.y = (short)HIWORD(lp); ScreenToClient(h, &pt);
+      if (pageNo == 1) { int i = kHit(pt); if (i >= 0 && kItem >= 0 && s) { int v = (kWantSet[i] || kInFlight[i]) ? kWant[i] : 0; const Field* f = &F[i];
+          if (!kWantSet[i] && !kInFlight[i]) { EnterCriticalSection(&cs); v = valOf(&now, i); LeaveCriticalSection(&cs); }
+          v = lim(v + s, f); kWant[i] = v; InterlockedExchange(&kWantSet[i], 1); SetEvent(qWake); InvalidateRect(h, NULL, FALSE); } return 0; }
+      if (s) { push(EV_WHEEL, (uint8_t)(int8_t)s, 0, 0); wheelAngle -= s; InvalidateRect(h, &wheelR, FALSE); } return 0; }
     case WM_KEYDOWN:
-      if (wp == VK_UP || wp == VK_DOWN) { int s = wp == VK_UP ? 1 : -1; push(EV_WHEEL, (uint8_t)(int8_t)s, 0, 0); wheelAngle -= s; InvalidateRect(h, &wheelR, FALSE); return 0; }
+      if (pageNo == 0 && (wp == VK_UP || wp == VK_DOWN)) { int s = wp == VK_UP ? 1 : -1; push(EV_WHEEL, (uint8_t)(int8_t)s, 0, 0); wheelAngle -= s; InvalidateRect(h, &wheelR, FALSE); return 0; }
       if (wp == VK_OEM_COMMA || wp == VK_LEFT) { allOff(); if (octave > 1) octave--; InvalidateRect(h, NULL, FALSE); return 0; }
       if (wp == VK_OEM_PERIOD || wp == VK_RIGHT) { allOff(); if (octave < 7) octave++; InvalidateRect(h, NULL, FALSE); return 0; }
       if (!(lp & 0x40000000)) { int n = keyNote(wp); if (n >= 0) note(n, 1); }
@@ -334,9 +634,14 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show) {
   wc.lpfnWndProc = proc; wc.hInstance = inst; wc.hCursor = LoadCursor(NULL, IDC_ARROW); wc.lpszClassName = "RosettaPC";
   wc.hIcon = LoadIcon(inst, MAKEINTRESOURCE(1));
   RegisterClassA(&wc);
-  SetRect(&r, 0, 0, 1000, 640); AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
+  { WSADATA wd; WSAStartup(MAKEWORD(2, 0), &wd); }
+  SetRect(&r, 0, 0, 1000, 690); AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
   win = CreateWindowA("RosettaPC", "Rosetta PC " VERSION " - Akai S2000 over SCSI", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
                       r.right - r.left, r.bottom - r.top, NULL, NULL, inst, NULL);
+  cbProg = CreateWindowA("COMBOBOX", "", WS_CHILD | WS_VSCROLL | CBS_DROPDOWNLIST, 24, 52, 340, 400, win, (HMENU)101, inst, NULL);
+  cbKg = CreateWindowA("COMBOBOX", "", WS_CHILD | WS_VSCROLL | CBS_DROPDOWNLIST, 376, 52, 230, 400, win, (HMENU)102, inst, NULL);
+  SendMessageA(cbProg, WM_SETFONT, (WPARAM)fSmall, TRUE); SendMessageA(cbKg, WM_SETFONT, (WPARAM)fSmall, TRUE);
+  if (cmd && strstr(cmd, "--knobs")) showPage(1);
   ShowWindow(win, show); UpdateWindow(win);
   SetTimer(win, 1, 200, NULL);
   CreateThread(NULL, 0, worker, NULL, 0, NULL);
