@@ -3,7 +3,7 @@
 Two programs, both over the SCSI cable only (the same channel MESA uses), no MIDI cable, no colour panel needed:
 
 - **Rosetta Panel** (`rosetta_panel_32.exe`, Linux: `rosetta_panel`): every page of the colour panel, in the PC's own browser.
-- **Rosetta PC** (`rosetta_pc_32.exe`): a small window with just the front panel, for a PC with no usable browser.
+- **Rosetta PC** (`rosetta_pc_32.exe`): one window, no browser: the front panel and the colour panel's pages, drawn as a Windows XP app.
 
 ## Rosetta Panel
 
@@ -33,6 +33,23 @@ The S2000's front panel on a PC, over the SCSI cable only: the same channel MESA
 - the DATA wheel: the mouse wheel, the up/down arrow keys, or drag the wheel
 - a 3-octave keyboard to play it: click, or the computer keys (Z S X D C V G B H N J M, and Q 2 W 3 E R 5 T 6 Y 7 U I 9 O 0 P
   one octave up), MIDI channel and octave on the right (left/right arrows or the OCT box change the octave)
+
+And the colour panel's pages, drawn by the app itself (tabs along the top), all over the same SCSI cable:
+
+- **KNOBS**: filter, both envelopes, vibrato, loudness, velocity, pan, tune of a program, all keygroups or one. UNDO ALL.
+- **ANALOG**: the program as a modular synth: drag patch cables from the outputs (LFOs, envelopes, velocity, key, wheel,
+  bend, aftertouch...) to the inputs (pitch, filter, volume, pan, LFO 1). Click a plugged input to pull its cable.
+- **MODS**: the same 14 routes as one grid: a source button (click = next, right-click = the one before) and an amount.
+- **SPACE**: animals call around you (pan before each note, farther = quieter); a car, train and plane fly by with live pan,
+  volume and Doppler bend. A simpler version of the phone page: no places, scenes or recorded paths.
+- **303**: a 16-step bass line (note, tie, rest, octave, accent, slide) with TUNE, CUTOFF, RESO, ENV MOD, DECAY, ACCENT, TEMPO;
+  4 patterns, NEW RIFF. Slides and the knobs need Rosetta 0.39C+ and an RS program.
+- **DRUMS**: 8 tracks x 16 steps (kick on C1 = 36 ...), accent and soft steps, tempo, swing, mute.
+- **SCOPE**: the S2000's 32 voices read from its memory, all of them and per MIDI channel (Rosetta 0.49J+). Notes and
+  loudness are real, the wave's shape is drawn.
+
+The 303 and the drums keep time in the app and keep playing when you change page. Changes to a sound are not saved to disk:
+SAVE on the S2000 keeps them. `--knobs`, `--analog`, `--mods`, `--space`, `--303`, `--drums`, `--scope` open on that page.
 
 One .exe, nothing to install. Windows XP (SP2/SP3) up to Windows 11.
 
