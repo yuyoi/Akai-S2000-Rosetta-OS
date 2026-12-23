@@ -9,6 +9,7 @@
 !/docs/
 !/art/
 !/hw/
+!/pc_app/
 /hw/**/*.pdf
 /hw/**/*.png
 
