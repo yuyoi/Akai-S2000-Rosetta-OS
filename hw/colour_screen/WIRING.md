@@ -8,6 +8,11 @@ install it). No level shifters, no transistors. So: only connections that are 3.
 Source: the S2000 service manual, MAIN 1/3 schematic, and his photo of the open S2000.
 Firmware: `firmware/s2000_panel` (`build.ps1`), pins in its `config.h`.
 
+**The whole build in pictures** (same colour = same wire): the screen + power first, then the two SCSI ribbons, then where the 5 V comes from.
+32 wires in all: 8 to the screen, 2 for power, 2 x 10 for SCSI, 2 for MIDI.
+
+<p align="center"><img src="../../docs/img/wiring/s2000-panel-wiring-screen-power.png" width="900" alt="Wiring: the NV3007 screen and the Akai power on the ESP32-S3, every wire in its colour"></p>
+
 ## 1. Screen: NV3007 2.79" 142x428, SPI
 
 | screen | ESP32-S3 | colour in the drawing |
@@ -57,10 +62,14 @@ The SCSI bus rests at **2.85 V** (IC19, through the 110 ohm packs IB3 / IB4) and
   above ~3.3 V. (3) the ESP has to sink ~26 mA per line, its limit is ~28: with a SCSI drive that has its own
   terminator on the back it would be double, so ESP + terminated drive together is NOT OK until tested.
 
+<p align="center"><img src="../../docs/img/wiring/s2000-panel-wiring-scsi-1.jpg" width="440" alt="SCSI ribbon 1: P11 DB0-DB7 and DBP to the ESP32-S3 left side"> <img src="../../docs/img/wiring/s2000-panel-wiring-scsi-2.jpg" width="440" alt="SCSI ribbon 2: P11 ATN, BSY, ACK, RST, MSG, SEL, C/D, REQ, I/O to the ESP32-S3 right side"></p>
+
 ## 4. Power
 
 5 V + GND into the ESP's 5V pin, from P21. It peaks at ~400-500 mA: measure the 5 V with it running. Not together with
 a PC's USB.
+
+<p align="center"><img src="../../docs/img/wiring/s2000-panel-wiring-power.jpg" width="700" alt="P21 inside the Akai S2000: +5V and GND for the ESP32-S3"></p>
 
 ## 5. Antenna on the back
 
