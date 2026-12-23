@@ -17,7 +17,7 @@
 #include "scsi_pc.h"
 #include "font5x8.h"
 
-#define VERSION "0.3"
+#define VERSION "0.4"
 #define WM_FRESH (WM_APP + 1)
 
 /* ---------- what the worker and the window share ---------- */
@@ -188,11 +188,12 @@ static const Field F[] = {
   {"VIBRATO", "Rate", 'h', 33, 0, 99, 0}, {"VIBRATO", "Depth", 'h', 34, 0, 99, 0}, {"VIBRATO", "Delay", 'h', 35, 0, 99, 0}, {"VIBRATO", "Mod wheel", 'h', 36, 0, 99, 0},
   {"OUTPUT", "Loudness", 'h', 25, 0, 99, 0}, {"OUTPUT", "Velocity", 'h', 26, -50, 50, 0}, {"OUTPUT", "Pan", 'h', 24, -50, 50, 0}, {"OUTPUT", "Tune", 'h', 66, -50, 50, 0}};
 #define NF (int)(sizeof F / sizeof F[0])
-static const int HR[4][2] = {{24, 13}, {42, 1}, {66, 1}, {0x56, 1}}, KR[2][2] = {{7, 17}, {0x95, 11}};
+static const int KR[2][2] = {{7, 17}, {0x95, 11}};
 typedef struct { uint8_t h[256]; uint8_t k[100][256]; int nk; } Snd;
 static Snd was, now;                                      /* the sound as read, and as it is now (under cs) */
 static char progName[128][16]; static int progNo[128], nProg = 0, kItem = -1, kgSel = -1, knobsOn = 0, kStarted = 0;
-static volatile LONG kNeedStart = 0, kOpen = -1, kUndo = 0, kWantSet[32], kInFlight[32]; static volatile int kWant[32];
+#define NK 72
+static volatile LONG kNeedStart = 0, kOpen = -1, kUndo = 0, wSet[NK], wFly[NK]; static volatile int wV[NK];
 #define WM_PROGS (WM_APP + 2)
 #define WM_KGS (WM_APP + 3)
 static int sgn(int v, const Field* f) { return f->lo < 0 && v > 127 ? v - 256 : v; }
@@ -218,9 +219,9 @@ static const char* kStart(void) {
 static const char* kRead(int item) {
   static Out o; static Ans a; static Snd s; const char* why; int j, k, x;
   memset(&o, 0, sizeof o); memset(&s, 0, sizeof s);
-  for (j = 0; j < 4; j++) mPart(&o, 0x27, item, 0, HR[j][0], HR[j][1]);
+  mPart(&o, 0x27, item, 0, 0x18, 75);                                          /* program bytes 18h..62h */
   if ((why = ask(&o, &a))) return why;
-  for (j = 0; j < 4; j++) if (!piece(&a, j, HR[j][1], s.h + HR[j][0])) return "The answer was cut short";
+  if (!piece(&a, 0, 75, s.h + 0x18)) return "The answer was cut short";
   s.nk = s.h[42] > 99 ? 99 : s.h[42];
   if (!s.nk) return "This program has no keygroups.";
   memset(&o, 0, sizeof o);
@@ -244,12 +245,20 @@ static void change(Out* o, Snd* s, int item, int i, int v, int kg) {
     if (f->fe && d && !s->k[k][0x9C] && !s->k[k][0x9E]) { setK(o, s, item, k, 0x9C, 99); setK(o, s, item, k, 0x9E, 99); }
   }
 }
+static void undoRun(Out* o, uint8_t* now_, const uint8_t* was_, int lo, int n, int op, int item, int kg) {
+  int at = lo, e;
+  while (at < lo + n) {
+    if (now_[at] == was_[at]) { at++; continue; }
+    for (e = at; e < lo + n && now_[e] != was_[e]; e++) {}
+    memcpy(now_ + at, was_ + at, (size_t)(e - at)); mPut(o, op, item, kg, at, was_ + at, e - at); at = e;
+  }
+}
 static void undoAll(Out* o, Snd* s, int item) {
   int j, k;
-  for (j = 0; j < 4; j++) if (memcmp(s->h + HR[j][0], was.h + HR[j][0], (size_t)HR[j][1])) { memcpy(s->h + HR[j][0], was.h + HR[j][0], (size_t)HR[j][1]); mPut(o, 0x28, item, 0, HR[j][0], was.h + HR[j][0], HR[j][1]); }
-  for (k = 0; k < s->nk; k++) for (j = 0; j < 2; j++) if (memcmp(s->k[k] + KR[j][0], was.k[k] + KR[j][0], (size_t)KR[j][1])) {
-    memcpy(s->k[k] + KR[j][0], was.k[k] + KR[j][0], (size_t)KR[j][1]); mPut(o, 0x2A, item, k, KR[j][0], was.k[k] + KR[j][0], KR[j][1]); }
+  undoRun(o, s->h, was.h, 0x18, 75, 0x28, item, 0);
+  for (k = 0; k < s->nk; k++) for (j = 0; j < 2; j++) undoRun(o, s->k[k], was.k[k], KR[j][0], KR[j][1], 0x2A, item, k);
 }
+static void changeKey(Out* o, Snd* s, int item, int key, int v, int kg);
 static void knobsWork(void) {
   static DWORD retry = 0; static Out o; static Ans a; static Snd s; const char* why; int i;
   if (kNeedStart && GetTickCount() - retry > 3000) {
@@ -260,17 +269,17 @@ static void knobsWork(void) {
   if (kOpen >= 0) { int item = (int)InterlockedExchange(&kOpen, -1); setStatus("Reading the sound...");
     if ((why = kRead(item))) setStatus(why); else setStatus("Select the same program on the S2000 to hear it."); }
   if (kItem < 0) return;
-  for (i = 0; i < NF; i++) if (InterlockedExchange(&kWantSet[i], 0)) {
-    int v = kWant[i]; kInFlight[i] = 1;
+  for (i = 0; i < NK; i++) if (InterlockedExchange(&wSet[i], 0)) {
+    int v = wV[i]; wFly[i] = 1;
     EnterCriticalSection(&cs); s = now; LeaveCriticalSection(&cs);
-    memset(&o, 0, sizeof o); change(&o, &s, kItem, i, v, kgSel);
-    if (o.msgs) { if ((why = ask(&o, &a))) { setStatus(why); kOpen = kItem; kInFlight[i] = 0; return; } }
+    o.n = o.msgs = 0; changeKey(&o, &s, kItem, i, v, kgSel);
+    if (o.msgs) { if ((why = ask(&o, &a))) { setStatus(why); kOpen = kItem; wFly[i] = 0; return; } }
     EnterCriticalSection(&cs); now = s; LeaveCriticalSection(&cs);
-    kInFlight[i] = 0; setStatus("You hear a change on the next note. Nothing is saved to disk.");
+    wFly[i] = 0; setStatus("You hear a change on the next note. Nothing is saved to disk.");
   }
   if (InterlockedExchange(&kUndo, 0)) {
     EnterCriticalSection(&cs); s = now; LeaveCriticalSection(&cs);
-    memset(&o, 0, sizeof o); undoAll(&o, &s, kItem);
+    o.n = o.msgs = 0; undoAll(&o, &s, kItem);
     if (o.msgs && (why = ask(&o, &a))) { setStatus(why); kOpen = kItem; return; }
     EnterCriticalSection(&cs); now = s; LeaveCriticalSection(&cs); setStatus("Back to how it was.");
   }
@@ -333,9 +342,9 @@ static RECT lcdR, wheelR, pianoR, chR, octR;
 static int chan = 0, octave = 4, vel = 100;
 static uint8_t heldNote[128];
 static int mouseNote = -1, mouseBtn = -1, wheelDrag = 0, wheelY = 0, wheelAngle = 0;
-static const COLORREF BG = RGB(0x14, 0x15, 0x16), PANEL = RGB(0xC9, 0xCC, 0xD0), INK = RGB(0x11, 0x11, 0x11),
+static const COLORREF BG = RGB(0xEC, 0xE9, 0xD8), INK = RGB(0x11, 0x11, 0x11),
                       LCDBG = RGB(0x0B, 0x09, 0x06), AMBER = RGB(0xFF, 0xB5, 0x47), DIM = RGB(0x2A, 0x20, 0x12), RED = RGB(0xE0, 0x30, 0x40);
-static HFONT fSmall, fBig;
+static HFONT fSmall, fBig, fUi, fUiB;
 
 static void note(int n, int on) {
   if (n < 0 || n > 127) return;
@@ -347,20 +356,51 @@ static void note(int n, int on) {
 }
 static void allOff(void) { int n; for (n = 0; n < 128; n++) if (heldNote[n]) note(n, 0); }
 
-static int pageNo = 0;                                  /* 0 = the panel, 1 = KNOBS */
-static RECT tabR[2], undoR, kHead[NF], kLab[NF], kSlot[NF], kVal[NF];
+/* ---------- Windows XP look (Luna): face, blue-edged rounded buttons, group boxes ---------- */
+static void fillR(HDC d, const RECT* r, COLORREF c) { HBRUSH b = CreateSolidBrush(c); FillRect(d, r, b); DeleteObject(b); }
+static COLORREF mix(COLORREF a, COLORREF b, int k, int n) { return RGB(GetRValue(a) + (GetRValue(b) - GetRValue(a)) * k / n, GetGValue(a) + (GetGValue(b) - GetGValue(a)) * k / n, GetBValue(a) + (GetBValue(b) - GetBValue(a)) * k / n); }
+static void vgrad(HDC d, const RECT* r, COLORREF top, COLORREF bot) { int y, n = r->bottom - r->top; RECT l = *r; for (y = 0; y < n; y++) { l.top = r->top + y; l.bottom = l.top + 1; fillR(d, &l, mix(top, bot, y, n > 1 ? n - 1 : 1)); } }
+static void rrect(HDC d, const RECT* r, COLORREF fill, COLORREF line, int rad) {
+  HPEN p = CreatePen(PS_SOLID, 1, line), op = (HPEN)SelectObject(d, p); HBRUSH b = CreateSolidBrush(fill), ob = (HBRUSH)SelectObject(d, b);
+  RoundRect(d, r->left, r->top, r->right, r->bottom, rad, rad); SelectObject(d, op); SelectObject(d, ob); DeleteObject(p); DeleteObject(b);
+}
+static void xpBtn(HDC d, const RECT* r, const char* t, int state) {            /* 0 up, 1 pressed, 2 lit (on) */
+  RECT in = *r; HPEN p, op; HBRUSH ob;
+  InflateRect(&in, -2, -2);
+  if (state == 1) vgrad(d, &in, RGB(0xE5, 0xE4, 0xDD), RGB(0xE2, 0xE2, 0xDA));
+  else if (state == 2) vgrad(d, &in, RGB(0xFF, 0xF0, 0xCF), RGB(0xF8, 0xB3, 0x30));
+  else vgrad(d, &in, RGB(0xFF, 0xFF, 0xFF), RGB(0xE3, 0xE2, 0xDA));
+  p = CreatePen(PS_SOLID, 1, RGB(0x00, 0x3C, 0x74)); op = (HPEN)SelectObject(d, p); ob = (HBRUSH)SelectObject(d, GetStockObject(NULL_BRUSH));
+  RoundRect(d, r->left, r->top, r->right, r->bottom, 6, 6); SelectObject(d, op); SelectObject(d, ob); DeleteObject(p);
+  if (t) { SetBkMode(d, TRANSPARENT); SetTextColor(d, RGB(0, 0, 0)); SelectObject(d, fUi); DrawTextA(d, t, -1, (RECT*)r, DT_CENTER | DT_VCENTER | DT_SINGLELINE); }
+}
+static void xpGroup(HDC d, const RECT* r, const char* t) {
+  RECT b = *r, tr; SIZE z; b.top += 7;
+  rrect(d, &b, RGB(0xF4, 0xF3, 0xEE), RGB(0xD0, 0xD0, 0xBF), 6);
+  SelectObject(d, fUiB); GetTextExtentPoint32A(d, t, (int)strlen(t), &z);
+  SetRect(&tr, r->left + 8, r->top, r->left + 14 + z.cx, r->top + 15); fillR(d, &tr, BG);
+  SetBkMode(d, TRANSPARENT); SetTextColor(d, RGB(0x00, 0x46, 0xD5)); tr.left += 3; DrawTextA(d, t, -1, &tr, DT_LEFT | DT_SINGLELINE);
+}
+#include "pages2.h"
+
+static int pageNo = 0;                                  /* 0 = the panel, 1 = KNOBS, 2 = ANALOG, 3 = SPACE */
+static RECT tabR[4], undoR, kHead[NF], kLab[NF], kSlot[NF], kVal[NF];
 static HWND cbProg, cbKg; static int kDrag = -1;
-static const char* TABS[2] = {"PANEL", "KNOBS"};
+static const char* TABS[4] = {"PANEL", "KNOBS", "ANALOG", "SPACE"};
 
 static void layout(int w, int h) {
   int x, y, i, bw, top = 44;
-  SetRect(&tabR[0], 24, 8, 124, 36); SetRect(&tabR[1], 130, 8, 230, 36);
+  for (i = 0; i < 4; i++) SetRect(&tabR[i], 12 + i * 98, 10, 108 + i * 98, 44);
+  if (pageNo == 1 || pageNo == 2) {
+    if (cbProg) { MoveWindow(cbProg, 24, top + 10, 340, 400, TRUE); MoveWindow(cbKg, 376, top + 10, 230, 400, TRUE); }
+    SetRect(&undoR, w - 24 - 130, top + 8, w - 24, top + 36);
+  }
+  if (pageNo == 2) { SetRect(&pianoR, 24, h - 112, w - 24, h - 38); aLayout(w, h); return; }
+  if (pageNo == 3) { spLayout(w, h); return; }
   if (pageNo == 1) {
     int areaT = top + 50, areaB, colW = (w - 48 - 48) / 3, rowH;
     SetRect(&pianoR, 24, h - 150, w - 24, h - 40); areaB = pianoR.top - 14;
     rowH = (areaB - areaT - 2 * 26) / 8; if (rowH > 38) rowH = 38;
-    if (cbProg) { MoveWindow(cbProg, 24, top + 8, 340, 400, TRUE); MoveWindow(cbKg, 376, top + 8, 230, 400, TRUE); }
-    SetRect(&undoR, w - 24 - 130, top + 8, w - 24, top + 36);
     for (i = 0; i < NF; i++) {
       int col = i / 8, g = (i % 8) / 4, r = i % 4, x0 = 24 + col * (colW + 24), y0 = areaT + g * (26 + 4 * rowH) + 26 + r * rowH;
       SetRect(&kHead[i], x0, y0 - 24, x0 + colW, y0 - 4);
@@ -384,8 +424,6 @@ static void layout(int w, int h) {
   SetRect(&pianoR, 24, y + 52, w - 24, h - 40);
 }
 
-static void fillR(HDC d, const RECT* r, COLORREF c) { HBRUSH b = CreateSolidBrush(c); FillRect(d, r, b); DeleteObject(b); }
-
 static void drawLcd(HDC d) {
   int cell, y, x, dot = 6, gap = 1;
   char text[32]; uint8_t cg[64], cur; int seen;
@@ -407,9 +445,8 @@ static void drawLcd(HDC d) {
 
 static void drawBtn(HDC d, Btn* b) {
   RECT r = b->r; int red = b->key == 29;
-  fillR(d, &r, b->down ? RGB(0xF0, 0x93, 0x9F) : PANEL);
-  FrameRect(d, &r, (HBRUSH)GetStockObject(BLACK_BRUSH));
-  SetBkMode(d, TRANSPARENT); SetTextColor(d, red ? RED : INK); SelectObject(d, fSmall);
+  xpBtn(d, &r, NULL, b->down);
+  SetBkMode(d, TRANSPARENT); SetTextColor(d, red ? RED : INK); SelectObject(d, fUiB);
   if (b->name[0] == '\x1e') {                      /* the soft keys: a triangle */
     POINT p[3]; int cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2; HBRUSH k = CreateSolidBrush(INK), o;
     p[0].x = cx - 9; p[0].y = cy + 6; p[1].x = cx + 9; p[1].y = cy + 6; p[2].x = cx; p[2].y = cy - 7;
@@ -439,7 +476,9 @@ static int noteAt(int px, int py) { int k = pianoHit(px, py); return k == -2 ? p
 
 static void drawPiano(HDC d) {
   int w = (pianoR.right - pianoR.left) / PIANO_WHITES, h = pianoR.bottom - pianoR.top, i, n = pianoLow(), wi = 0;
-  RECT r;
+  RECT r = pianoR;
+  if (r.right <= r.left) return;
+  InflateRect(&r, 1, 1); FrameRect(d, &r, (HBRUSH)GetStockObject(GRAY_BRUSH));
   for (i = 0; wi < PIANO_WHITES; i++) if (!isBlack(n + i)) {
     SetRect(&r, pianoR.left + wi * w, pianoR.top, pianoR.left + wi * w + w - 2, pianoR.bottom);
     fillR(d, &r, heldNote[n + i] ? RGB(0xF0, 0x93, 0x9F) : RGB(0xF4, 0xF4, 0xF2));
@@ -456,50 +495,51 @@ static void drawPiano(HDC d) {
 
 static void drawWheel(HDC d) {
   int cx = (wheelR.left + wheelR.right) / 2, cy = (wheelR.top + wheelR.bottom) / 2, rr = (wheelR.right - wheelR.left) / 2 - 4, i;
-  HBRUSH b = CreateSolidBrush(RGB(0x2B, 0x2D, 0x30)), o = (HBRUSH)SelectObject(d, b); HPEN p = CreatePen(PS_SOLID, 2, RGB(0x55, 0x58, 0x5C)), op = (HPEN)SelectObject(d, p);
+  HBRUSH b = CreateSolidBrush(RGB(0x5A, 0x5D, 0x62)), o = (HBRUSH)SelectObject(d, b); HPEN p = CreatePen(PS_SOLID, 2, RGB(0x55, 0x58, 0x5C)), op = (HPEN)SelectObject(d, p);
   Ellipse(d, cx - rr, cy - rr, cx + rr, cy + rr);
   SelectObject(d, o); DeleteObject(b); SelectObject(d, op); DeleteObject(p);
   for (i = 0; i < 12; i++) {                       /* ridges that turn with it */
     double a = (wheelAngle * 6 + i * 30) * 3.14159265 / 180; RECT r; int x = cx + (int)(cos(a) * (rr - 10)), y = cy + (int)(sin(a) * (rr - 10));
     SetRect(&r, x - 3, y - 3, x + 3, y + 3); fillR(d, &r, i ? RGB(0x88, 0x8B, 0x90) : AMBER);
   }
-  { RECT t = wheelR; t.left -= 30; t.right += 30; t.top = wheelR.bottom + 2; t.bottom = t.top + 16; SetTextColor(d, RGB(0x9A, 0xA0, 0xA5)); SetBkMode(d, TRANSPARENT); SelectObject(d, fSmall);
+  { RECT t = wheelR; t.left -= 30; t.right += 30; t.top = wheelR.bottom + 2; t.bottom = t.top + 16; SetTextColor(d, RGB(0x50, 0x50, 0x50)); SetBkMode(d, TRANSPARENT); SelectObject(d, fUi);
     DrawTextA(d, "DATA: mouse wheel or arrows", -1, &t, DT_CENTER | DT_SINGLELINE); }
 }
 
 static void drawTabs(HDC d, int w) {
-  RECT r; int i; SetRect(&r, 0, 0, w, 44); fillR(d, &r, RGB(0x14, 0x15, 0x16));
-  SelectObject(d, fSmall); SetBkMode(d, TRANSPARENT);
-  for (i = 0; i < 2; i++) {
-    fillR(d, &tabR[i], pageNo == i ? RGB(0xF0, 0x93, 0x9F) : RGB(0x22, 0x24, 0x27));
-    FrameRect(d, &tabR[i], (HBRUSH)GetStockObject(GRAY_BRUSH));
-    SetTextColor(d, pageNo == i ? INK : RGB(0xE4, 0xE6, 0xE8)); DrawTextA(d, TABS[i], -1, &tabR[i], DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+  RECT r; int i; SetRect(&r, 0, 0, w, 44); fillR(d, &r, BG);
+  SetRect(&r, 0, 43, w, 44); fillR(d, &r, RGB(0x91, 0x9B, 0x9C));
+  for (i = 0; i < 4; i++) {
+    RECT t = tabR[i]; int on = pageNo == i;
+    if (!on) t.top += 3;
+    vgrad(d, &t, RGB(0xFF, 0xFF, 0xFF), on ? RGB(0xFC, 0xFC, 0xFE) : RGB(0xEC, 0xEB, 0xE6));
+    FrameRect(d, &t, (HBRUSH)GetStockObject(GRAY_BRUSH));
+    if (on) { RECT l = t; l.bottom = l.top + 3; fillR(d, &l, RGB(0xFF, 0xC8, 0x3C)); l = t; l.top = l.bottom - 1; l.left++; l.right--; l.bottom++; fillR(d, &l, RGB(0xFC, 0xFC, 0xFE)); }
+    SelectObject(d, on ? fUiB : fUi); SetBkMode(d, TRANSPARENT); SetTextColor(d, RGB(0, 0, 0));
+    DrawTextA(d, TABS[i], -1, &t, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
   }
-  SetRect(&r, 250, 8, w - 24, 36); SelectObject(d, fBig); SetTextColor(d, RGB(0xE4, 0xE6, 0xE8));
+  SetRect(&r, 420, 8, w - 24, 40); SelectObject(d, fBig); SetTextColor(d, RGB(0x00, 0x46, 0xD5));
   DrawTextA(d, "Rosetta", -1, &r, DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
 }
 
 static void drawKnobs(HDC d, int w, int h) {
   static Snd n, o; int i, nk; RECT r; char t[16];
   EnterCriticalSection(&cs); n = now; o = was; nk = kItem >= 0; LeaveCriticalSection(&cs);
-  SetRect(&r, 0, 44, w, h); fillR(d, &r, RGB(0xD3, 0xD6, 0xD9));
-  for (r.top = 44; r.top < h; r.top += 3) { r.bottom = r.top + 1; fillR(d, &r, RGB(0xC9, 0xCC, 0xD0)); }     /* brushed */
-  fillR(d, &undoR, RGB(0xE4, 0xE6, 0xE8)); FrameRect(d, &undoR, (HBRUSH)GetStockObject(BLACK_BRUSH));
-  SelectObject(d, fSmall); SetBkMode(d, TRANSPARENT); SetTextColor(d, INK);
-  DrawTextA(d, "UNDO ALL", -1, &undoR, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+  (void)r; (void)w; (void)h;
+  xpBtn(d, &undoR, "Undo all", 0);
+  SelectObject(d, fUi); SetBkMode(d, TRANSPARENT); SetTextColor(d, INK);
   for (i = 0; i < NF; i++) {
     int v = nk ? valOf(&n, i) : 0, x, cy; const Field* f = &F[i]; RECT s;
-    if (kDrag == i || kWantSet[i] || kInFlight[i]) v = kWant[i];
-    if (i % 4 == 0) { RECT u = kHead[i]; SetTextColor(d, INK); DrawTextA(d, f->grp, -1, &u, DT_LEFT | DT_BOTTOM | DT_SINGLELINE); u.top = u.bottom; u.bottom++; u.top--; fillR(d, &u, INK); }
+    if (kDrag == i || wSet[i] || wFly[i]) v = wV[i];
+    if (i % 4 == 0) { RECT u = kHead[i]; u.top -= 2; u.bottom = u.top + 4 * (kLab[i].bottom - kLab[i].top) + 22; u.left -= 8; u.right += 8; xpGroup(d, &u, f->grp); SelectObject(d, fUi); }
     SetTextColor(d, INK); DrawTextA(d, f->lab, -1, &kLab[i], DT_LEFT | DT_VCENTER | DT_SINGLELINE);
     cy = (kSlot[i].top + kSlot[i].bottom) / 2;
-    SetRect(&s, kSlot[i].left, cy - 3, kSlot[i].right, cy + 3); fillR(d, &s, RGB(0x0B, 0x0C, 0x0D));
+    SetRect(&s, kSlot[i].left, cy - 2, kSlot[i].right, cy + 2); fillR(d, &s, RGB(0xFF, 0xFF, 0xFF)); DrawEdge(d, &s, EDGE_SUNKEN, BF_RECT);
     x = kSlot[i].left + (int)((long)(v - f->lo) * (kSlot[i].right - kSlot[i].left) / (f->hi - f->lo));
-    SetRect(&s, x - 9, cy - 13, x + 9, cy + 13); fillR(d, &s, nk ? RGB(0xEE, 0xF0, 0xF1) : RGB(0xB0, 0xB4, 0xB8));
-    FrameRect(d, &s, (HBRUSH)GetStockObject(BLACK_BRUSH));
-    SetRect(&s, x - 1, cy - 12, x + 1, cy + 12); fillR(d, &s, RGB(0x0B, 0x0C, 0x0D));
-    fillR(d, &kVal[i], LCDBG);
-    if (nk) { sprintf(t, f->lo < 0 && v > 0 ? "+%d" : "%d", v); SetTextColor(d, v != valOf(&o, i) ? RGB(0xFF, 0x6A, 0x7C) : AMBER);
+    SetRect(&s, x - 5, cy - 10, x + 6, cy + 11);
+    if (nk) xpBtn(d, &s, NULL, kDrag == i ? 2 : 0); else rrect(d, &s, RGB(0xD8, 0xD8, 0xD0), RGB(0xA0, 0xA0, 0xA0), 4);
+    fillR(d, &kVal[i], RGB(0xFF, 0xFF, 0xFF)); { RECT e = kVal[i]; DrawEdge(d, &e, EDGE_SUNKEN, BF_RECT); }
+    if (nk) { sprintf(t, f->lo < 0 && v > 0 ? "+%d" : "%d", v); SetTextColor(d, v != valOf(&o, i) ? RGB(0xD0, 0x10, 0x10) : INK);
       DrawTextA(d, t, -1, &kVal[i], DT_CENTER | DT_VCENTER | DT_SINGLELINE); }
   }
 }
@@ -508,18 +548,20 @@ static void paint(HDC out, int w, int h) {
   HDC d = CreateCompatibleDC(out); HBITMAP bm = CreateCompatibleBitmap(out, w, h), ob = (HBITMAP)SelectObject(d, bm); int i; RECT r; char s[220], t[40];
   SetRect(&r, 0, 0, w, h); fillR(d, &r, BG);
   if (pageNo == 1) drawKnobs(d, w, h);
+  else if (pageNo == 2) { xpBtn(d, &undoR, "Undo all", 0); aDraw(d, w, h); }
+  else if (pageNo == 3) spDraw(d, w, h);
   else {
     drawLcd(d);
     for (i = 0; i < NB; i++) drawBtn(d, &btns[i]);
     drawWheel(d);
-    fillR(d, &chR, PANEL); fillR(d, &octR, PANEL); SetTextColor(d, INK); SelectObject(d, fSmall);
-    sprintf(t, "CH %d", chan + 1); DrawTextA(d, t, -1, &chR, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
-    sprintf(t, "OCT C%d  < >", octave - 1); DrawTextA(d, t, -1, &octR, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
+    sprintf(t, "CH %d", chan + 1); xpBtn(d, &chR, t, 0);
+    sprintf(t, "OCT C%d  < >", octave - 1); xpBtn(d, &octR, t, 0);
   }
   drawTabs(d, w);
-  drawPiano(d);
+  if (pageNo != 3) drawPiano(d);
   EnterCriticalSection(&cs); strcpy(s, status); LeaveCriticalSection(&cs);
-  SetRect(&r, 24, h - 30, w - 24, h - 6); SetTextColor(d, pageNo == 1 ? INK : linked ? RGB(0x6C, 0xD0, 0x8A) : RGB(0xFF, 0xB5, 0x47)); SetBkMode(d, TRANSPARENT);
+  SetRect(&r, 24, h - 30, w - 24, h - 6); SetTextColor(d, linked ? RGB(0x00, 0x30, 0x60) : RGB(0xB0, 0x50, 0x00)); SetBkMode(d, TRANSPARENT); SelectObject(d, fUi);
+  { RECT sb; SetRect(&sb, 0, h - 32, w, h); fillR(d, &sb, BG); sb.bottom = sb.top + 1; fillR(d, &sb, RGB(0x91, 0x9B, 0x9C)); }
   DrawTextA(d, s, -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE | DT_END_ELLIPSIS);
   BitBlt(out, 0, 0, w, h, d, 0, 0, SRCCOPY);
   SelectObject(d, ob); DeleteObject(bm); DeleteDC(d);
@@ -528,14 +570,17 @@ static void paint(HDC out, int w, int h) {
 static void kSet(int i, int x) {
   const Field* f = &F[i]; int wdt = kSlot[i].right - kSlot[i].left, v;
   v = f->lo + (int)(((long)(x - kSlot[i].left) * (f->hi - f->lo) + wdt / 2) / wdt); v = lim(v, f);
-  if (v == kWant[i] && (kWantSet[i] || kInFlight[i] || kDrag == i)) return;
-  kWant[i] = v; InterlockedExchange(&kWantSet[i], 1); SetEvent(qWake);
+  if (v == wV[i] && (wSet[i] || wFly[i] || kDrag == i)) return;
+  wV[i] = v; InterlockedExchange(&wSet[i], 1); SetEvent(qWake);
 }
 static int kHit(POINT pt) { int i; for (i = 0; i < NF; i++) { RECT r = kSlot[i]; r.left -= 10; r.right += 10; if (PtInRect(&r, pt)) return i; } return -1; }
 static void showPage(int p) {
   RECT r; pageNo = p; GetClientRect(win, &r); layout(r.right, r.bottom);
-  ShowWindow(cbProg, p == 1 ? SW_SHOW : SW_HIDE); ShowWindow(cbKg, p == 1 ? SW_SHOW : SW_HIDE);
-  if (p == 1) { knobsOn = 1; if (!kStarted) kNeedStart = 1; SetEvent(qWake); }
+  if (p != 3) spStop();
+  ShowWindow(cbProg, p == 1 || p == 2 ? SW_SHOW : SW_HIDE); ShowWindow(cbKg, p == 1 || p == 2 ? SW_SHOW : SW_HIDE);
+  if (p == 3) setStatus("Pick an animal or a thing, then click the circle. PLAY starts them.");
+  if (p == 2 && kItem >= 0) setStatus("Drag from an output to an input. Click a plugged input to pull its cable.");
+  if (p == 1 || p == 2) { knobsOn = 1; if (!kStarted) kNeedStart = 1; SetEvent(qWake); }
   InvalidateRect(win, NULL, FALSE); SetFocus(win);
 }
 
@@ -555,7 +600,9 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     case WM_ERASEBKGND: return 1;
     case WM_PAINT: { PAINTSTRUCT ps; HDC d = BeginPaint(h, &ps); paint(d, W, H); EndPaint(h, &ps); return 0; }
     case WM_FRESH: InvalidateRect(h, NULL, FALSE); return 0;
-    case WM_TIMER: InvalidateRect(h, &lcdR, FALSE); return 0;      /* the blinking cursor */
+    case WM_TIMER: if (wp == 2) { if (pageNo == 3) InvalidateRect(h, NULL, FALSE); return 0; }
+      if (pageNo == 0) InvalidateRect(h, &lcdR, FALSE);                /* the blinking cursor */
+      return 0;
     case WM_PROGS: {
       int i; char t[40]; SendMessageA(cbProg, CB_RESETCONTENT, 0, 0);
       EnterCriticalSection(&cs); for (i = 0; i < nProg; i++) { snprintf(t, sizeof t, "%d  %.12s", progNo[i], progName[i]); SendMessageA(cbProg, CB_ADDSTRING, 0, (LPARAM)t); } LeaveCriticalSection(&cs);
@@ -575,13 +622,20 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
       return 0;
     case WM_LBUTTONDOWN: {
       int x = (short)LOWORD(lp), y = (short)HIWORD(lp), i; POINT pt; pt.x = x; pt.y = y; SetCapture(h);
-      for (i = 0; i < 2; i++) if (PtInRect(&tabR[i], pt)) { if (pageNo != i) { allOff(); showPage(i); } return 0; }
+      for (i = 0; i < 4; i++) if (PtInRect(&tabR[i], pt)) { if (pageNo != i) { allOff(); showPage(i); } return 0; }
       if (pageNo == 1) {
         if (PtInRect(&undoR, pt)) { InterlockedExchange(&kUndo, 1); SetEvent(qWake); return 0; }
         if (kItem >= 0 && (kDrag = kHit(pt)) >= 0) { kSet(kDrag, x); InvalidateRect(h, NULL, FALSE); return 0; }
         if ((mouseNote = noteAt(x, y)) >= 0) note(mouseNote, 1);
         return 0;
       }
+      if (pageNo == 2) {
+        if (PtInRect(&undoR, pt)) { InterlockedExchange(&kUndo, 1); SetEvent(qWake); return 0; }
+        if (aDown(pt)) { InvalidateRect(h, NULL, FALSE); return 0; }
+        if ((mouseNote = noteAt(x, y)) >= 0) note(mouseNote, 1);
+        return 0;
+      }
+      if (pageNo == 3) { spDown(pt, 0); InvalidateRect(h, NULL, FALSE); return 0; }
       for (i = 0; i < NB; i++) if (PtInRect(&btns[i].r, pt)) { btns[i].down = 1; mouseBtn = i; push(EV_KEY, (uint8_t)btns[i].key, 1, 0); InvalidateRect(h, &btns[i].r, FALSE); return 0; }
       if (PtInRect(&wheelR, pt)) { wheelDrag = 1; wheelY = y; return 0; }
       if (PtInRect(&chR, pt)) { allOff(); chan = (chan + 1) & 15; InvalidateRect(h, NULL, FALSE); return 0; }
@@ -591,24 +645,32 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     }
     case WM_RBUTTONDOWN: {
       POINT pt; pt.x = (short)LOWORD(lp); pt.y = (short)HIWORD(lp);
+      if (pageNo == 3) { spDown(pt, 1); InvalidateRect(h, NULL, FALSE); return 0; }
       if (PtInRect(&chR, pt)) { allOff(); chan = (chan + 15) & 15; InvalidateRect(h, NULL, FALSE); }
       if (PtInRect(&octR, pt)) { allOff(); octave = octave <= 1 ? 7 : octave - 1; InvalidateRect(h, NULL, FALSE); }
       return 0;
     }
     case WM_MOUSEMOVE:
       if (kDrag >= 0) { kSet(kDrag, (short)LOWORD(lp)); InvalidateRect(h, NULL, FALSE); return 0; }
+      if (pageNo == 2 && (aDragKey >= 0 || cDrag)) { POINT pt; pt.x = (short)LOWORD(lp); pt.y = (short)HIWORD(lp); aMove(pt); InvalidateRect(h, NULL, FALSE); return 0; }
+      if (pageNo == 3 && spDrag >= 0) { POINT pt; pt.x = (short)LOWORD(lp); pt.y = (short)HIWORD(lp); spMove(pt); InvalidateRect(h, NULL, FALSE); return 0; }
       if (wheelDrag) { int y = (short)HIWORD(lp), steps = (wheelY - y) / 6; if (steps) { wheelY -= steps * 6; push(EV_WHEEL, (uint8_t)(int8_t)steps, 0, 0); wheelAngle -= steps; InvalidateRect(h, &wheelR, FALSE); } }
       else if (mouseNote >= 0) { int n = noteAt((short)LOWORD(lp), (short)HIWORD(lp)); if (n != mouseNote) { note(mouseNote, 0); mouseNote = n; if (n >= 0) note(n, 1); } }
       return 0;
     case WM_LBUTTONUP: case WM_CAPTURECHANGED:
       if (mouseBtn >= 0) { btns[mouseBtn].down = 0; push(EV_KEY, (uint8_t)btns[mouseBtn].key, 0, 0); InvalidateRect(h, &btns[mouseBtn].r, FALSE); mouseBtn = -1; }
       if (mouseNote >= 0) { note(mouseNote, 0); mouseNote = -1; }
+      if (m == WM_LBUTTONUP && pageNo == 2) { POINT pt; pt.x = (short)LOWORD(lp); pt.y = (short)HIWORD(lp); aUp(pt); InvalidateRect(h, NULL, FALSE); }
+      if (m == WM_CAPTURECHANGED) { aDragKey = -1; cDrag = 0; }
+      spUp();
       wheelDrag = 0; if (kDrag >= 0) { kDrag = -1; InvalidateRect(h, NULL, FALSE); } if (m == WM_LBUTTONUP) ReleaseCapture();
       return 0;
     case WM_MOUSEWHEEL: { int s = (short)HIWORD(wp) / WHEEL_DELTA; POINT pt; pt.x = (short)LOWORD(lp); pt.y = (short)HIWORD(lp); ScreenToClient(h, &pt);
-      if (pageNo == 1) { int i = kHit(pt); if (i >= 0 && kItem >= 0 && s) { int v = (kWantSet[i] || kInFlight[i]) ? kWant[i] : 0; const Field* f = &F[i];
-          if (!kWantSet[i] && !kInFlight[i]) { EnterCriticalSection(&cs); v = valOf(&now, i); LeaveCriticalSection(&cs); }
-          v = lim(v + s, f); kWant[i] = v; InterlockedExchange(&kWantSet[i], 1); SetEvent(qWake); InvalidateRect(h, NULL, FALSE); } return 0; }
+      if (pageNo == 2) { if (s && aWheel(pt, s)) InvalidateRect(h, NULL, FALSE); return 0; }
+      if (pageNo == 3) return 0;
+      if (pageNo == 1) { int i = kHit(pt); if (i >= 0 && kItem >= 0 && s) { int v = (wSet[i] || wFly[i]) ? wV[i] : 0; const Field* f = &F[i];
+          if (!wSet[i] && !wFly[i]) { EnterCriticalSection(&cs); v = valOf(&now, i); LeaveCriticalSection(&cs); }
+          v = lim(v + s, f); wV[i] = v; InterlockedExchange(&wSet[i], 1); SetEvent(qWake); InvalidateRect(h, NULL, FALSE); } return 0; }
       if (s) { push(EV_WHEEL, (uint8_t)(int8_t)s, 0, 0); wheelAngle -= s; InvalidateRect(h, &wheelR, FALSE); } return 0; }
     case WM_KEYDOWN:
       if (pageNo == 0 && (wp == VK_UP || wp == VK_DOWN)) { int s = wp == VK_UP ? 1 : -1; push(EV_WHEEL, (uint8_t)(int8_t)s, 0, 0); wheelAngle -= s; InvalidateRect(h, &wheelR, FALSE); return 0; }
@@ -625,25 +687,30 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
 
 int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show) {
   WNDCLASSA wc; MSG msg; RECT r; (void)prev;
-  InitializeCriticalSection(&cs); qWake = CreateEventA(NULL, FALSE, FALSE, NULL);
+  InitializeCriticalSection(&cs); InitializeCriticalSection(&spCs); srand(GetTickCount()); qWake = CreateEventA(NULL, FALSE, FALSE, NULL);
   if (cmd && strstr(cmd, "--relay ")) { const char* p = strstr(cmd, "--relay ") + 8; int i = 0; while (*p && *p != ' ' && i < 63) relayHost[i++] = *p++; relayHost[i] = 0; }
   timeBeginPeriod(1);
   fSmall = CreateFontA(-13, 0, 0, 0, FW_BOLD, 0, 0, 0, ANSI_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Tahoma");
-  fBig = CreateFontA(-20, 0, 0, 0, FW_BOLD, 1, 0, 0, ANSI_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Georgia");
+  fBig = CreateFontA(-22, 0, 0, 0, FW_BOLD, 1, 0, 0, ANSI_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Trebuchet MS");
+  fUi = CreateFontA(-12, 0, 0, 0, FW_NORMAL, 0, 0, 0, ANSI_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Tahoma");
+  fUiB = CreateFontA(-12, 0, 0, 0, FW_BOLD, 0, 0, 0, ANSI_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Tahoma");
   memset(&wc, 0, sizeof wc);
   wc.lpfnWndProc = proc; wc.hInstance = inst; wc.hCursor = LoadCursor(NULL, IDC_ARROW); wc.lpszClassName = "RosettaPC";
   wc.hIcon = LoadIcon(inst, MAKEINTRESOURCE(1));
   RegisterClassA(&wc);
   { WSADATA wd; WSAStartup(MAKEWORD(2, 0), &wd); }
-  SetRect(&r, 0, 0, 1000, 690); AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
+  SetRect(&r, 0, 0, 1180, 760); AdjustWindowRect(&r, WS_OVERLAPPEDWINDOW, FALSE);
   win = CreateWindowA("RosettaPC", "Rosetta PC " VERSION " - Akai S2000 over SCSI", WS_OVERLAPPEDWINDOW, CW_USEDEFAULT, CW_USEDEFAULT,
                       r.right - r.left, r.bottom - r.top, NULL, NULL, inst, NULL);
   cbProg = CreateWindowA("COMBOBOX", "", WS_CHILD | WS_VSCROLL | CBS_DROPDOWNLIST, 24, 52, 340, 400, win, (HMENU)101, inst, NULL);
   cbKg = CreateWindowA("COMBOBOX", "", WS_CHILD | WS_VSCROLL | CBS_DROPDOWNLIST, 376, 52, 230, 400, win, (HMENU)102, inst, NULL);
-  SendMessageA(cbProg, WM_SETFONT, (WPARAM)fSmall, TRUE); SendMessageA(cbKg, WM_SETFONT, (WPARAM)fSmall, TRUE);
+  SendMessageA(cbProg, WM_SETFONT, (WPARAM)fUi, TRUE); SendMessageA(cbKg, WM_SETFONT, (WPARAM)fUi, TRUE);
   if (cmd && strstr(cmd, "--knobs")) showPage(1);
+  if (cmd && strstr(cmd, "--analog")) showPage(2);
+  if (cmd && strstr(cmd, "--space")) showPage(3);
   ShowWindow(win, show); UpdateWindow(win);
-  SetTimer(win, 1, 200, NULL);
+  SetTimer(win, 1, 200, NULL); SetTimer(win, 2, 50, NULL);
+  CreateThread(NULL, 0, spaceThread, NULL, 0, NULL);
   CreateThread(NULL, 0, worker, NULL, 0, NULL);
   while (GetMessageA(&msg, NULL, 0, 0) > 0) { TranslateMessage(&msg); DispatchMessageA(&msg); }
   timeEndPeriod(1);
