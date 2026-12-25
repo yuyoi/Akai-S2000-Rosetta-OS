@@ -111,6 +111,7 @@ rs_pump:
 rs_start:
         push es
         push ax
+        call kr_take              ; KEY REC: the key is the take's original pitch
         mov byte [cs:rs_stop], 0
         mov ax, MENU_SEG
         mov es, ax
@@ -135,10 +136,12 @@ rs_start:
 ; rec_track's REC key read (was `in al,50h`): bit 1 low = down
 rs_key:
         in al, 0x50
+        call kr_watch             ; KEY REC: the next key or the end of the sound ends the take
+        jc .dn
         cmp byte [cs:rs_stop], 0
         je .r
         dec byte [cs:rs_stop]
-        and al, 0xFD
+.dn:    and al, 0xFD
 .r:     retf
 
 rs_saved: db 0

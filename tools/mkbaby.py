@@ -259,7 +259,7 @@ def build_hi(build_dir):
     if os.path.exists(os.path.join(build_dir, "rosetta_hi.map")):
         os.remove(os.path.join(build_dir, "rosetta_hi.map"))
     blob = nasm_blob(build_dir, "rosetta_hi.asm", [f"-DHI_VERSION={vw}", f"-DHI_BLOCK={HI_BLOCK}", *SEGS, "-P", pre])
-    assert blob[:4] == b"RSHI" and len(blob) <= 0x4800, "hi code must stay below 0x44800 (live reverse history from 4000:4800 since 0.49, src/rosetta_lrev.asm)"
+    assert blob[:4] == b"RSHI" and len(blob) <= 0x4C00, "hi code must stay below 0x44C00 (live reverse history from 4000:4C00 since 0.49 KEY REC, src/rosetta_lrev.asm)"
     return blob + bytes(-len(blob) % 1024)
 
 

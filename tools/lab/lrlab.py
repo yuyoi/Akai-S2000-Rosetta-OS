@@ -85,7 +85,7 @@ try:
     lab.select(0)
     mb(6, (0x84 << 16) | (0x0A << 8) | 11, 3)     # fn11 = stock line length (never 0)
     rng = np.random.default_rng(1)
-    lab.poke(0x4800, 0, (rng.uniform(-1, 1, 2048) * 4000).astype("<i2").tobytes())
+    lab.poke(0x4C00, 0, (rng.uniform(-1, 1, 2048) * 4000).astype("<i2").tobytes())
     mb(2, 0x00FE0000, 2048)
     mb(8, 0x00FE0000, 2048)
     print("bands (dB) at", BANDS, "Hz, on the louder channel")

@@ -156,7 +156,7 @@ try:
     lab.select(0)
     areg(11, 0x84, 3)                           # fn11 = the line length (stock 65535 -> word 3); 0 kills the wet
     rng = np.random.default_rng(1)
-    lab.poke(0x4800, 0, (rng.uniform(-1, 1, 2048) * 4000).astype("<i2").tobytes())
+    lab.poke(0x4C00, 0, (rng.uniform(-1, 1, 2048) * 4000).astype("<i2").tobytes())
     mb(2, NOISE_AT, 2048)
     mb(8, NOISE_AT, 2048)
     vreg(7, 0x82, 0)                            # dry L/R = 0

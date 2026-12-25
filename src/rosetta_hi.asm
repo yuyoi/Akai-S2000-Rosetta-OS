@@ -252,6 +252,16 @@ patches:
         db 0x9A
         dw 0x005B, HI_SEG
         db 0x90, 0x90, 0x90, 0x90
+        dw 0x0FE4, 0x3ADE     ; KEY REC (src/rosetta_keyrec.asm): the armed loop's `test byte [7A86],2` (a key came)  ->  kr_arm
+        db 5
+        db 0xF6, 0x06, 0x86, 0x7A, 0x02
+        db 0x9A
+        dw kr_arm, HI_SEG
+        dw 0x0FE4, 0x3CE7     ; KEY REC: a kept take (the menu code's rec_done call)  ->  kr_end
+        db 5
+        db 0x9A, 0x1B, 0x00, 0xA0, 0x3E
+        db 0x9A
+        dw kr_end, HI_SEG
         dw MENU_SEG, LO_rs_site_pump  ; resample: 5 nops in rec_wait  ->  rs_pump
         db 5
         db 0x90, 0x90, 0x90, 0x90, 0x90
@@ -458,10 +468,12 @@ hi_tick:
         call cr_stop              ; (and the voices' dry back)
 .nr:    call lr_run
         call mfx_run
+        call kr_tick              ; KEY REC: file the take, ARM again
         jmp .ndma
 .dma:   mov byte [cs:lr_act], 0   ; off the SAMPLE page the OS has stopped the input (live reverse included)
         call rev_run
         call rsm_run
+        call kr_off               ; KEY REC: off the SAMPLE page the session is over
 .ndma:
         call 0x2345:0x0A47    ; al = tick
         mov ah, al
@@ -581,7 +593,7 @@ hi_tick:
 ; ---------------------------------------------------------------------------------------------
 ; lab mailbox (poked over SysEx, run here in the main loop): cmd 3 = delay-line write position, 6 / 7 = a chip register.
 ; (Up to 0.46 there were more: sample RAM read / write / peaks, a test tone, a DMA look. Effects live there now.)
-LABBUF    equ 0x4800          ; lab / reverse scratch (4 KB at 0x48000): above the code + tables (0.24 fix: at 0x4100
+LABBUF    equ 0x4C00          ; lab / reverse scratch (4 KB at 0x4C000): above the code + tables (0.24 fix: at 0x4100
                               ; it overlapped sintab / hsin / dtab once the blob passed 4 KB, so REV slices wrote audio
                               ; into the chorus sine table). mkbaby.py checks the blob stays below it.
 lab_cmd:
@@ -823,6 +835,7 @@ msg_pf:   db "ROSETTA+ READY  PATCH MISMATCH! "
 %include "rosetta_nowait.asm"
 %include "rosetta_303.asm"
 %include "rosetta_resample.asm"
+%include "rosetta_keyrec.asm"
 %include "hi_fx.inc"
 %include "lo_syms.inc"
 %include "hi_tables.inc"      ; hsin (256 x Q14), dtab (32 x signed detune spread), from mkbaby.py

@@ -479,3 +479,21 @@ H = 1 / (1 - a1 z^-1 - a2 z^-2), a1 split over two taps (one tap stops below 1.0
   puts the OS's own back (a hot swap from 0.34-0.49 builds left it pointing into the hi code).
 - Hi code space: 8 bytes left before kn_blk's 1 KB block at 4400h. The next effect needs room (live reverse history
   starts at 4800h).
+
+## KEY REC: stock parts for "sample to key" (emulator, 2026-12-25)
+- **The record page's MIDI trigger is stock.** 2B9D:011D (note-on): if [7A86] bit 0 (set by the record page's
+  monitor, 0FE4:37E2) -> [7A86] |= 2 and [7BE8] = the note. On the meter page 0FE4:382F copies [7BE8] to [750D] and
+  [87A2] = the next sample's ORIGINAL PITCH (a key sets it). In the armed loop (0FE4:3A98): [7502] = start type,
+  0 = THRES ([7A87] level + [7503] >= 40h), 1 = MIDI: 0FE4:3ADE `test [7A86],2` -> start at 3AFD.
+- **COPY keygroup** = near 0FE4:31EA, dh = 26h (27h = DEL): 2345:16BB = es = the program header of [7635] (FTAB
+  index); walks [7674] keygroups; finds a free 192-byte block in the pool (segments 6000h + 0Ch*n, 3EEh of them,
+  byte 0 = 0 = free); copies the current keygroup there and links it IN FRONT of it. CF = 1 = no room. The caller
+  (0FE4:184D) then stores the count in header +2Ah (max 99) and [7640] = count - 1.
+- **New program** = 0FE4:324B (TEST PROGRAM): 192 B header template 0:1626 + 192 B keygroup template 0:16E6 into
+  the staging 0:A0D0 / A190, zone 1 name "SINE" (0:1866) at +22h, header +1 = A190h, then near 0FE4:3035 (si =
+  staging: checks free blocks (2345:151A, message 18BEh if full), allocates (2345:1506), copies, 0FE4:22F3 links
+  every zone to its sample BY NAME, 2345:1E50). Header: +0Fh program number (0-based), +10h MIDI channel, +2Ah
+  keygroups. Keygroup: +3 / +4 span low / high note, zones at +22h + 24*n (name[12], +16h sample segment, FFFFh = none).
+- 2345:16C5 = es = keygroup [7674]; 2345:16DB = es = sample header [7639]; 0FE4:22F3 = relink zones by name.
+- The 2-column x 8-row front panel matrix has 15 switches: KR7 x KC1 is free (service manual p63; OS keymap
+  2D95:0030 has 00 there = r7c0 in the emulator). A footswitch jack can go there (LATER.md).

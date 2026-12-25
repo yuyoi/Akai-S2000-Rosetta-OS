@@ -178,7 +178,7 @@ def vfade(v, lvl=0x3F80):
 
 def noise_load():                          # noise into sample RAM word FE0000 (4 KB over SysEx: seconds)
     rng = np.random.default_rng(1)
-    lab.poke(0x4800, 0, (rng.uniform(-1, 1, 2048) * 4000).astype("<i2").tobytes())
+    lab.poke(0x4C00, 0, (rng.uniform(-1, 1, 2048) * 4000).astype("<i2").tobytes())
     mb(2, 0x00FE0000, 2048)
 
 
