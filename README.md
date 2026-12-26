@@ -392,6 +392,9 @@ It boots, and the FX, menus, sampling and synth layer work on a real S2000. Expe
 - 0.48C: **switching effects** again: the send fades in finer steps. ✅ On hardware: the loudest click of six switches went from -30 dB (0.44C) to -40 dB.
 - 0.49C: **RESAMPLE on board**, no cable: press, play, press again and the S2000 files what it played as a new sample "RESAMPLE nn" (mono, the sound before the effect; echoes' repeats are in it, reverb and chorus aren't). The button is on the phone's pads, XY, SPACE, KNOBS and 303 pages. ✅ On hardware: a 4.2 s phrase came back as a sample with the same notes.
 - 0.49C: **DRIVE**, a new effect: the effect line's own hard clip, with a boost in front. FEEDBACK = gain (0 to +20 dB), RATE = blend (the phone calls it Blend), WET = how hard the notes hit it, TIME = tone. On notes it is a parallel drive (clean + grit). On the **guitar** (the SAMPLE page) it is fully wet: picking DRIVE turns IN up and the clean monitor off. ✅ On hardware, and judged by ear on a guitar.
+- 0.50C: **KEY REC**: on the sampling screen press ARM, hit a key on your MIDI keyboard and make a sound: the take lands on that key in the program. Hit the next key and go again (14 keys = 14 samples). 🧪 emulator only so far.
+- 0.50C: **Multi stays on** (thanks Looney Tuney): the home / back key is the stock SINGLE key, so every trip back to HOME switched Multi play off, and after EFFECTS and back a multi played one sample. Now only back on HOME itself leaves Multi, and HOME shows `MULTI` while it's on. The normal build's MULTI key (the SYNTH page) no longer switches Multi play on behind it. 🧪 emulator only so far.
+- 0.50C: the boot screen says 0.50C (every 0.49 test build said 0.49C).
 - Tool: **`tools/hotswap.py`** puts a new build into a running S2000 over the panel's Wi-Fi in about a minute, no floppy. A power-off brings back the one on the disk. ✅ on hardware (1 unit), used for 0.38C to 0.49C. It only swaps Rosetta builds whose files you have.
 
 ### The colour screen + phone panel: 🧪 partially tested
@@ -403,7 +406,8 @@ One prototype exists. Firmware: `hw/colour_screen/firmware/s2000_panel`, wiring:
 | Part | State |
 |---|---|
 | Rosetta **0.36** boots and runs on a real S2000 | ✅ on hardware, but only **2 clean cold boots** counted so far since the fix for a boot crash; it still carries the debug code for that |
-| **0.49C** (what this repo builds now) | ✅ the newest one that runs on a real S2000 (1 unit, put in over Wi-Fi; RESAMPLE and DRIVE tested there) |
+| **0.50C** (what this repo builds now) | 🧪 KEY REC and Multi staying on pass in the emulator; not run on a real S2000 yet |
+| **0.49C** (commit `61501a3`) | ✅ the newest one that runs on a real S2000 (1 unit, put in over Wi-Fi; RESAMPLE and DRIVE tested there) |
 | **0.44C** (commit `3755563`) | ✅ the same way, and judged by ear |
 | **0.37C** | ✅ the newest one that booted from the floppy on a real S2000 (1 unit, first boot 2026-12-20) |
 | **Headless**: no colour screen, the S2000 keeps its own one and a single light shows how it goes ([HEADLESS.md](hw/colour_screen/HEADLESS.md)) | 🧪 compiles, the light's logic passes on a PC. Not run on an ESP32 yet |
