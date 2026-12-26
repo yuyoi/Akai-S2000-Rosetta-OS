@@ -40,6 +40,7 @@ fxsendv: dw FX_SEND           ; +13 reg7 word1 OR value while on (send level/e/d
         jmp near syn_out      ; +27 from the hi code (SYNTH page): fxbuf -> page RAM + LCD, retf
         jmp near fx_ext       ; +2A from the hi code's tick: MIDI CC 102-107 -> FX page params, retf
         jmp near fx_tick      ; +2D from 0FE4:019C (the wait loop's `lcall 2345:7FE7`): the moving taps
+        jmp near single_hook  ; +30 from 0FE4:03A1 (replaces `mov al,0` + `call 03D9`): HOME entry keeps Multi
 
 ; Mode entry sets page 0. For LOAD/SAVE without a flash ROM, page 0 only asks
 ; "DISK or FLASHROM" and FLASHROM just says "No Flash ROM fitted!" -> start on page 1
@@ -53,6 +54,7 @@ page0_hook:
         mov [cs:wasfx], al
         mov byte [cs:onfx], 0
         mov byte [cs:mfx], 0
+        mov byte [cs:h2s], 0  ; (single_hook has run by now for this entry)
         mov al, [MODE]
         or al, al
         jnz .ls
@@ -124,7 +126,7 @@ fxsend: cmp byte [cs:sndon], 0
 ; Runs in the main loop (0FE4:6040), DS = 0, so chip/port access here is safe.
 SX_STOCK  equ 0x63CB          ; Akai SysEx handler 0FE4:63CB
 SX_STUB   equ 0xF6B2          ; 0FE4:F6B2 pad stub -> sx_byte
-SX_MAX    equ 420
+SX_MAX    equ 360             ; biggest frame sent: a 96-byte poke = 203 (tools/s2kfx.py); panel 48, hotswap 64 (was 420, 0.49M needed the room)
                               ; VERSION_W (reply to PING) comes from mkbaby.py
 
 sx_start:
