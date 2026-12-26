@@ -35,7 +35,7 @@ rec_done:
 ; ---------------------------------------------------------------------------------------------
 ; REC key = start / stop. Armed (`About to record  GO  EXIT`), the REC key starts the take at once.
 ; Held: the take stops when REC is let go. Tapped (let go within ~0.3 s): it runs until REC is pressed
-; again. Either way the sample is cut to what was recorded (mono; stereo takes run their full length).
+; again. Either way the sample is cut to what was recorded (mono and stereo).
 ;
 ; Stock take (0.16 probe, docs/menu_design.md): the record loop runs 16 progress steps; each step
 ; (2345:2781) waits on the audio DMA ring (2345:27EB `call 27F8`) until [7A68..7A6C] more bytes have come
@@ -96,9 +96,7 @@ rec_wait:
         retf
 
 ; count the DMA bytes since the start, watch the REC key, stop when it says so (pusha'd, DS = 0)
-rec_track:
-        cmp byte [0x7500], 0          ; stereo: full length (cutting it isn't worked out yet)
-        jne .r
+rec_track:                            ; (stereo too since 0.51)
         mov dx, 0xC001
         mov al, 2
         out dx, al

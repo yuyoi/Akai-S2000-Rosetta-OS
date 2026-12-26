@@ -80,6 +80,7 @@ rs_pump:
         push es
         xor ax, ax
         mov ds, ax
+        call rs_abort
         cmp byte [RS_KEYEV], 0xC2    ; the panel (or the REC key) says stop: rs_key reports REC down a while
         jne .k
         mov byte [RS_KEYEV], 0
@@ -106,18 +107,42 @@ rs_pump:
         popf
         retf
 
+; ABORT in the middle of a take (OG 12-26, 0.50C: a 54 s take wouldn't abort). The stock loop looks for the right
+; soft key (41h) only between its 16 steps (0FE4:3B27 scans the keys, 3B2C reads them): 3.4 s apart on a 54 s take,
+; so a press in between is lost. Here, on every DMA wait: the right soft key down (once it has been seen up in this
+; take, so a held ARM press doesn't count) or a 41h from the panel -> 41h is left for the stock check, and this step
+; ends now (nothing left of it: the same as rec_stop), so the stock abort (3B38) runs at once. Mono and stereo.
+rs_abort:
+        cmp byte [RS_KEYEV], 0x41
+        je .go
+        mov al, 0xDF              ; matrix row 5 (the right soft key), col 1, low = down
+        out 0x52, al
+        in al, 0x50
+        test al, 2
+        jz .dn
+        mov byte [cs:rs_abup], 1
+        ret
+.dn:    cmp byte [cs:rs_abup], 0
+        je .r
+        mov byte [RS_KEYEV], 0x41
+.go:    xor ax, ax
+        mov [0x7A6E], ax
+        mov [0x7A70], ax
+        mov [0x7A72], ax
+.r:     ret
+
 ; 0FE4:3AFD, the take starts (was `mov bl,1 / mov bh,0 / lcall 2345:09D5`). A take that started by itself (THRES,
-; MIDI) becomes a latched REC take for the menu code's rec_track, so REC (or the panel) can end it early. Mono only.
+; MIDI, GO) becomes a latched REC take for the menu code's rec_track, so REC (or the panel) can end it early.
+; Stereo too since 0.51 (the cut only counts the OS's own DMA units, the same for both).
 rs_start:
         push es
         push ax
         call kr_take              ; KEY REC: the key is the take's original pitch
         mov byte [cs:rs_stop], 0
+        mov byte [cs:rs_abup], 0
         mov ax, MENU_SEG
         mov es, ax
         cmp byte [es:LO_hold], 0  ; REC started it: rec_armkey has set it all up
-        jne .k
-        cmp byte [0x7500], 0      ; stereo takes run their whole length
         jne .k
         xor ax, ax
         mov [es:LO_armed], al     ; (as rec_armkey on REC: the next arm starts clean)
@@ -148,6 +173,7 @@ rs_saved: db 0
 rs_busy:  db 0
 rs_tick:  db 0
 rs_stop:  db 0
+rs_abup:  db 0
 rs_chain: times 32 db 0
 
 ; ---------------------------------------------------------------------------------------------
