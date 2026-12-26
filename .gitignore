@@ -10,6 +10,7 @@
 !/art/
 !/hw/
 !/pc_app/
+!/sounds/
 /hw/**/*.pdf
 /hw/**/*.png
 
@@ -46,3 +47,6 @@ hw/colour_screen/firmware/show/
 hw/colour_screen/firmware/s2000_panel/her_mesh.h
 # our own source, not Akai data
 !/hw/colour_screen/firmware/s2000_panel/*.inc
+
+# RS DRUMS: our own drum kit made in code (tools/drumkit.py), the one place WAVs are kept
+!/sounds/rs_drums/*.wav
