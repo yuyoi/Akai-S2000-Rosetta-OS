@@ -9,7 +9,7 @@ check_build()
 RD = 27
 def run():
     lab.select(1); lab.poke(MENU_SEG, lsym("nmods"), b"\x00"); taps_off(); fn11(); reserve(RD, True)
-    lab.poke(0x4800, 0, (np.sin(2 * np.pi * 20 * np.arange(2048) / 2000) * 4000).astype("<i2").tobytes())
+    lab.poke(0x4C00, 0, (np.sin(2 * np.pi * 20 * np.arange(2048) / 2000) * 4000).astype("<i2").tobytes())
     mb(2, 0x00FE0000, 2048); noise(True, 2000)          # 20 cycles / 2000 samples = 441 Hz
     W(25, 7, 0x82, 0x6000); W(25, 7, 0x84, 0x400F)
     for rate, want in ((0x1000, 441.0), (0x2000, 882.0), (0x1800, 661.5)):

@@ -17,7 +17,7 @@ for r in (3, 4, 5):
     s = rompler.make_sample("SIN", r - 1)[0]
     n = len(s.pcm) - rompler.GUARD
     pre = s.pcm[n - 32:n].astype("<i2").tobytes()
-    lab.poke(0x4800, 0, pre)
+    lab.poke(0x4C00, 0, pre)
     mb(2, ADDR[r] - 32, 32)
     mb(1, ADDR[r] - 32, 32)
-    print(f"SIN {r}: 32 pre-roll words before {ADDR[r]:05x}: verify {lab.peek(0x4800, 0, 64) == pre}")
+    print(f"SIN {r}: 32 pre-roll words before {ADDR[r]:05x}: verify {lab.peek(0x4C00, 0, 64) == pre}")

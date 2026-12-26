@@ -27,7 +27,7 @@ def os_of(prefix):
     """the OS + its hi code, exactly: the hi code ends with kn_blk, its first 1 KB-aligned empty block (16 KB up to 0.48,
     17 KB in 0.49; the test kit's samples follow it on the floppy)"""
     o = open(prefix + ".img", "rb").read()[OS_AT:]
-    kn = next(i for i in range(HI, HI + 0x4800, 1024) if not any(o[i:i + 1024]))
+    kn = next(i for i in range(HI, HI + 0x4C00, 1024) if not any(o[i:i + 1024]))
     return o[:kn + 1024]
 
 

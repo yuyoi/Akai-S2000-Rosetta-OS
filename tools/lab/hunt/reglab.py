@@ -5,7 +5,7 @@ sys.path.insert(0, __import__("os").path.join(__import__("os").path.dirname(__im
 from labcore import *  # noqa
 check_build()
 V = 25
-lab.poke(0x4800, 0, (np.sin(2 * np.pi * 20 * np.arange(2048) / 2000) * 6000).astype("<i2").tobytes())
+lab.poke(0x4C00, 0, (np.sin(2 * np.pi * 20 * np.arange(2048) / 2000) * 6000).astype("<i2").tobytes())
 mb(2, 0x00FE0000, 2048)
 
 def rekey():

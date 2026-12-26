@@ -13,6 +13,7 @@ KEY_LOAD  equ 0xC7            ; mode key events (0xC0 | code, code -> mode via D
 KEY_EDIT  equ 0xC4            ; EDIT: flips the mode to its edit twin (0 -> 1 = EDIT PROGRAM)
 KEY_FX    equ 0xC3            ; EFFECTS (sampling screen: the MFX page)
 REDRAW    equ 0x0616          ; 0FE4:0616 = far: [738D]=1, redraw the current page, [738D]=0
+MULTI     equ 0x7A2A          ; 1 = Multi play (the parts), 0 = Single (stock 0FE4:03D9 sets it)
 
 ; key dispatcher's event read (0FE4:0264, replaces `mov al,[73D4]` + `test al,0C0h`). The caller uses
 ; the AL we return as the event (0026x: mov ah,al / and al,3Fh / ...), so a job can rewrite it; a consumed
@@ -160,10 +161,31 @@ key_hook:
         popa
 .eat:   mov byte [KEYEV], 0
         xor al, al
-.pass:  test al, 0xC0
+.pass:  cmp al, 0xC0                  ; home key going to the OS while HOME is up: the one press that leaves Multi
+        jne .p2
+        cmp word [MODE], 0            ; MODE 0 and PAGE 0 (762B, 762C)
+        jne .p2
+        mov byte [cs:h2s], 1
+.p2:    test al, 0xC0
         retf
 
 synret:   db 0                ; the SYNTH page's answer to the home key (1 = it went back a level)
+h2s:      db 0                ; 1 = back was pressed on HOME (single_hook: Multi -> Single), cleared on every mode entry
+
+; Mode 0 (HOME) entry, from 0FE4:03A1. Stock: `mov al,0` + `call 03D9` = Single play ([7A2A] = 0, rebuild the
+; playing list, MIDI controllers reset). The home key is our back key, so any trip back to HOME switched Multi off
+; (Looney 12-24: EFFECTS, back, and the multi played one sample). Now only back on HOME does that; else nothing.
+single_hook:
+        mov al, 0
+        xchg al, [cs:h2s]             ; al = back on HOME (and clear it)
+        cmp al, [MULTI]
+        jne .keep                     ; only both 1 switches (both 0: 03D9 changes nothing)
+        pop ax                        ; far return 0FE4:03A6 -> a near one, then run 03D9 itself in 0FE4
+        add sp, 2
+        push ax
+        xor al, al
+        jmp 0x0FE4:0x03D9             ; (its ret lands on 03A6: jmp 03B1, as stock)
+.keep:  retf
 
 ; bl = the top page of [MODE]: FX page 0x0C without EB16, LOAD/SAVE page 1 without flash,
 ; REC = the meter + ARM page, else 0
@@ -212,13 +234,16 @@ home_text:
         mov si, txt_load
         mov cx, 5
         call cpyn
+        mov si, txt_multi     ; Multi play on: say so where the FX name goes (back on HOME leaves it)
+        cmp byte [MULTI], 0
+        jne .m
         mov al, [cs:fxon]
         mov ah, 5
         mul ah
         mov si, [cs:fxhdr]
         mov si, [cs:si + 2]   ; fx_short
         add si, ax
-        mov cx, 5
+.m:     mov cx, 5
         call cpyn
         mov si, txt_edit
         mov cx, 5
@@ -235,3 +260,4 @@ cpyn:   mov al, [cs:si]               ; cx bytes cs:si -> es:di
 
 txt_load: db "LOAD "
 txt_edit: db " EDIT"
+txt_multi: db "MULTI"

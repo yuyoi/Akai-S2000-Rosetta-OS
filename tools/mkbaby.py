@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 OS_BLOCK, OS_SIZE = 17, 0x40000
-VERSION = "0.49"
+VERSION = "0.50"
 LINE = "C"                            # the colour screen's own line (git branch colour, from 0.34); "" = the normal one
 NAME = VERSION + LINE                 # 0.37C
 SHORT = NAME.replace(".", "") if LINE else NAME          # where there is room for 12 characters only
@@ -217,7 +217,15 @@ PATCHES = [
     (0x23CA0, bytes([0x28]), bytes([10])),
     # boot dragon hook: 0FE4:0002 ljmp 1F50:0000 -> ljmp DRAGON_SEG:0000 (dragon ends with ljmp 1F50:0000)
     (lin(SEG_MAIN, 0x0002), bytes.fromhex("EA0000501F"), b"\xEA\x00\x00" + DRAGON_SEG.to_bytes(2, "little")),
+    # Single / Multi play ([7A2A], Looney 12-24): the stock SINGLE key is Rosetta's home / back key, and its mode-0
+    # entry (`mov al,0` + `call 03D9`) switched Multi off on every trip back to HOME. -> MENU_SEG:0030 (single_hook):
+    # only back pressed on HOME itself leaves Multi.
+    (lin(SEG_MAIN, 0x03A1), bytes.fromhex("B000E83300"), bytes.fromhex("9A3000") + MENU_SEG.to_bytes(2, "little")),
 ] + ([
+    # synth personality: MULTI opens the SYNTH page and must not switch Multi play on behind it (`mov al,1` +
+    # `call 03D9` -> nops; with no parts set the notes went to the sample audition)
+    (lin(SEG_MAIN, 0x03AC), bytes.fromhex("B001E82800"), bytes(5 * [0x90])),
+] if PERSONALITY == "synth" else []) + ([
     # boot hook: redirect the one-shot init call into the pad stub
     (lin(SEG_MAIN, INIT_CALL), near_call(INIT_CALL, 0x0073), near_call(INIT_CALL, HOOK)),
     (lin(SEG_MAIN, HOOK), bytes(len(boot_hook())), boot_hook()),
@@ -259,7 +267,7 @@ def build_hi(build_dir):
     if os.path.exists(os.path.join(build_dir, "rosetta_hi.map")):
         os.remove(os.path.join(build_dir, "rosetta_hi.map"))
     blob = nasm_blob(build_dir, "rosetta_hi.asm", [f"-DHI_VERSION={vw}", f"-DHI_BLOCK={HI_BLOCK}", *SEGS, "-P", pre])
-    assert blob[:4] == b"RSHI" and len(blob) <= 0x4800, "hi code must stay below 0x44800 (live reverse history from 4000:4800 since 0.49, src/rosetta_lrev.asm)"
+    assert blob[:4] == b"RSHI" and len(blob) <= 0x4C00, "hi code must stay below 0x44C00 (live reverse history from 4000:4C00 since 0.49 KEY REC, src/rosetta_lrev.asm)"
     return blob + bytes(-len(blob) % 1024)
 
 
