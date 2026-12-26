@@ -358,6 +358,13 @@ def main():
         disk = bytearray(testkit.add_files(bytes(disk), files))
         print(f"  rompler: {len(files)} files ({sum(len(b) for _, _, b in files) // 1024} KB): "
               + ", ".join(n for n, t, b in files if t != 0xF3))
+    if os.environ.get("DRUMKIT", "1") == "1":       # RS DRUMS: the trailer's kit on the GM drum keys (tools/drumkit.py)
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import drumkit
+        import testkit
+        files = drumkit.build()
+        disk = bytearray(testkit.add_files(bytes(disk), files))
+        print(f"  drum kit: {len(files)} files ({sum(len(b) for _, _, b in files) // 1024} KB): {drumkit.PROG_NAME}")
     open(prefix + ".bin", "wb").write(osb)
     open(prefix + ".img", "wb").write(disk)
     hfe = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hfe.py")
