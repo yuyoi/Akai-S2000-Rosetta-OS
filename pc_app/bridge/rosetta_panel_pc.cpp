@@ -125,6 +125,7 @@ static void routes() {
   }
   http.on("/drums", [] { servePage(WEB_DRUMS); });
   http.on("/analog", [] { servePage(WEB_ANALOG); });
+  http.on("/juno", [] { servePage(WEB_JUNO); });
   http.on("/mods", [] { servePage(WEB_MODS); });
   http.on("/scope", [] { servePage(WEB_SCOPE); });
   http.on("/303", [] { servePage(WEB_303); });

@@ -1,5 +1,5 @@
 // Every panel page as the panel serves it: made by web/oldweb.js from the page sources (page.h, knobs.h, space.h, sounds.h,
-// fwupdate.h, rs.h, page_303.html, page_drums.html, page_scope.html, page_mods.html, page_analog.html). Change those, not this. It runs on old browsers too.
+// fwupdate.h, rs.h, page_303.html, page_drums.html, page_scope.html, page_mods.html, page_analog.html, page_juno.html). Change those, not this. It runs on old browsers too.
 #pragma once
 static const char WEB_PAGE[] PROGMEM = R"WPAGE(<!doctype html><html lang=en><meta charset=utf-8><script>window.__CSSV=[["body",{"--case":"#cbc6b8","--edge":"#a9a493","--ink":"#33322e","--soft":"#6d695d","--bad":"#b3301a","--key":"#e6e2d6","--keyink":"var(--ink)","--pad":"#45474b","--padink":"#b9b7ae","--hot":"#e4572e","--rec":"#c22d12","--play":"#1d7a48","--case-bg":"var(--case)","--key-bg":"var(--key)","--tray-bg":"#b7b2a3","--pad-bg":"linear-gradient(#505257,var(--pad) 40%,#3a3c40)","--glass-bg":"#2b2a27","--soft-bg":"#54524c","--wheel-bg":"radial-gradient(circle at 50% 42%,#f0ede3,#d8d3c5 62%,#b9b4a4 64%,#8f8a7b 70%,#b3ae9e 71%)","--dent-bg":"radial-gradient(circle at 50% 70%,#d9d4c6,#a29d8d)","--xy-bg":"#36383c","--lcd":"#b9c49a","--lcd-off":"#b0bb91","--lcd-on":"#1f2a1c"}],["body[data-theme=RAINBOW]",{"--lcd":"#080c10","--lcd-off":"#101820","--lcd-on":"rainbow"}],["body[data-theme=AMBER]",{"--rec":"#ff6b52","--play":"#4fe08a","--case":"#1d1813","--edge":"#0c0a07","--ink":"#ffc46b","--soft":"#a98352","--bad":"#ff7a5c","--key":"#352a1e","--pad":"#2b231a","--padink":"#d79b4a","--hot":"#c96a00","--tray-bg":"#120f0b","--pad-bg":"linear-gradient(#3b3023,var(--pad) 40%,#211a12)","--glass-bg":"#0c0a07","--soft-bg":"#352a1e","--wheel-bg":"radial-gradient(circle at 50% 42%,#4a3b29,#33281b 62%,#1c150d 64%,#0c0906 70%,#2a2117 71%)","--dent-bg":"radial-gradient(circle at 50% 70%,#5a4731,#241b11)","--xy-bg":"#15110c","--lcd":"#120a00","--lcd-off":"#1f1300","--lcd-on":"#ffa726"}],["body[data-theme=ICE]",{"--case":"#c9d5de","--edge":"#93a5b3","--ink":"#1d3142","--soft":"#557083","--key":"#eaf2f7","--pad":"#2d4a63","--padink":"#b9d5e8","--hot":"#1677c9","--tray-bg":"#a9bac7","--pad-bg":"linear-gradient(#3d5f7c,var(--pad) 40%,#233c52)","--glass-bg":"#14222e","--soft-bg":"#34506a","--wheel-bg":"radial-gradient(circle at 50% 42%,#f7fbfd,#dbe7ef 62%,#a9bac7 64%,#7c91a1 70%,#b4c4cf 71%)","--dent-bg":"radial-gradient(circle at 50% 70%,#e3edf3,#93a5b3)","--xy-bg":"#1f3547","--lcd":"#0b2d8f","--lcd-off":"#1438a0","--lcd-on":"#f2f8ff"}],["body[data-theme=SUNSET]",{"--rec":"#ff6b52","--play":"#4fe08a","--case":"#24103f","--edge":"#12061f","--ink":"#ffd9f0","--soft":"#b08ad0","--bad":"#ff8a7a","--key":"#45206b","--pad":"#331654","--padink":"#7de3f4","--hot":"#e0407f","--case-bg":"linear-gradient(#180a35,#4a1468 55%,#8f2468) fixed","--tray-bg":"#1a0a30","--pad-bg":"linear-gradient(#4a2474,var(--pad) 40%,#260f40)","--glass-bg":"#0f0620","--soft-bg":"#45206b","--wheel-bg":"radial-gradient(circle at 50% 42%,#ffc94d,#ff7a59 45%,#d63384 62%,#3a1560 64%,#1b0833 70%,#5a2488 71%)","--dent-bg":"radial-gradient(circle at 50% 70%,#ffd98a,#c43a78)","--xy-bg":"#1a0a30","--lcd":"#0d0428","--lcd-off":"#1b0c3c","--lcd-on":"#ff9a5a"}],["body[data-theme=GREEN]",{"--rec":"#ff6b52","--play":"#4fe08a","--case":"#0e1510","--edge":"#050806","--ink":"#8dfc9c","--soft":"#58a065","--bad":"#ff8a6b","--key":"#1b2a1f","--pad":"#162219","--padink":"#63c974","--hot":"#17803a","--tray-bg":"#070b08","--pad-bg":"linear-gradient(#22352a,var(--pad) 40%,#101912)","--glass-bg":"#050806","--soft-bg":"#1b2a1f","--wheel-bg":"radial-gradient(circle at 50% 42%,#2a4232,#1c2d22 62%,#0d1610 64%,#050806 70%,#1a281e 71%)","--dent-bg":"radial-gradient(circle at 50% 70%,#34523e,#101912)","--xy-bg":"#0a100c","--lcd":"#020a03","--lcd-off":"#081407","--lcd-on":"#3dff5a"}],["body[data-theme=STEEL]",{"--case":"#8f969c","--edge":"#4b5156","--ink":"#14181b","--soft":"#343b40","--bad":"#7c1405","--key":"#c3c9ce","--pad":"#2b2f33","--padink":"#c8ced3","--hot":"#c2410c","--case-bg":"repeating-linear-gradient(90deg,rgba(255,255,255,0.067) 0 1px,rgba(0,0,0,0) 1px 3px),linear-gradient(115deg,#a7aeb4,#7f868c 30%,#b4bbc0 52%,#858c92 75%,#a1a8ae) fixed","--key-bg":"linear-gradient(#e3e7ea,#b2b9be 48%,#9ba2a8 52%,#c6ccd0)","--tray-bg":"linear-gradient(#3f4549,#5d6469)","--pad-bg":"linear-gradient(160deg,#4c5257,var(--pad) 45%,#1d2023)","--glass-bg":"linear-gradient(#1a1d20,#2b2f33)","--soft-bg":"linear-gradient(#5d6469,#3a3f44)","--wheel-bg":"radial-gradient(circle,rgba(0,0,0,0) 61%,#4b5156 64%,#23272a 70%,#8f969c 71%),conic-gradient(#eef1f3,#8d949a 12%,#dfe3e6 25%,#7f868c 38%,#eef1f3 50%,#8d949a 62%,#dfe3e6 75%,#7f868c 88%,#eef1f3)","--dent-bg":"radial-gradient(circle at 50% 70%,#dfe3e6,#767d83)","--xy-bg":"#23272a","--lcd":"#0b0e10","--lcd-off":"#171b1e","--lcd-on":"#d8dee3"}],["body[data-theme=PURPLE]",{"--hot":"#6b4be8","--lcd":"#070612","--lcd-off":"#110f22","--lcd-on":"#8f45ff,#6450ff,#4a74ff,#6450ff,#9a45ff,#d05cff"}]];window.__CSSR=[["#col i",[["display","block"],["height","8px"],["border-radius","4px"],["margin","0 10px 5px"],["background","var(--mix,#fff)"]]]];window.__TA=["#lcd","button,select","#pads","#wheel","#xy"];window.__AR=[[".p",1],["#wheel",1],["#xy",1]];window.__GF=[["#tabs","",[1,1,1,1],8],["#pads","",[1,1,1,1],9],[".r6","",[1,1,1,1,1.4,1.4,1.5],6],[".r4","",[1,1,1,1],8],[".r5","",[1,1,1,1,1],8],[".r2","",[1,1],8],[".r3","",[1.2,1,1],8],["#deck","",[1,1],14]];(function () {
     var W = window, D = document, O = Object;
@@ -1159,7 +1159,7 @@ body[data-theme=STEEL] #tabs [data-t=keys]{background:#14181b;color:#c3c9ce}}}
 <div class="row r2"><button data-k=1>EDIT</button><button data-k=5>EXIT</button></div></div></div>
 <div class="row r4"><button data-k=8>LOAD</button><button data-k=25>SAVE</button><button data-k=17>MULTI</button><button data-k=12>EFFECTS</button></div>
 <div class="row r4"><button data-k=13>GLOBAL</button><button data-k=29>&#9679; REC</button><button data-k=24>&#9654; PLAY</button><select id=ch aria-label="MIDI channel"></select></div>
-<button id=snd style="width:100%;margin-bottom:10px">SOUNDS FROM THIS PHONE</button><button id=knb style="width:100%;margin-bottom:10px">KNOBS: FILTER, ENVELOPES</button><button id=ban style="width:100%;margin-bottom:10px">ANALOG: PATCH CABLES</button><button id=bmx style="width:100%;margin-bottom:10px">MOD MATRIX: LFOS, WHEEL, VELOCITY</button><div class="row r2"><button id=b303>303 BASS LINE</button><button id=bdr>DRUM MACHINE</button></div><button id=bsc style="width:100%;margin-bottom:10px">SCOPES: ALL + EVERY CHANNEL</button><div class="row r4" role=group aria-label="Screen saver: the scopes on the S2000's screen when nobody is at it"><button data-v=0>SAVER OFF</button><button data-v=1>1 MIN</button><button data-v=5>5 MIN</button><button data-v=15>15 MIN</button></div><button id=bsp style="width:100%;margin-bottom:10px;display:flex;align-items:center;gap:14px;text-align:left;padding:12px 14px;background:#1d3b31;color:#cfeee0"><svg viewBox="0 0 120 96" width=120 height=96 aria-hidden=true style="flex:none" fill=none stroke=currentColor stroke-width=3 stroke-linecap=round stroke-linejoin=round><rect x=36 y=4 width=48 height=26 rx=3 /><path d="M52 34h16"/><rect x=8 y=10 width=14 height=20 rx=3 /><circle cx=15 cy=22 r=3 /><rect x=98 y=10 width=14 height=20 rx=3 /><circle cx=105 cy=22 r=3 /><rect x=8 y=68 width=14 height=20 rx=3 /><circle cx=15 cy=80 r=3 /><rect x=98 y=68 width=14 height=20 rx=3 /><circle cx=105 cy=80 r=3 /><ellipse cx=60 cy=72 rx=20 ry=8 /><circle cx=60 cy=62 r=10 fill="rgba(0,0,0,0.2)"/><path d="M50 60c-4 0-4 6 0 6M70 60c4 0 4 6 0 6M57 52.5l3-4 3 4"/><path d="M34 50a30 30 0 0 1 0-18M86 50a30 30 0 0 0 0-18" stroke-width=2.5 opacity=.7 /></svg><span><span style="display:block;font-size:22px;letter-spacing:1px">SPACE</span><span style="font-weight:500;font-size:13px">Surround sound design: animals, cars, planes, dragons and whales moving around you</span></span></button><div class="row r3"><select id=th aria-label="Theme"></select><button id=view>NEXT VIEW</button><button id=upd>UPDATE PANEL</button></div></section>
+<button id=snd style="width:100%;margin-bottom:10px">SOUNDS FROM THIS PHONE</button><button id=knb style="width:100%;margin-bottom:10px">KNOBS: FILTER, ENVELOPES</button><button id=ban style="width:100%;margin-bottom:10px">ANALOG: PATCH CABLES</button><button id=bjn style="width:100%;margin-bottom:10px">JUNO: SLIDERS, CHORUS</button><button id=bmx style="width:100%;margin-bottom:10px">MOD MATRIX: LFOS, WHEEL, VELOCITY</button><div class="row r2"><button id=b303>303 BASS LINE</button><button id=bdr>DRUM MACHINE</button></div><button id=bsc style="width:100%;margin-bottom:10px">SCOPES: ALL + EVERY CHANNEL</button><div class="row r4" role=group aria-label="Screen saver: the scopes on the S2000's screen when nobody is at it"><button data-v=0>SAVER OFF</button><button data-v=1>1 MIN</button><button data-v=5>5 MIN</button><button data-v=15>15 MIN</button></div><button id=bsp style="width:100%;margin-bottom:10px;display:flex;align-items:center;gap:14px;text-align:left;padding:12px 14px;background:#1d3b31;color:#cfeee0"><svg viewBox="0 0 120 96" width=120 height=96 aria-hidden=true style="flex:none" fill=none stroke=currentColor stroke-width=3 stroke-linecap=round stroke-linejoin=round><rect x=36 y=4 width=48 height=26 rx=3 /><path d="M52 34h16"/><rect x=8 y=10 width=14 height=20 rx=3 /><circle cx=15 cy=22 r=3 /><rect x=98 y=10 width=14 height=20 rx=3 /><circle cx=105 cy=22 r=3 /><rect x=8 y=68 width=14 height=20 rx=3 /><circle cx=15 cy=80 r=3 /><rect x=98 y=68 width=14 height=20 rx=3 /><circle cx=105 cy=80 r=3 /><ellipse cx=60 cy=72 rx=20 ry=8 /><circle cx=60 cy=62 r=10 fill="rgba(0,0,0,0.2)"/><path d="M50 60c-4 0-4 6 0 6M70 60c4 0 4 6 0 6M57 52.5l3-4 3 4"/><path d="M34 50a30 30 0 0 1 0-18M86 50a30 30 0 0 0 0-18" stroke-width=2.5 opacity=.7 /></svg><span><span style="display:block;font-size:22px;letter-spacing:1px">SPACE</span><span style="font-weight:500;font-size:13px">Surround sound design: animals, cars, planes, dragons and whales moving around you</span></span></button><div class="row r3"><select id=th aria-label="Theme"></select><button id=view>NEXT VIEW</button><button id=upd>UPDATE PANEL</button></div></section>
 <section id=C><div class=row id=xfx><select id=xe aria-label=Effect disabled><option>Asking the S2000...</option></select><button id=xo aria-pressed=false disabled>OFF</button></div><div id=xy><div id=dot></div><span class=ax style="left:10px;bottom:8px" id=lx></span><span class=ax style="left:10px;top:8px" id=ly></span></div>
 <div class="row r2"><label><small>Sideways</small><select id=cx style="width:100%"></select></label><label><small>Up and down</small><select id=cy style="width:100%"></select></label></div></section>
 <div class="row r5" id=show role=group aria-label="On the S2000's screen" style="grid-template-columns:repeat(6,1fr);gap:6px"><button data-s=0>16 x 2</button><button data-s=1>LISTS</button><button data-s=3>HOME</button><button data-s=2>DANCE</button><button data-s=5>SCOPE</button><button id=tap>TAP BEAT</button></div>
@@ -1586,6 +1586,7 @@ $('snd').onclick = function () { return location = '/sounds'; };
 $('knb').onclick = function () { return location = '/knobs'; };
 $('bmx').onclick = function () { return location = '/mods'; };
 $('ban').onclick = function () { return location = '/analog'; };
+$('bjn').onclick = function () { return location = '/juno'; };
 $('b303').onclick = function () { return location = '/303'; };
 $('bdr').onclick = function () { return location = '/drums'; };
 $('bsc').onclick = function () { return location = '/scope'; };
@@ -15805,7 +15806,7 @@ body{--print:#121315;margin:0;height:100vh;overflow:hidden;background:#111;color
 #r2>*:nth-child(5n+5){width:calc((100% - 0px) * 0.19828);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
 .k div{display:block;display:block;-webkit-flex-wrap:wrap;flex-wrap:wrap}}</style>
 <div id=rig>
-<div id=strip><b>ROSETTA</b><i>Analog</i><select id=p aria-label=Program disabled></select><select id=g aria-label=Keygroup disabled></select><button id=u disabled>UNDO ALL</button><span id=say>connecting</span><a href=/mods>MATRIX</a><a href=/knobs>KNOBS</a><a href=/>PADS</a></div>
+<div id=strip><b>ROSETTA</b><i>Analog</i><select id=p aria-label=Program disabled></select><select id=g aria-label=Keygroup disabled></select><button id=u disabled>UNDO ALL</button><span id=say>connecting</span><a href=/juno>JUNO</a><a href=/mods>MATRIX</a><a href=/knobs>KNOBS</a><a href=/>PADS</a></div>
 <div class=row id=r1></div><div class=row id=r2></div>
 <div id=keys><span>PLAY</span></div>
 <svg id=cab></svg>
@@ -16480,6 +16481,1823 @@ show();
 start();
 </script><script src=/rs.js></script></html>
 )WANAL";
+static const char WEB_JUNO[] PROGMEM = R"WJUNO(<!doctype html><html lang=en><meta charset=utf-8><script>window.__TA=["body",".f"];window.__GF=[["#secs","",[2,3,5,1.3,4,2.2],12],["#dco .bg","",[1,1,1],0]];(function () {
+    var W = window, D = document, O = Object;
+    function def(o, n, v) { if (o && !(n in o))
+        try {
+            O.defineProperty(o, n, { value: v, writable: true, configurable: true });
+        }
+        catch (e) {
+            o[n] = v;
+        } }
+    function each(list, f) { for (var i = 0; i < list.length; i++)
+        f(list[i], i); }
+    var oldOne = !(W.CSS && CSS.supports && CSS.supports('display', 'grid')), told = {}, nTold = 0;
+    var tell = function (s) { if (told[s] || nTold > 15)
+        return; told[s] = 1; nTold++; try {
+        var x = new XMLHttpRequest();
+        x.open('POST', '/jserr', true);
+        x.setRequestHeader('Content-Type', 'text/plain');
+        x.send(location.pathname + ' | ' + s);
+    }
+    catch (e) { } };
+    if (oldOne) {
+        W.addEventListener('error', function (e) { tell((e.message || 'error') + ' @' + (e.lineno || '?') + ':' + (e.colno || '?') + (e.error && e.error.stack ? ' | ' + String(e.error.stack).slice(0, 300) : '')); }, true);
+        W.addEventListener('load', function () { tell('loaded, ' + innerWidth + 'x' + innerHeight + ' ' + navigator.userAgent); setTimeout(function () { tell('after 8 s: ' + String(D.body && D.body.innerText || '').replace(/\s+/g, ' ').slice(0, 160)); }, 8000); });
+        W.__tell = tell;
+    }
+    if (typeof W.Symbol != 'function') {
+        var sid = 0;
+        W.Symbol = function (d) { return '@@' + (d || '') + '@' + sid++; };
+        W.Symbol.iterator = '@@iterator';
+    }
+    var IT = W.Symbol.iterator;
+    function arrIter() { var a = this, i = 0, it = { next: function () { return i < a.length ? { value: a[i++], done: false } : { value: void 0, done: true }; } }; it[IT] = function () { return this; }; return it; }
+    each([Array, String, W.NodeList, W.HTMLCollection, W.Int8Array, W.Uint8Array, W.Uint8ClampedArray, W.Int16Array, W.Uint16Array, W.Int32Array, W.Uint32Array, W.Float32Array, W.Float64Array], function (C) { if (C)
+        def(C.prototype, IT, arrIter); });
+    function Coll(kind) {
+        function C(src) { this._k = []; this._v = []; var self = this; if (src)
+            Array.from(src).forEach(function (x) { kind ? self.add(x) : self.set(x[0], x[1]); }); }
+        var P = C.prototype;
+        P._i = function (k) { for (var i = 0; i < this._k.length; i++)
+            if (this._k[i] === k || (k !== k && this._k[i] !== this._k[i]))
+                return i; return -1; };
+        P.has = function (k) { return this._i(k) >= 0; };
+        P.get = function (k) { var i = this._i(k); return i < 0 ? void 0 : this._v[i]; };
+        P.set = function (k, v) { var i = this._i(k); if (i < 0) {
+            this._k.push(k);
+            this._v.push(v);
+        }
+        else
+            this._v[i] = v; return this; };
+        P.add = function (k) { return this.set(k, k); };
+        P['delete'] = function (k) { var i = this._i(k); if (i < 0)
+            return false; this._k.splice(i, 1); this._v.splice(i, 1); return true; };
+        P.clear = function () { this._k = []; this._v = []; };
+        P.forEach = function (f, t) { for (var i = 0; i < this._k.length; i++)
+            f.call(t, this._v[i], this._k[i], this); };
+        O.defineProperty(P, 'size', { get: function () { return this._k.length; } });
+        P.keys = function () { return arrIter.call(this._k.slice()); };
+        P.values = function () { return arrIter.call(this._v.slice()); };
+        P.entries = function () { var k = this._k, v = this._v; return arrIter.call(k.map(function (x, i) { return kind ? [x, x] : [x, v[i]]; })); };
+        P[IT] = kind ? P.values : P.entries;
+        return C;
+    }
+    if (!W.Map)
+        W.Map = Coll(0);
+    if (!W.Set)
+        W.Set = Coll(1);
+    if (!W.Promise) {
+        var MO = W.MutationObserver || W.WebKitMutationObserver, later;
+        if (MO) {
+            var q = [], tick = D.createTextNode(''), flip = 0;
+            new MO(function () { var a = q; q = []; for (var i = 0; i < a.length; i++)
+                a[i](); }).observe(tick, { characterData: true });
+            later = function (f) { q.push(f); if (q.length == 1)
+                tick.data = (flip ^= 1) ? 'a' : 'b'; };
+        }
+        else
+            later = function (f) { setTimeout(f, 0); };
+        var Pr = function (run) {
+            var self = this;
+            self._s = 0;
+            self._q = [];
+            function settle(s, v) {
+                if (self._s)
+                    return;
+                if (s == 1 && v && (typeof v == 'object' || typeof v == 'function')) {
+                    var t;
+                    try {
+                        t = v.then;
+                    }
+                    catch (e) {
+                        return settle(2, e);
+                    }
+                    if (typeof t == 'function') {
+                        var done = 0;
+                        try {
+                            t.call(v, function (x) { if (!done++)
+                                settle(1, x); }, function (x) { if (!done++)
+                                settle(2, x); });
+                        }
+                        catch (e) {
+                            if (!done++)
+                                settle(2, e);
+                        }
+                        return;
+                    }
+                }
+                self._s = s;
+                self._v = v;
+                var q = self._q;
+                self._q = [];
+                if (s == 2 && W.__tell)
+                    setTimeout(function () { if (!self._h)
+                        W.__tell('promise failed: ' + (v && (v.stack || v.message) || v)); }, 0);
+                each(q, function (h) { later(h); });
+            }
+            try {
+                run(function (v) { settle(1, v); }, function (e) { settle(2, e); });
+            }
+            catch (e) {
+                settle(2, e);
+            }
+        };
+        Pr.prototype.then = function (ok, no) {
+            var self = this;
+            self._h = 1;
+            return new Pr(function (res, rej) {
+                function h() { var f = self._s == 1 ? ok : no; if (typeof f != 'function')
+                    return (self._s == 1 ? res : rej)(self._v); try {
+                    res(f(self._v));
+                }
+                catch (e) {
+                    rej(e);
+                } }
+                if (self._s)
+                    later(h);
+                else
+                    self._q.push(h);
+            });
+        };
+        Pr.prototype['catch'] = function (no) { return this.then(null, no); };
+        Pr.prototype['finally'] = function (f) { return this.then(function (v) { f(); return v; }, function (e) { f(); throw e; }); };
+        Pr.resolve = function (v) { return v instanceof Pr ? v : new Pr(function (r) { r(v); }); };
+        Pr.reject = function (e) { return new Pr(function (r, j) { j(e); }); };
+        Pr.all = function (a) { a = Array.from(a); return new Pr(function (res, rej) { var out = [], n = a.length; if (!n)
+            res(out); each(a, function (p, i) { Pr.resolve(p).then(function (v) { out[i] = v; if (!--n)
+            res(out); }, rej); }); }); };
+        Pr.race = function (a) { return new Pr(function (res, rej) { each(Array.from(a), function (p) { Pr.resolve(p).then(res, rej); }); }); };
+        W.Promise = Pr;
+    }
+    def(Array, 'from', function (x, f, t) { var a = []; if (x == null)
+        return a; if ((typeof x[IT] == 'function' || typeof x.next == 'function') && !(x.length >= 0)) {
+        var it = typeof x[IT] == 'function' ? x[IT]() : x, s;
+        while (!(s = it.next()).done)
+            a.push(s.value);
+    }
+    else
+        for (var i = 0; i < x.length; i++)
+            a.push(x[i]); return f ? a.map(f, t) : a; });
+    def(Array, 'of', function () { return Array.prototype.slice.call(arguments); });
+    var AP = Array.prototype;
+    def(AP, 'includes', function (x, s) { for (var i = s || 0; i < this.length; i++)
+        if (this[i] === x || (x !== x && this[i] !== this[i]))
+            return true; return false; });
+    def(AP, 'find', function (f, t) { for (var i = 0; i < this.length; i++)
+        if (f.call(t, this[i], i, this))
+            return this[i]; });
+    def(AP, 'findIndex', function (f, t) { for (var i = 0; i < this.length; i++)
+        if (f.call(t, this[i], i, this))
+            return i; return -1; });
+    def(AP, 'findLast', function (f, t) { for (var i = this.length - 1; i >= 0; i--)
+        if (f.call(t, this[i], i, this))
+            return this[i]; });
+    def(AP, 'findLastIndex', function (f, t) { for (var i = this.length - 1; i >= 0; i--)
+        if (f.call(t, this[i], i, this))
+            return i; return -1; });
+    def(AP, 'fill', function (v, s, e) { var n = this.length; s = s == null ? 0 : s < 0 ? Math.max(n + s, 0) : Math.min(s, n); e = e == null ? n : e < 0 ? Math.max(n + e, 0) : Math.min(e, n); for (var i = s; i < e; i++)
+        this[i] = v; return this; });
+    def(AP, 'flat', function (d) { d = d == null ? 1 : d; return this.reduce(function (a, x) { return a.concat(Array.isArray(x) && d > 0 ? x.flat(d - 1) : [x]); }, []); });
+    def(AP, 'flatMap', function (f, t) { return this.map(f, t).flat(); });
+    def(AP, 'at', function (i) { i = Math.trunc(i) || 0; return this[i < 0 ? this.length + i : i]; });
+    def(AP, 'keys', function () { return arrIter.call(this.map(function (x, i) { return i; })); });
+    def(AP, 'values', AP[IT]);
+    def(AP, 'entries', function () { return arrIter.call(this.map(function (x, i) { return [i, x]; })); });
+    var SP = String.prototype;
+    def(SP, 'includes', function (s, i) { return this.indexOf(s, i || 0) >= 0; });
+    def(SP, 'startsWith', function (s, i) { i = i || 0; return this.substr(i, s.length) == s; });
+    def(SP, 'endsWith', function (s, e) { e = e == null ? this.length : e; return this.slice(Math.max(0, e - s.length), e) == s; });
+    def(SP, 'repeat', function (n) { var o = ''; for (var i = 0; i < n; i++)
+        o += this; return o; });
+    def(SP, 'padStart', function (n, f) { var s = String(this); f = f == null ? ' ' : String(f); while (s.length < n && f)
+        s = f.slice(0, n - s.length) + s; return s; });
+    def(SP, 'padEnd', function (n, f) { var s = String(this); f = f == null ? ' ' : String(f); while (s.length < n && f)
+        s += f.slice(0, n - s.length); return s; });
+    def(SP, 'trimStart', function () { return this.replace(/^\s+/, ''); });
+    def(SP, 'trimEnd', function () { return this.replace(/\s+$/, ''); });
+    def(SP, 'replaceAll', function (a, b) { return a instanceof RegExp ? this.replace(a, b) : this.split(a).join(b); });
+    def(SP, 'at', function (i) { i = Math.trunc(i) || 0; return this.charAt(i < 0 ? this.length + i : i) || void 0; });
+    def(SP, 'codePointAt', SP.charCodeAt);
+    def(Number, 'isFinite', function (x) { return typeof x == 'number' && isFinite(x); });
+    def(Number, 'isNaN', function (x) { return x !== x; });
+    def(Number, 'isInteger', function (x) { return typeof x == 'number' && isFinite(x) && Math.floor(x) === x; });
+    def(Number, 'EPSILON', Math.pow(2, -52));
+    def(Number, 'parseFloat', parseFloat);
+    def(Number, 'parseInt', parseInt);
+    def(Math, 'trunc', function (x) { return x < 0 ? Math.ceil(x) : Math.floor(x); });
+    def(Math, 'sign', function (x) { x = +x; return x > 0 ? 1 : x < 0 ? -1 : x; });
+    def(Math, 'log2', function (x) { return Math.log(x) / Math.LN2; });
+    def(Math, 'log10', function (x) { return Math.log(x) / Math.LN10; });
+    def(Math, 'log1p', function (x) { return Math.log(1 + x); });
+    def(Math, 'expm1', function (x) { return Math.exp(x) - 1; });
+    def(Math, 'cbrt', function (x) { return x < 0 ? -Math.pow(-x, 1 / 3) : Math.pow(x, 1 / 3); });
+    def(Math, 'hypot', function () { var s = 0; for (var i = 0; i < arguments.length; i++)
+        s += arguments[i] * arguments[i]; return Math.sqrt(s); });
+    def(Math, 'tanh', function (x) { if (x > 20)
+        return 1; if (x < -20)
+        return -1; var a = Math.exp(2 * x); return (a - 1) / (a + 1); });
+    def(Math, 'sinh', function (x) { return (Math.exp(x) - Math.exp(-x)) / 2; });
+    def(Math, 'cosh', function (x) { return (Math.exp(x) + Math.exp(-x)) / 2; });
+    def(Math, 'fround', function (x) { return new Float32Array([x])[0]; });
+    def(Math, 'clz32', function (x) { x >>>= 0; return x ? 31 - Math.floor(Math.log(x) / Math.LN2) : 32; });
+    def(O, 'assign', function (t) { for (var i = 1; i < arguments.length; i++) {
+        var s = arguments[i];
+        if (s)
+            for (var k in s)
+                if (O.prototype.hasOwnProperty.call(s, k))
+                    t[k] = s[k];
+    } return t; });
+    def(O, 'entries', function (o) { return O.keys(o).map(function (k) { return [k, o[k]]; }); });
+    def(O, 'values', function (o) { return O.keys(o).map(function (k) { return o[k]; }); });
+    def(O, 'fromEntries', function (a) { var o = {}; Array.from(a).forEach(function (e) { o[e[0]] = e[1]; }); return o; });
+    def(O, 'is', function (a, b) { return a === b ? a !== 0 || 1 / a === 1 / b : a !== a && b !== b; });
+    each(['Int8Array', 'Uint8Array', 'Uint8ClampedArray', 'Int16Array', 'Uint16Array', 'Int32Array', 'Uint32Array', 'Float32Array', 'Float64Array'], function (n) {
+        var C = W[n];
+        if (!C)
+            return;
+        var P = C.prototype;
+        def(P, 'slice', function (s, e) { var n = this.length; s = s == null ? 0 : s < 0 ? Math.max(n + s, 0) : Math.min(s, n); e = e == null ? n : e < 0 ? Math.max(n + e, 0) : Math.min(e, n); return new C(this.subarray(s, Math.max(s, e))); });
+        def(P, 'map', function (f, t) { var o = new C(this.length); for (var i = 0; i < this.length; i++)
+            o[i] = f.call(t, this[i], i, this); return o; });
+        def(P, 'filter', function (f, t) { return new C(AP.filter.call(this, f, t)); });
+        each(['fill', 'forEach', 'indexOf', 'lastIndexOf', 'join', 'reduce', 'reduceRight', 'every', 'some', 'find', 'findIndex', 'includes', 'reverse'], function (m) { def(P, m, AP[m]); });
+        def(P, 'sort', function (f) { var a = AP.slice.call(this).sort(f || function (x, y) { return x - y; }); this.set(a); return this; });
+        def(C, 'from', function (x, f, t) { return new C(Array.from(x, f, t)); });
+        def(C, 'of', function () { return new C(AP.slice.call(arguments)); });
+    });
+    if (W.ArrayBuffer)
+        def(ArrayBuffer.prototype, 'slice', function (s, e) { return new Uint8Array(this).slice(s, e).buffer; });
+    var EP = W.Element && Element.prototype;
+    def(EP, 'matches', EP.webkitMatchesSelector || EP.msMatchesSelector);
+    def(EP, 'closest', function (s) { for (var e = this; e && e.nodeType == 1; e = e.parentNode)
+        if (e.matches(s))
+            return e; return null; });
+    def(EP, 'remove', function () { if (this.parentNode)
+        this.parentNode.removeChild(this); });
+    def(EP, 'toggleAttribute', function (n, f) { if (f === void 0)
+        f = !this.hasAttribute(n); if (f)
+        this.setAttribute(n, '');
+    else
+        this.removeAttribute(n); return f; });
+    function nodes(a) { var f = D.createDocumentFragment(); each(a, function (x) { f.appendChild(x && typeof x == 'object' ? x : D.createTextNode(String(x))); }); return f; }
+    def(EP, 'append', function () { this.appendChild(nodes(arguments)); });
+    def(EP, 'prepend', function () { this.insertBefore(nodes(arguments), this.firstChild); });
+    def(EP, 'replaceWith', function () { if (this.parentNode)
+        this.parentNode.replaceChild(nodes(arguments), this); });
+    def(EP, 'before', function () { if (this.parentNode)
+        this.parentNode.insertBefore(nodes(arguments), this); });
+    def(EP, 'after', function () { if (this.parentNode)
+        this.parentNode.insertBefore(nodes(arguments), this.nextSibling); });
+    def(EP, 'replaceChildren', function () { while (this.firstChild)
+        this.removeChild(this.firstChild); this.appendChild(nodes(arguments)); });
+    def(EP, 'scrollTo', function (x, y) { if (typeof x == 'object') {
+        if (x.left != null)
+            this.scrollLeft = x.left;
+        if (x.top != null)
+            this.scrollTop = x.top;
+    }
+    else {
+        this.scrollLeft = x;
+        this.scrollTop = y;
+    } });
+    def(EP, 'scrollBy', function (x, y) { if (typeof x == 'object') {
+        this.scrollLeft += x.left || 0;
+        this.scrollTop += x.top || 0;
+    }
+    else {
+        this.scrollLeft += x;
+        this.scrollTop += y;
+    } });
+    if (W.NodeList)
+        def(NodeList.prototype, 'forEach', AP.forEach);
+    if (W.DOMTokenList)
+        def(DOMTokenList.prototype, 'replace', function (a, b) { if (!this.contains(a))
+            return false; this.remove(a); this.add(b); return true; });
+    if (EP && D.documentElement.getBoundingClientRect().x == null) {
+        var rect = EP.getBoundingClientRect;
+        EP.getBoundingClientRect = function () { var r = rect.call(this); if (r.x != null)
+            return r; return { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height, x: r.left, y: r.top }; };
+    }
+    if (!('scrollBehavior' in D.documentElement.style)) {
+        var wst = W.scrollTo;
+        W.scrollTo = function (x, y) { if (x && typeof x == 'object')
+            return wst.call(W, x.left != null ? x.left : W.pageXOffset, x.top != null ? x.top : W.pageYOffset); return wst.apply(W, arguments); };
+    }
+    if (!W.requestAnimationFrame) {
+        W.requestAnimationFrame = W.webkitRequestAnimationFrame || function (f) { return setTimeout(function () { f(Date.now()); }, 16); };
+        W.cancelAnimationFrame = W.webkitCancelAnimationFrame || clearTimeout;
+    }
+    if (!W.performance)
+        W.performance = {};
+    def(W.performance, 'now', function () { return Date.now(); });
+    if (!('scrollingElement' in D))
+        def(D, 'scrollingElement', D.documentElement);
+    if (W.HTMLCanvasElement)
+        def(HTMLCanvasElement.prototype, 'toBlob', function (f, t, q) { var u = this.toDataURL(t, q), b = atob(u.split(',')[1]), a = new Uint8Array(b.length); for (var i = 0; i < b.length; i++)
+            a[i] = b.charCodeAt(i); setTimeout(function () { f(new Blob([a], { type: t || 'image/png' })); }); });
+    if (W.CanvasRenderingContext2D)
+        def(CanvasRenderingContext2D.prototype, 'ellipse', function (x, y, rx, ry, rot, a0, a1, ccw) { this.save(); this.translate(x, y); this.rotate(rot); this.scale(rx, ry); this.arc(0, 0, 1, a0, a1, ccw); this.restore(); });
+    var CS = W.CSSStyleDeclaration && CSSStyleDeclaration.prototype, probe = D.createElement('i').style;
+    each(['transform', 'transformOrigin', 'animation', 'userSelect', 'filter', 'transition', 'backfaceVisibility'], function (n) {
+        var w = 'webkit' + n[0].toUpperCase() + n.slice(1);
+        if (n in probe || !(w in probe))
+            return;
+        try {
+            O.defineProperty(CS, n, { get: function () { return this[w]; }, set: function (v) { this[w] = typeof v == 'string' ? v.replace(/(^|[^-])transform\b/g, '$1-webkit-transform') : v; }, configurable: true });
+        }
+        catch (e) { }
+    });
+    if (CS) {
+        var sp = CS.setProperty, gp = CS.getPropertyValue;
+        var hyph = function (n) { var c = n.replace(/-(\w)/g, function (m, x) { return x.toUpperCase(); }); return !(c in probe) && ('webkit' + c[0].toUpperCase() + c.slice(1)) in probe ? '-webkit-' + n : n; };
+        var VARS = 'CSS' in W && CSS.supports && CSS.supports('--a', '0');
+        var DYN = {};
+        var look = function (el, name) {
+            if (DYN[name] != null)
+                return DYN[name];
+            var v = null;
+            each(W.__CSSV || [], function (d) { var s = d[0], t = /^(:root|html)/.test(s) ? D.documentElement : D.body; if (d[1][name] != null && t && (el === t || t.contains(el)) && t.matches(s.replace(/^:root/, 'html')))
+                v = d[1][name]; });
+            return v == null ? '' : v.replace(/var\((--[\w-]+)(?:,([^)]*))?\)/g, function (m, n, fb) { var r = look(el, n); return r || (fb || '').trim(); });
+        };
+        var restyle = function () {
+            var st = D.getElementById('__dynvars');
+            if (!st) {
+                st = D.createElement('style');
+                st.id = '__dynvars';
+                (D.head || D.documentElement).appendChild(st);
+            }
+            var css = '';
+            each(W.__CSSR || [], function (r) { css += r[0] + '{' + r[1].map(function (d) { return hyph(d[0]) + ':' + d[1].replace(/var\((--[\w-]+)(?:,([^)]*))?\)/g, function (m, n, fb) { return look(D.body, n) || (fb || '').trim(); }); }).join(';') + '}'; });
+            st.textContent = css;
+        };
+        if (!VARS) {
+            CS.setProperty = function (n, v, p) { if (n.slice(0, 2) == '--') {
+                if (D.body && (this === D.body.style || this === D.documentElement.style)) {
+                    DYN[n] = String(v);
+                    restyle();
+                }
+                return;
+            } return sp.call(this, hyph(n), v, p); };
+            CS.removeProperty = (function (rp) { return function (n) { if (n.slice(0, 2) == '--') {
+                delete DYN[n];
+                restyle();
+                return '';
+            } return rp.call(this, hyph(n)); }; })(CS.removeProperty);
+            CS.getPropertyValue = function (n) { if (n.slice(0, 2) == '--')
+                return this.__el ? look(this.__el, n) : ''; return gp.call(this, hyph(n)); };
+            var gcs = W.getComputedStyle;
+            W.getComputedStyle = function (el, ps) { var s = gcs.call(W, el, ps); try {
+                s.__el = el;
+            }
+            catch (e) { } return s; };
+            if (W.MutationObserver)
+                D.addEventListener('DOMContentLoaded', function () { new MutationObserver(restyle).observe(D.body, { attributes: true }); });
+        }
+    }
+    if (W.__AR && !(W.CSS && CSS.supports && CSS.supports('aspect-ratio', '1'))) {
+        var arBusy = 0, arFix = function () { arBusy = 0; each(W.__AR, function (a) { each(D.querySelectorAll(a[0]), function (el) { var w = el.offsetWidth; if (w)
+            el.style.height = (w / a[1]) + 'px'; }); }); };
+        var arSoon = function () { if (!arBusy) {
+            arBusy = 1;
+            (W.requestAnimationFrame || setTimeout)(arFix);
+        } };
+        W.addEventListener('resize', arSoon);
+        W.addEventListener('orientationchange', arSoon);
+        W.addEventListener('load', arSoon);
+        D.addEventListener('DOMContentLoaded', function () { arFix(); if (W.MutationObserver)
+            new MutationObserver(arSoon).observe(D.body, { childList: true, subtree: true, attributes: true, attributeFilter: ['class', 'hidden', 'data-t', 'data-theme'] }); });
+    }
+    if (W.__GF && !(W.CSS && CSS.supports && CSS.supports('display', 'grid'))) {
+        var gfBusy = 0, gfFix = function () {
+            gfBusy = 0;
+            each(W.__GF, function (g) {
+                if (g[1] && !(W.matchMedia && matchMedia(g[1]).matches))
+                    return;
+                var N = g[2].length, gap = g[3];
+                each(D.querySelectorAll(g[0]), function (box) {
+                    var kids = [].filter.call(box.children, function (k) { return k.nodeType == 1; });
+                    each(kids, function (k) { if (k.__gfw) {
+                        k.style.width = '';
+                        k.__gfw = 0;
+                    } });
+                    var need = [], any = false, i;
+                    for (i = 0; i < N; i++)
+                        need[i] = 0;
+                    each(kids, function (k, j) { if (!k.offsetWidth)
+                        return; var over = k.scrollWidth - k.clientWidth; if (over > 1) {
+                        any = true;
+                        need[j % N] = Math.max(need[j % N], k.offsetWidth + over);
+                    } });
+                    if (!any)
+                        return;
+                    var avail = box.clientWidth - gap * (N - 1), fixed = [], w = [], again = true;
+                    while (again) {
+                        again = false;
+                        var left = avail, fr = 0;
+                        for (i = 0; i < N; i++)
+                            if (fixed[i])
+                                left -= need[i];
+                            else
+                                fr += g[2][i];
+                        for (i = 0; i < N; i++)
+                            if (!fixed[i]) {
+                                w[i] = left * g[2][i] / fr;
+                                if (need[i] > w[i]) {
+                                    fixed[i] = true;
+                                    again = true;
+                                }
+                            }
+                            else
+                                w[i] = need[i];
+                    }
+                    each(kids, function (k, j) { k.style.width = w[j % N] + 'px'; k.__gfw = 1; });
+                });
+            });
+        };
+        var gfSoon = function () { if (!gfBusy) {
+            gfBusy = 1;
+            (W.requestAnimationFrame || setTimeout)(gfFix);
+        } };
+        W.addEventListener('resize', gfSoon);
+        W.addEventListener('orientationchange', gfSoon);
+        W.addEventListener('load', gfSoon);
+        D.addEventListener('DOMContentLoaded', function () { gfFix(); if (W.MutationObserver)
+            new MutationObserver(gfSoon).observe(D.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'hidden', 'data-t'] }); });
+    }
+    var opts = false;
+    try {
+        var o = O.defineProperty({}, 'passive', { get: function () { opts = true; } });
+        W.addEventListener('x', null, o);
+        W.removeEventListener('x', null, o);
+    }
+    catch (e) { }
+    var targets = [W.EventTarget && EventTarget.prototype, W.Node && Node.prototype, W.Window && Window.prototype, W.XMLHttpRequest && XMLHttpRequest.prototype, W.WebSocket && WebSocket.prototype, W.AudioNode && AudioNode.prototype];
+    var PTR = /^(pointer|gotpointer|lostpointer)/;
+    each(targets, function (P) {
+        if (!P || !O.prototype.hasOwnProperty.call(P, 'addEventListener'))
+            return;
+        var add = P.addEventListener, rem = P.removeEventListener;
+        P.addEventListener = function (t, f, o) {
+            if (PTR.test(t) && f)
+                this.__pl = 1;
+            if (opts || typeof o != 'object' || !o)
+                return add.call(this, t, f, o);
+            var g = f;
+            if (o.once && f) {
+                var self = this;
+                g = function (e) { rem.call(self, t, g, !!o.capture); return typeof f == 'function' ? f.call(this, e) : f.handleEvent(e); };
+                f.__once = g;
+            }
+            return add.call(this, t, g, !!o.capture);
+        };
+        P.removeEventListener = function (t, f, o) { return rem.call(this, t, (f && f.__once) || f, typeof o == 'object' && o ? !!o.capture : o); };
+    });
+    if (W.KeyboardEvent && !('key' in KeyboardEvent.prototype) && !('key' in D.createEvent('KeyboardEvent'))) {
+        var NAMES = { 8: 'Backspace', 9: 'Tab', 13: 'Enter', 16: 'Shift', 17: 'Control', 18: 'Alt', 20: 'CapsLock', 27: 'Escape', 32: ' ', 33: 'PageUp', 34: 'PageDown', 35: 'End', 36: 'Home', 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown', 45: 'Insert', 46: 'Delete', 91: 'Meta', 106: '*', 107: '+', 109: '-', 110: '.', 111: '/', 186: ';', 187: '=', 188: ',', 189: '-', 190: '.', 191: '/', 192: '`', 219: '[', 220: '\\', 221: ']', 222: "'" };
+        var SHIFTED = { 48: ')', 49: '!', 50: '@', 51: '#', 52: '$', 53: '%', 54: '^', 55: '&', 56: '*', 57: '(', 186: ':', 187: '+', 188: '<', 189: '_', 190: '>', 191: '?', 192: '~', 219: '{', 220: '|', 221: '}', 222: '"' };
+        O.defineProperty(KeyboardEvent.prototype, 'key', { configurable: true, get: function () {
+                var c = this.keyCode || this.which;
+                if (this.type == 'keypress')
+                    return c == 13 ? 'Enter' : String.fromCharCode(c);
+                if (this.shiftKey && SHIFTED[c])
+                    return SHIFTED[c];
+                if (c >= 65 && c <= 90) {
+                    var l = String.fromCharCode(c);
+                    return this.shiftKey ? l : l.toLowerCase();
+                }
+                if (c >= 48 && c <= 57)
+                    return String.fromCharCode(c);
+                if (c >= 96 && c <= 105)
+                    return String.fromCharCode(c - 48);
+                if (c >= 112 && c <= 123)
+                    return 'F' + (c - 111);
+                return NAMES[c] || 'Unidentified';
+            } });
+        O.defineProperty(KeyboardEvent.prototype, 'code', { configurable: true, get: function () {
+                var c = this.keyCode || this.which;
+                if (c >= 65 && c <= 90)
+                    return 'Key' + String.fromCharCode(c);
+                if (c >= 48 && c <= 57)
+                    return 'Digit' + (c - 48);
+                if (c >= 96 && c <= 105)
+                    return 'Numpad' + (c - 96);
+                return { 32: 'Space', 13: 'Enter', 27: 'Escape', 8: 'Backspace', 9: 'Tab', 37: 'ArrowLeft', 38: 'ArrowUp', 39: 'ArrowRight', 40: 'ArrowDown', 16: 'ShiftLeft', 17: 'ControlLeft', 18: 'AltLeft' }[c] || (c >= 112 && c <= 123 ? 'F' + (c - 111) : '');
+            } });
+    }
+    if (W.AbortController == null) {
+        W.AbortController = function () { var s = this.signal = { aborted: false, _f: [], addEventListener: function (t, f) { s._f.push(f); }, removeEventListener: function () { } }; this.abort = function () { if (s.aborted)
+            return; s.aborted = true; each(s._f, function (f) { f(); }); if (s.onabort)
+            s.onabort(); }; };
+    }
+    if (!W.fetch) {
+        var utf8 = function (u8) { var s = ''; for (var i = 0; i < u8.length; i += 8192)
+            s += String.fromCharCode.apply(null, u8.subarray(i, i + 8192)); try {
+            return decodeURIComponent(escape(s));
+        }
+        catch (e) {
+            return s;
+        } };
+        W.fetch = function (url, o) {
+            o = o || {};
+            return new Promise(function (res, rej) {
+                var x = new XMLHttpRequest();
+                x.open(o.method || 'GET', String(url), true);
+                x.responseType = 'arraybuffer';
+                var h = o.headers || {};
+                if (h.forEach && !(h instanceof Array))
+                    h.forEach(function (v, k) { x.setRequestHeader(k, v); });
+                else
+                    for (var k in h)
+                        x.setRequestHeader(k, h[k]);
+                if (o.signal) {
+                    if (o.signal.aborted)
+                        return rej(new Error('AbortError'));
+                    o.signal.addEventListener('abort', function () { x.abort(); var e = new Error('The user aborted a request.'); e.name = 'AbortError'; rej(e); });
+                }
+                x.onload = function () {
+                    var buf = x.response || new ArrayBuffer(0), hd = x.getAllResponseHeaders();
+                    res({ ok: x.status >= 200 && x.status < 300, status: x.status, statusText: x.statusText, url: String(url),
+                        headers: { get: function (n) { return x.getResponseHeader(n); }, has: function (n) { return x.getResponseHeader(n) != null; }, raw: hd },
+                        arrayBuffer: function () { return Promise.resolve(buf); }, text: function () { return Promise.resolve(utf8(new Uint8Array(buf))); },
+                        json: function () { return Promise.resolve(JSON.parse(utf8(new Uint8Array(buf)))); }, blob: function () { return Promise.resolve(new Blob([buf], { type: x.getResponseHeader('Content-Type') || '' })); } });
+                };
+                x.onerror = function () { rej(new TypeError('Failed to fetch')); };
+                x.ontimeout = x.onerror;
+                var b = o.body;
+                x.send(b == null ? null : b instanceof ArrayBuffer || typeof b == 'string' || (W.Blob && b instanceof Blob) || (W.FormData && b instanceof FormData) ? b : b.buffer ? b : String(b));
+            });
+        };
+    }
+    if (oldOne) {
+        var RealAC = W.AudioContext || W.webkitAudioContext, ctxs = [];
+        if (!RealAC)
+            tell('no Web Audio in this browser');
+        else {
+            var fixNode = function (n) {
+                var P = n && O.getPrototypeOf(n);
+                if (!P || P.__fixed)
+                    return;
+                P.__fixed = 1;
+                each([['start', 'noteOn'], ['stop', 'noteOff']], function (k) {
+                    var f = P[k[0]] || P[k[1]];
+                    if (!f)
+                        return;
+                    P[k[0]] = function (when) { return arguments.length ? f.apply(this, arguments) : f.call(this, 0); };
+                });
+            };
+            var Wrap = function (o) { var c = new RealAC(); ctxs.push(c); try {
+                fixNode(c.createOscillator());
+                fixNode(c.createBufferSource());
+            }
+            catch (e) {
+                tell('sound nodes: ' + e.message);
+            } unlock(); setTimeout(function () { tell('sound: clock at ' + (+c.currentTime).toFixed(2) + ' s, ' + c.sampleRate + ' Hz' + (c.state ? ', ' + c.state : '')); }, 3000); return c; };
+            Wrap.prototype = RealAC.prototype;
+            var unlock = function () { each(ctxs, function (c) { if (c.currentTime > 0 && c.__un)
+                return; try {
+                var b = c.createBuffer(1, 1, c.sampleRate), s = c.createBufferSource();
+                s.buffer = b;
+                s.connect(c.destination);
+                (s.start || s.noteOn).call(s, 0);
+                c.__un = 1;
+                if (c.resume)
+                    c.resume();
+            }
+            catch (e) {
+                tell('sound unlock: ' + e.message);
+            } }); };
+            D.addEventListener('touchend', unlock, true);
+            D.addEventListener('click', unlock, true);
+            D.addEventListener('touchstart', unlock, true);
+            if (W.webkitAudioContext)
+                W.webkitAudioContext = Wrap;
+            if (W.AudioContext)
+                W.AudioContext = Wrap;
+        }
+    }
+    if (!W.AudioContext && W.webkitAudioContext) {
+        W.AudioContext = W.webkitAudioContext;
+        var AC = W.AudioContext.prototype, dec = AC.decodeAudioData;
+        AC.decodeAudioData = function (b, ok, no) { var self = this; return new Promise(function (res, rej) { dec.call(self, b, function (x) { if (ok)
+            ok(x); res(x); }, function (e) { if (no)
+            no(e); rej(e || new Error('decode failed')); }); }); };
+        def(AC, 'createGain', AC.createGainNode);
+        def(AC, 'createDelay', AC.createDelayNode);
+        def(AC, 'resume', function () { return Promise.resolve(); });
+        def(AC, 'suspend', function () { return Promise.resolve(); });
+        def(AC, 'close', function () { return Promise.resolve(); });
+        if (!('state' in AC))
+            O.defineProperty(AC, 'state', { get: function () { return 'running'; }, configurable: true });
+        if (W.AudioBuffer) {
+            def(AudioBuffer.prototype, 'copyToChannel', function (s, c, o) { this.getChannelData(c).set(s, o || 0); });
+            def(AudioBuffer.prototype, 'copyFromChannel', function (d, c, o) { d.set(this.getChannelData(c).subarray(o || 0, (o || 0) + d.length)); });
+        }
+    }
+    if (!W.PointerEvent) {
+        var TYPES = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'pointerover', 'pointerout', 'pointerenter', 'pointerleave', 'gotpointercapture', 'lostpointercapture'];
+        each([W.HTMLElement && HTMLElement.prototype, W.SVGElement && SVGElement.prototype, W.Document && Document.prototype, W], function (P) {
+            if (!P)
+                return;
+            each(TYPES, function (t) {
+                if (('on' + t) in P)
+                    return;
+                O.defineProperty(P, 'on' + t, { configurable: true, get: function () { var m = this.__on && this.__on[t]; return m ? m.f : null; }, set: function (f) {
+                        var m = this.__on || (this.__on = {});
+                        if (m[t])
+                            this.removeEventListener(t, m[t].w);
+                        m[t] = null;
+                        if (typeof f == 'function') {
+                            var self = this, w = function (e) { var r = f.call(self, e); if (r === false)
+                                e.preventDefault(); return r; };
+                            m[t] = { f: f, w: w };
+                            this.addEventListener(t, w);
+                        }
+                    } });
+            });
+        });
+        var FR = null, raf0 = W.requestAnimationFrame ? W.requestAnimationFrame.bind(W) : null;
+        if (oldOne && raf0) {
+            var timed = function (f) { return typeof f != 'function' ? f : function () { var a = Date.now(); try {
+                return f.apply(this, arguments);
+            }
+            finally {
+                if (FR) {
+                    var d = Date.now() - a;
+                    FR.js += d;
+                    if (d > FR.top)
+                        FR.top = d;
+                }
+            } }; };
+            W.requestAnimationFrame = function (f) { return raf0(timed(f)); };
+            var st0 = W.setTimeout, si0 = W.setInterval;
+            W.setTimeout = function (f, ms) { var a = [].slice.call(arguments); a[0] = timed(f); return st0.apply(W, a); };
+            W.setInterval = function (f, ms) { var a = [].slice.call(arguments); a[0] = timed(f); return si0.apply(W, a); };
+        }
+        var TR = null, nTR = 0, slider = function (el) { for (var n = el; n && n.nodeType == 1; n = n.parentNode)
+            if (n.getAttribute('role') == 'slider')
+                return n; return null; };
+        var trace = function (el) {
+            var s = slider(el);
+            if (!s || nTR >= 3 || TR)
+                return;
+            nTR++;
+            if (raf0) {
+                FR = { js: 0, top: 0, last: 0, gaps: [] };
+                var loop = function () { if (!FR)
+                    return; var n = Date.now(); if (FR.last)
+                    FR.gaps.push(n - FR.last); FR.last = n; raf0(loop); };
+                raf0(loop);
+            }
+            var at = Date.now(), last = 0, gaps = [], hand = [], seq = [], vals = [], kinds = {}, ids = {}, downs = 0, raw = 0, y0 = null, y1 = null;
+            TR = { ev: function (type, id, kind, src, ms, target) {
+                    var now = Date.now() - at;
+                    kinds[kind] = 1;
+                    ids[id] = 1;
+                    if (type == 'pointerdown')
+                        downs++;
+                    if (type == 'pointermove') {
+                        if (last)
+                            gaps.push(now - last);
+                        last = now;
+                        hand.push(ms);
+                        if (y0 == null)
+                            y0 = src.clientY;
+                        y1 = src.clientY;
+                        vals.push(s.getAttribute('aria-valuenow'));
+                    }
+                    if (seq.length < 8 && !/over|out|enter|leave|capture/.test(type))
+                        seq.push(type.slice(7, 9) + id + '@' + now + (ms > 8 ? '!' + ms : ''));
+                    if (type == 'pointerup' || type == 'pointercancel')
+                        done(type);
+                }, raw: function () { raw++; } };
+            var mx = function (a) { return a.length ? Math.max.apply(null, a) : 0; }, av = function (a) { var x = 0; a.forEach(function (v) { x += v; }); return a.length ? Math.round(x / a.length) : 0; };
+            var done = function (how) {
+                if (!TR)
+                    return;
+                TR = null;
+                clearTimeout(tm);
+                var fr = FR;
+                FR = null;
+                var took = Date.now() - at;
+                tell('drag ' + nTR + ' on ' + (s.getAttribute('aria-label') || s.id || s.className) + ' ' + (Date.now() - at) + ' ms, ended by ' + how + '; finger moves ' + raw + ', pointer moves ' + (gaps.length + 1) +
+                    ', gap avg/max ' + av(gaps) + '/' + mx(gaps) + ' ms, page took avg/max ' + av(hand) + '/' + mx(hand) + ' ms, downs ' + downs + ', ids ' + O.keys(ids) + ', kinds ' + O.keys(kinds) +
+                    (fr ? ', frames ' + fr.gaps.length + ' gap avg/max ' + av(fr.gaps) + '/' + mx(fr.gaps) + ' ms, page scripts ' + Math.round(100 * fr.js / Math.max(1, took)) + '% of the time, longest ' + fr.top + ' ms' : '') +
+                    ', y ' + Math.round(y0) + '>' + Math.round(y1) + ', values ' + vals.filter(function (v, i) { return i % Math.max(1, Math.ceil(vals.length / 12)) == 0; }).join(' ') + ' | ' + seq.join(' '));
+            };
+            var tm = setTimeout(function () { done('3 s'); }, 3000);
+        };
+        if (oldOne) {
+            D.addEventListener('touchmove', function () { if (TR)
+                TR.raw(); }, true);
+            D.addEventListener('mousemove', function () { if (TR)
+                TR.raw(); }, true);
+        }
+        var cap = {}, downAt = {}, lastTouch = 0, PRIMARY = null;
+        var fire = function (type, target, src, id, kind, button, buttons) {
+            if (!target)
+                return true;
+            var e = D.createEvent('Event');
+            e.initEvent(type, !/enter|leave/.test(type), !/enter|leave|cancel|capture/.test(type));
+            var r = target.getBoundingClientRect ? target.getBoundingClientRect() : { left: 0, top: 0 };
+            var p = { pointerId: id, pointerType: kind, isPrimary: id === PRIMARY || kind == 'mouse', button: button, buttons: buttons, width: 1, height: 1, pressure: buttons ? 0.5 : 0, tiltX: 0, tiltY: 0,
+                clientX: src.clientX, clientY: src.clientY, pageX: src.pageX, pageY: src.pageY, screenX: src.screenX, screenY: src.screenY, offsetX: src.clientX - r.left, offsetY: src.clientY - r.top, x: src.clientX, y: src.clientY,
+                shiftKey: !!src.shiftKey, ctrlKey: !!src.ctrlKey, altKey: !!src.altKey, metaKey: !!src.metaKey, getCoalescedEvents: function () { return [e]; }, getPredictedEvents: function () { return []; } };
+            for (var k in p)
+                try {
+                    O.defineProperty(e, k, { value: p[k], configurable: true });
+                }
+                catch (x) {
+                    e[k] = p[k];
+                }
+            if (!TR)
+                return target.dispatchEvent(e);
+            var t0 = Date.now(), ok = target.dispatchEvent(e);
+            TR.ev(type, id, kind, src, Date.now() - t0, target);
+            return ok;
+        };
+        var setCap = function (id, el) { var old = cap[id]; cap[id] = el; if (old !== el) {
+            if (old)
+                fire('lostpointercapture', old, downAt[id] || {}, id, 'touch', -1, 0);
+            if (el)
+                fire('gotpointercapture', el, downAt[id] || {}, id, 'touch', -1, 0);
+        } };
+        def(EP, 'setPointerCapture', function (id) { if (id in cap || id == 1)
+            setCap(id, this); });
+        def(EP, 'releasePointerCapture', function (id) { if (cap[id] === this)
+            setCap(id, null); });
+        def(EP, 'hasPointerCapture', function (id) { return cap[id] === this; });
+        var grabs = function (el) {
+            for (var n = el; n && n.nodeType == 1; n = n.parentNode) {
+                if (n === D.documentElement || n === D.body)
+                    break;
+                if (n.__pl || (n.__on && TYPES.some(function (t) { return n.__on[t]; })))
+                    return true;
+                for (var i = 0; i < (W.__TA || []).length; i++)
+                    if (n.matches(W.__TA[i]))
+                        return true;
+            }
+            return false;
+        };
+        var noTouch = function (el) {
+            for (var n = el; n && n.nodeType == 1; n = n.parentNode) {
+                if (n === D.documentElement || n === D.body)
+                    break;
+                if (n.getAttribute('role') == 'slider')
+                    return true;
+                for (var i = 0; i < (W.__TA || []).length; i++)
+                    if (n.matches(W.__TA[i]))
+                        return true;
+            }
+            return false;
+        };
+        var tid = function (t) { return 2 + t.identifier; }, moved = {};
+        D.addEventListener('touchstart', function (ev) {
+            lastTouch = Date.now();
+            each(ev.changedTouches, function (t) {
+                var id = tid(t), el = t.target.nodeType == 1 ? t.target : t.target.parentNode;
+                if (PRIMARY == null)
+                    PRIMARY = id;
+                downAt[id] = { t: el, x: t.clientX, y: t.clientY, at: Date.now(), grab: grabs(el) };
+                cap[id] = el;
+                moved[id] = 0;
+                fire('pointerover', el, t, id, 'touch', 0, 1);
+                fire('pointerenter', el, t, id, 'touch', 0, 1);
+                trace(el);
+                fire('pointerdown', el, t, id, 'touch', 0, 1);
+                if (noTouch(el) && ev.cancelable)
+                    ev.preventDefault();
+            });
+        }, { passive: false, capture: true });
+        D.addEventListener('touchmove', function (ev) {
+            lastTouch = Date.now();
+            var stop = false;
+            each(ev.changedTouches, function (t) { var id = tid(t), d = downAt[id]; if (!d)
+                return; if (Math.abs(t.clientX - d.x) + Math.abs(t.clientY - d.y) > 10)
+                moved[id] = 1; if (d.grab)
+                stop = true; fire('pointermove', cap[id] || D.elementFromPoint(t.clientX, t.clientY) || d.t, t, id, 'touch', -1, 1); });
+            if (stop && ev.cancelable)
+                ev.preventDefault();
+        }, { passive: false, capture: true });
+        var end = function (ev) {
+            lastTouch = Date.now();
+            var cancel = ev.type == 'touchcancel';
+            each(ev.changedTouches, function (t) {
+                var id = tid(t), d = downAt[id];
+                if (!d)
+                    return;
+                var el = cap[id] || D.elementFromPoint(t.clientX, t.clientY) || d.t;
+                fire(cancel ? 'pointercancel' : 'pointerup', el, t, id, 'touch', 0, 0);
+                if (cap[id] && cap[id] !== d.t)
+                    fire('lostpointercapture', cap[id], t, id, 'touch', -1, 0);
+                fire('pointerout', el, t, id, 'touch', -1, 0);
+                fire('pointerleave', el, t, id, 'touch', -1, 0);
+                if (!cancel && !moved[id] && Date.now() - d.at < 700 && ev.cancelable && !/^(INPUT|SELECT|TEXTAREA|LABEL|OPTION)$/.test(d.t.tagName) && !d.t.isContentEditable && W.__fastClick !== false) {
+                    ev.preventDefault();
+                    var c = D.createEvent('MouseEvents');
+                    c.initMouseEvent('click', true, true, W, 1, t.screenX, t.screenY, t.clientX, t.clientY, false, false, false, false, 0, null);
+                    d.t.dispatchEvent(c);
+                }
+                delete cap[id];
+                delete downAt[id];
+                delete moved[id];
+                if (PRIMARY === id)
+                    PRIMARY = null;
+            });
+        };
+        D.addEventListener('touchend', end, true);
+        D.addEventListener('touchcancel', end, true);
+        var mb = 0, ghost = function () { return Date.now() - lastTouch < 1000; };
+        var bit = function (b) { return b == 0 ? 1 : b == 1 ? 4 : b == 2 ? 2 : 0; };
+        D.addEventListener('mousedown', function (e) { if (ghost())
+            return; trace(e.target); mb |= bit(e.button); downAt[1] = { t: e.target }; if (!cap[1])
+            cap[1] = null; fire('pointerdown', e.target, e, 1, 'mouse', e.button, mb); }, true);
+        D.addEventListener('mousemove', function (e) { if (ghost())
+            return; fire('pointermove', cap[1] || e.target, e, 1, 'mouse', -1, mb); }, true);
+        D.addEventListener('mouseup', function (e) { if (ghost())
+            return; mb &= ~bit(e.button); var el = cap[1] || e.target; fire('pointerup', el, e, 1, 'mouse', e.button, mb); if (!mb && cap[1]) {
+            var c = cap[1];
+            cap[1] = null;
+            fire('lostpointercapture', c, e, 1, 'mouse', -1, 0);
+        } }, true);
+        D.addEventListener('mouseover', function (e) { if (ghost())
+            return; fire('pointerover', e.target, e, 1, 'mouse', -1, mb); }, true);
+        D.addEventListener('mouseout', function (e) { if (ghost())
+            return; fire('pointerout', e.target, e, 1, 'mouse', -1, mb); }, true);
+        W.PointerEvent = function PointerEvent() { };
+        W.__pointerShim = true;
+    }
+})();
+</script>
+<meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name=theme-color content="#1a1a1c">
+<meta name=mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-capable content=yes><title>Rosetta Juno</title>
+<style>*{box-sizing:border-box;-webkit-user-select:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;height:100vh;overflow:hidden;background:#0c0c0d;color:#f0f0ea;font:700 11px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.5px;touch-action:none;overscroll-behavior:none}
+#rig{position:fixed;left:0;top:0;width:1320px;height:700px;-webkit-transform-origin:0 0;transform-origin:0 0;display:flex;flex-direction:column;gap:6px;padding:8px 12px 10px;background:linear-gradient(#2e2e30,#18181a)}
+#band{display:flex;align-items:center;gap:12px;height:54px;padding:0 14px;background:linear-gradient(#55555a,#343438);border-top:1px solid #88888c;border-radius:3px;white-space:nowrap}
+#band>b{font:italic 900 32px Arial,sans-serif;letter-spacing:1px;color:#f4f4f0}
+#band>small{font-size:10px;letter-spacing:1.5px;color:#c8c8c4;font-weight:700}
+#seg,#disp{flex:none}
+#seg{display:flex;gap:4px;padding:6px 8px;background:#140303;border:1px solid #000;border-bottom-color:#777;height:42px;align-items:center}
+#seg svg{width:20px;height:30px}
+#disp{width:230px;height:42px;background:#0e0b04;border:1px solid #000;border-bottom-color:#777;padding:4px 8px;font:700 14px/16px "Courier New",monospace;color:#ffb030;overflow:hidden}
+#disp div+div{color:#c88020}
+#stripes{display:flex;gap:6px;margin-left:auto}
+#stripes i{width:28px;height:18px}
+#bar{display:flex;align-items:center;gap:8px;height:28px;padding:0 4px;white-space:nowrap}
+#bar a,#bar select,#bar button{color:#e4e6e8;background:#222427;font:inherit;font-size:10px;letter-spacing:1px;text-decoration:none;border:1px solid #74777a;padding:0 9px;height:26px;display:flex;align-items:center;border-radius:2px}
+#bar select{max-width:220px}
+#bar button:disabled,#bar select:disabled{opacity:.45}
+#say{flex:1;overflow:hidden;text-overflow:ellipsis;text-align:right;font-weight:400;font-size:11px;color:#9fa3a8}
+#say.bad{color:#ff8a6a}
+#secs{flex:1;display:grid;gap:12px;min-height:0;grid-template-columns:2fr 3fr 5fr 1.3fr 4fr 2.2fr;padding:0 4px}
+.sec{position:relative;border:1px solid #9a9a96;margin-top:9px;display:flex;flex-direction:column;min-width:0}
+.sec>h3{position:absolute;left:50%;top:-10px;-webkit-transform:translateX(-50%);transform:translateX(-50%);margin:0;padding:3px 10px;font-size:12px;letter-spacing:1.5px;color:#101010;white-space:nowrap}
+.sl{flex:1;display:flex;justify-content:space-around;padding:26px 2px 4px;min-height:0}
+.f{display:flex;flex-direction:column;align-items:center;width:52px;touch-action:none;cursor:ns-resize}
+.f>span{font-size:12px;height:16px}
+.f>em{font:400 10px Arial;color:#909090;font-style:normal;height:14px;margin-top:4px}
+.f>div{position:relative;flex:1;width:52px;margin-top:6px}
+.f>div>s{position:absolute;left:24px;top:0;bottom:0;width:6px;background:#020202;border-right:1px solid #505050;text-decoration:none}
+.f>div>q{position:absolute;left:11px;top:0;bottom:0;width:7px;quotes:none;border-top:1px solid #b0b0ac;background:repeating-linear-gradient(rgba(0,0,0,0) 0 calc(10% - 1px),#b0b0ac calc(10% - 1px) 10%)}
+.f>div>q::before,.f>div>q::after{content:none}
+.f>div>b{position:absolute;left:11px;width:32px;height:22px;margin-top:-11px;background:linear-gradient(#4a4a4c,#141416);border:1px solid #000;box-shadow:1px 3px 2px #000}
+.f>div>b::after{content:"";position:absolute;left:3px;right:3px;top:9px;height:3px}
+.s0>div>b::after{background:#e04a3a}
+.s1>div>b::after{background:#f08a24}
+.s2>div>b::after{background:#e8c22a}
+.s3>div>b::after{background:#4cb05c}
+.s4>div>b::after{background:#3a8ce0}
+.f.off>div>b::after{background:#606060}
+.bt{position:relative;display:flex;align-items:center;justify-content:center;height:26px;padding:0 6px 0 18px;border:1px solid #000;font:700 11px Arial;letter-spacing:.5px;background:#f08a24 linear-gradient(rgba(255,255,255,0.251),rgba(0,0,0,0) 45%,rgba(0,0,0,0.22));color:#141414;box-shadow:0 2px 0 #050505;cursor:pointer}
+.bt.cc{background-color:#e8e2d0}
+.bt.cg{background-color:#4cb05c}
+.bt.cp{background-color:#9b4dff}
+.bt.cr{background-color:#e03a2a}
+.bt.w{color:#f6f6f2}
+.bt::before{content:"";position:absolute;left:6px;top:50%;width:7px;height:7px;margin-top:-3.5px;background:#5a1610;box-shadow:0 0 0 1px #100806}
+.bt.on::before{background:#ff3018;box-shadow:0 0 0 1px #100806,0 0 6px #ff3018}
+.bt.dim{-webkit-filter:grayscale(.8) brightness(.55);filter:grayscale(.8) brightness(.55)}
+.bt:active{-webkit-transform:translateY(1px);transform:translateY(1px);box-shadow:0 1px 0 #050505}
+.bg{display:grid;gap:8px;padding:6px 8px 8px}
+.bg label{grid-column:1/-1;text-align:center;font-size:10px;letter-spacing:1.5px;color:#c8c8c4}
+#dco .bg{grid-template-columns:repeat(3,1fr)}
+#vca .bg,#cho .bg{grid-template-columns:1fr}
+#cho .sl{flex:0}
+#cho p{flex:1;margin:4px 10px;font:400 10px/1.4 Arial;color:#989894;text-align:center}
+#keys{position:relative;height:112px;background:#0a0a0a;border-radius:2px;padding:3px 3px 0}
+#keys button{position:absolute;bottom:0;border:0;border-radius:0 0 3px 3px;padding:0;font:inherit}
+#keys .wk{top:3px;background:linear-gradient(#e8e8e4,#fbfbf8 70%,#dcdcd6);box-shadow:inset -1px 0 0 #999}
+#keys .bk{top:3px;height:64%;background:linear-gradient(#2a2a2a,#0a0a0a 80%,#333);z-index:1}
+#keys .d{-webkit-filter:brightness(.8);filter:brightness(.8)}
+#keys .wk.d{background:#d0d0c8}
+#keys .wk.a{background:#f8c080}
+#keys .bk.a{background:#d07020}
+#modes{display:flex;gap:8px}
+#modes .bt{width:96px}
+#mkp{display:none;width:130px}
+#rig.jup{background:#0b0b0b;border-left:12px solid #7a4622;border-right:12px solid #7a4622;padding-left:6px;padding-right:6px}
+.jup #band{background:repeating-linear-gradient(#c4c4c0 0 2px,#b0b0ac 2px 3px);border-top-color:#f0f0ec}
+.jup #band>b{color:#141414}
+.jup #band>small{color:#303030}
+.jup #stripes{display:none}
+.jup #mkp{display:flex}
+.jup .sec>h3{background:#d8d8d2!important}
+.jup .f,.jup .f>div{width:40px}
+.jup .f>div>s{left:18px}
+.jup .f>div>q{left:6px}
+.jup .f>div>q{background:repeating-linear-gradient(rgba(0,0,0,0) 0 calc(10% - 1px),#909090 calc(10% - 1px) 10%)}
+.jup .f>div>b{left:7px;width:30px;height:18px;margin-top:-9px;background:linear-gradient(#f0f0ec,#a8a8a4)}
+.jup .f>div>b::after{background:#101010!important;top:7px}
+#arp .sl{flex:0 0 auto;justify-content:flex-start;padding-left:8px}
+#arp{flex-direction:row}
+#arp .bg{flex:1;grid-template-columns:1fr;padding-top:30px}
+#vco1 .bg{grid-template-columns:1fr;padding-top:30px}
+#vco2 .bg{grid-template-columns:1fr}
+@supports not (display:grid){#rig>*+*{margin-top:6px}
+#band>*+*{margin-left:12px}
+#seg>*+*{margin-left:4px}
+#stripes>*+*{margin-left:6px}
+#bar>*+*{margin-left:8px}
+#modes>*+*{margin-left:8px}
+#secs{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+#secs>*:nth-child(6n+1){width:calc((100% - 60px) * 0.11429);-webkit-flex:none;flex:none;margin-right:12px;margin-top:0;margin-left:0}
+#secs>*:nth-child(6n+2){width:calc((100% - 60px) * 0.17143);-webkit-flex:none;flex:none;margin-right:12px;margin-top:0;margin-left:0}
+#secs>*:nth-child(6n+3){width:calc((100% - 60px) * 0.28571);-webkit-flex:none;flex:none;margin-right:12px;margin-top:0;margin-left:0}
+#secs>*:nth-child(6n+4){width:calc((100% - 60px) * 0.07429);-webkit-flex:none;flex:none;margin-right:12px;margin-top:0;margin-left:0}
+#secs>*:nth-child(6n+5){width:calc((100% - 60px) * 0.22857);-webkit-flex:none;flex:none;margin-right:12px;margin-top:0;margin-left:0}
+#secs>*:nth-child(6n+6){width:calc((100% - 60px) * 0.12571);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
+#secs>*:nth-child(n+7){margin-top:12px}
+.bg{display:block;display:block;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+.bg>*+*{margin-top:8px}
+#dco .bg{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+#dco .bg>*:nth-child(3n+1){width:calc((100% - 0px) * 0.33333);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
+#dco .bg>*:nth-child(3n+2){width:calc((100% - 0px) * 0.33333);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
+#dco .bg>*:nth-child(3n+3){width:calc((100% - 0px) * 0.33333);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
+#vca .bg,#cho .bg{display:block;display:block;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+#arp .bg{display:block;display:block;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+#vco1 .bg{display:block;display:block;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+#vco2 .bg{display:block;display:block;-webkit-flex-wrap:wrap;flex-wrap:wrap}}</style>
+<div id=rig>
+<div id=band><b>ROSETTA</b><small id=sub>POLYPHONIC SYNTHESIZER &middot; JUNO PAGE</small>
+ <div id=seg></div><div id=disp><div id=d1>CONNECTING</div><div id=d2>&nbsp;</div></div>
+
+ <div id=stripes><i style="background:#e03a2a"></i><i style="background:#f07a1e"></i><i style="background:#f2b81c"></i><i style="background:#4ca854"></i><i style="background:#2e7cd8"></i></div>
+ <div class="bt cr w" id=mkp>MAKE JUPITER</div><div id=modes><div class="bt cc" id=mj>JUNO</div><div class=bt id=mp>JUPITER</div></div></div>
+<div id=bar><select id=p aria-label=Program disabled></select><select id=g aria-label=Keygroup disabled></select><button id=u disabled>UNDO ALL</button>
+ <span id=say>connecting</span><a href=/analog>ANALOG</a><a href=/mods>MATRIX</a><a href=/>PADS</a></div>
+<div id=secs></div>
+<div id=keys></div>
+</div>
+<script>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+    function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
+    return new (P || (P = Promise))(function (resolve, reject) {
+        function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
+        function rejected(value) { try { step(generator["throw"](value)); } catch (e) { reject(e); } }
+        function step(result) { result.done ? resolve(result.value) : adopt(result.value).then(fulfilled, rejected); }
+        step((generator = generator.apply(thisArg, _arguments || [])).next());
+    });
+};
+var __generator = (this && this.__generator) || function (thisArg, body) {
+    var _ = { label: 0, sent: function() { if (t[0] & 1) throw t[1]; return t[1]; }, trys: [], ops: [] }, f, y, t, g;
+    return g = { next: verb(0), "throw": verb(1), "return": verb(2) }, typeof Symbol === "function" && (g[Symbol.iterator] = function() { return this; }), g;
+    function verb(n) { return function (v) { return step([n, v]); }; }
+    function step(op) {
+        if (f) throw new TypeError("Generator is already executing.");
+        while (g && (g = 0, op[0] && (_ = 0)), _) try {
+            if (f = 1, y && (t = op[0] & 2 ? y["return"] : op[0] ? y["throw"] || ((t = y["return"]) && t.call(y), 0) : y.next) && !(t = t.call(y, op[1])).done) return t;
+            if (y = 0, t) op = [op[0] & 2, t.value];
+            switch (op[0]) {
+                case 0: case 1: t = op; break;
+                case 4: _.label++; return { value: op[1], done: false };
+                case 5: _.label++; y = op[1]; op = [0]; continue;
+                case 7: op = _.ops.pop(); _.trys.pop(); continue;
+                default:
+                    if (!(t = _.trys, t = t.length > 0 && t[t.length - 1]) && (op[0] === 6 || op[0] === 2)) { _ = 0; continue; }
+                    if (op[0] === 3 && (!t || (op[1] > t[0] && op[1] < t[3]))) { _.label = op[1]; break; }
+                    if (op[0] === 6 && _.label < t[1]) { _.label = t[1]; t = op; break; }
+                    if (t && _.label < t[2]) { _.label = t[2]; _.ops.push(op); break; }
+                    if (t[2]) _.ops.pop();
+                    _.trys.pop(); continue;
+            }
+            op = body.call(thisArg, _);
+        } catch (e) { op = [6, e]; y = 0; } finally { f = t = 0; }
+        if (op[0] & 5) throw op[1]; return { value: op[0] ? op[1] : void 0, done: true };
+    }
+};
+var __read = (this && this.__read) || function (o, n) {
+    var m = typeof Symbol === "function" && o[Symbol.iterator];
+    if (!m) return o;
+    var i = m.call(o), r, ar = [], e;
+    try {
+        while ((n === void 0 || n-- > 0) && !(r = i.next()).done) ar.push(r.value);
+    }
+    catch (error) { e = { error: error }; }
+    finally {
+        try {
+            if (r && !r.done && (m = i["return"])) m.call(i);
+        }
+        finally { if (e) throw e.error; }
+    }
+    return ar;
+};
+var __spreadArray = (this && this.__spreadArray) || function (to, from, pack) {
+    if (pack || arguments.length === 2) for (var i = 0, l = from.length, ar; i < l; i++) {
+        if (ar || !(i in from)) {
+            if (!ar) ar = Array.prototype.slice.call(from, 0, i);
+            ar[i] = from[i];
+        }
+    }
+    return to.concat(ar || Array.prototype.slice.call(from));
+};
+var __values = (this && this.__values) || function(o) {
+    var s = typeof Symbol === "function" && Symbol.iterator, m = s && o[s], i = 0;
+    if (m) return m.call(o);
+    if (o && typeof o.length === "number") return {
+        next: function () {
+            if (o && i >= o.length) o = void 0;
+            return { value: o && o[i++], done: !o };
+        }
+    };
+    throw new TypeError(s ? "Object is not iterable." : "Symbol.iterator is not defined.");
+};
+var AK = '0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ#+-.', two = function (v) { return [v & 127, v >> 7]; }, nibs = function (b) { return b.flatMap(function (v) { return [v & 15, v >> 4]; }); };
+var toHex = function (b) { return b.map(function (x) { return x.toString(16).padStart(2, 0); }).join(''); }, fromHex = function (s) { return (s.match(/../g) || []).map(function (x) { return parseInt(x, 16); }); };
+var msg = function (ch, op) {
+    var a = [];
+    for (var _i = 2; _i < arguments.length; _i++) {
+        a[_i - 2] = arguments[_i];
+    }
+    return __spreadArray(__spreadArray([0xF0, 0x47, ch, op, 0x48], __read(a), false), [0xF7], false);
+};
+var split = function (b) {
+    var e_1, _a;
+    var r = [];
+    var m = null;
+    try {
+        for (var b_1 = __values(b), b_1_1 = b_1.next(); !b_1_1.done; b_1_1 = b_1.next()) {
+            var x = b_1_1.value;
+            if (x == 0xF0)
+                m = [];
+            if (m)
+                m.push(x);
+            if (x == 0xF7 && m) {
+                r.push(m);
+                m = null;
+            }
+        }
+    }
+    catch (e_1_1) { e_1 = { error: e_1_1 }; }
+    finally {
+        try {
+            if (b_1_1 && !b_1_1.done && (_a = b_1.return)) _a.call(b_1);
+        }
+        finally { if (e_1) throw e_1.error; }
+    }
+    return r;
+};
+var part = function (ch, op, item, kg, at, n) { return msg.apply(void 0, __spreadArray(__spreadArray(__spreadArray(__spreadArray([ch, op], __read(two(item)), false), [kg], false), __read(two(at)), false), __read(two(n)), false)); };
+var put = function (ch, op, item, kg, at, b) { return msg.apply(void 0, __spreadArray(__spreadArray(__spreadArray(__spreadArray(__spreadArray([ch, op], __read(two(item)), false), [kg], false), __read(two(at)), false), __read(two(b.length)), false), __read(nibs(b)), false)); };
+var piece = function (m, n) { var d = m.slice(12, -1); if (d.length != 2 * n)
+    throw Error('The answer was cut short'); return Array.from({ length: n }, function (_, i) { return d[2 * i] | d[2 * i + 1] << 4; }); };
+var names = function (m) { return Array.from({ length: m[5] | m[6] << 7 }, function (_, k) { return m.slice(7 + 12 * k, 19 + 12 * k).map(function (c) { return AK[c] || ' '; }).join('').trim(); }); };
+var P = { l1r: ['h', 0x21, 0, 99], l1y: ['h', 0x23, 0, 99], l1d: ['h', 0x22, 0, 99], cut: ['k', 7, 0, 99], res: ['k', 0x95, 0, 15], env: ['k', 0x99, -50, 50], trk: ['k', 8, -24, 24], lvl: ['h', 0x19, 0, 99],
+    a1: ['k', 12, 0, 99], d1: ['k', 13, 0, 99], s1: ['k', 14, 0, 99], r1: ['k', 15, 0, 99], a2: ['k', 20, 0, 99], d2: ['k', 21, 0, 99], s2: ['k', 22, 0, 99], r2: ['k', 23, 0, 99] };
+var HP = [0x18, 75], KP = [[7, 17], [0x95, 11]];
+var sgn = function (v) { return v > 127 ? v - 256 : v; }, byte = function (v) { return v & 255; }, lim = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+var SECJ = [['LFO', '#e04a3a', [['RATE', 'l1r', 24], ['DELAY', 'l1y']], 'lfo'], ['DCO', '#f08a24', [['LFO', 'l1d'], ['DRIFT', null, 20], ['DETUNE', null, 22]], 'dco'],
+    ['VCF', '#e8c22a', [['FREQ', 'cut'], ['RES', 'res'], ['ENV', 'env'], ['LFO', null, 23], ['KYBD', 'trk']], 'vcf'], ['VCA', '#4cb05c', [['LEVEL', 'lvl']], 'vca'],
+    ['ENV', '#3a8ce0', [['A', 'a2', null, 'a1'], ['D', 'd2', null, 'd1'], ['S', 's2', null, 's1'], ['R', 'r2', null, 'r1']], 'env'], ['CHORUS', '#9b4dff', [], 'cho']];
+var SECP = [['ARPEGGIO', '#d8352a', [['RATE', null, 129]], 'arp'], ['LFO', '#d8352a', [['RATE', 'l1r', 24], ['DELAY', 'l1y']], 'lfo'], ['VCO MOD', '#f07a1e', [['LFO', 'l1d'], ['DRIFT', null, 20]], 'vcom'],
+    ['VCO-1', '#f07a1e', [], 'vco1'], ['VCO-2', '#f2c41c', [['FINE', null, 22]], 'vco2'], ['VCF', '#f2c41c', [['FREQ', 'cut'], ['RES', 'res'], ['ENV-1', 'env'], ['LFO', null, 23], ['KEY', 'trk']], 'vcf'],
+    ['VCA', '#e8e6dc', [['LEVEL', 'lvl']], 'vca'], ['ENV-1', '#e8e6dc', [['A', 'a2'], ['D', 'd2'], ['S', 's2'], ['R', 'r2']], 'env1'], ['ENV-2', '#e8e6dc', [['A', 'a1'], ['D', 'd1'], ['S', 's1'], ['R', 'r1']], 'env2']];
+var jup = 0, SEC = SECJ;
+var JPW = ['SAW', 'SQUARE', 'PULSE', 'TRIANGLE', 'SINE', 'SUPER'], ARPM = ['UP', 'DOWN', 'U&D', 'RANDOM'];
+var WAVE = [['SAW', 'RS SAW'], ['SQR', 'RS SQUARE'], ['PULSE', 'RS PULSE'], ['TRI', 'RS TRI'], ['SINE', 'RS SINE'], ['SUPER', 'RS SUPERSAW']];
+var $ = function (i) { return document.getElementById(i); }, say = function (t, bad) { $('say').textContent = t; $('say').className = bad ? 'bad' : ''; };
+var ch = 0, was = null, now = null, item = 0, busy = 0, want = {}, gen = 0, progs = [], nums = [], last = null, lastT = 0, oct = 48, cho = 1, fxl = null;
+var cc = { 20: 0, 22: 0, 23: 0, 24: 0, 129: 64 };
+var bpm = function () { return 40 + Math.floor(cc[129] * 200 / 127); };
+var copy = function (o) { return JSON.parse(JSON.stringify(o)); }, keep = function (k, v) { try {
+    return v === undefined ? localStorage[k] : localStorage[k] = v;
+}
+catch (e) { } };
+var line = Promise.resolve();
+var ask = function (ms) { return line = line.catch(function () { return 0; }).then(function () { return __awaiter(void 0, void 0, void 0, function () {
+    var r, _loop_1, i, r_1, r_1_1, m;
+    var e_2, _a;
+    return __generator(this, function (_b) {
+        switch (_b.label) {
+            case 0:
+                r = [];
+                _loop_1 = function (i) {
+                    var p, c, t, a, x, e_3, s;
+                    return __generator(this, function (_c) {
+                        switch (_c.label) {
+                            case 0:
+                                p = ms.slice(i, i + 24);
+                                c = new AbortController(), t = setTimeout(function () { return c.abort(); }, 15000);
+                                a = void 0, x = void 0;
+                                _c.label = 1;
+                            case 1:
+                                _c.trys.push([1, 4, 5, 6]);
+                                return [4, fetch('/sx', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: toHex(p.flat()), signal: c.signal })];
+                            case 2:
+                                a = _c.sent();
+                                return [4, a.text()];
+                            case 3:
+                                x = _c.sent();
+                                return [3, 6];
+                            case 4:
+                                e_3 = _c.sent();
+                                throw Error('The panel is gone');
+                            case 5:
+                                clearTimeout(t);
+                                return [7];
+                            case 6:
+                                if (!a.ok)
+                                    throw Error(x);
+                                s = split(fromHex(x));
+                                if (s.length != p.length)
+                                    throw Error('An answer is missing');
+                                r.push.apply(r, __spreadArray([], __read(s), false));
+                                return [2];
+                        }
+                    });
+                };
+                i = 0;
+                _b.label = 1;
+            case 1:
+                if (!(i < ms.length)) return [3, 4];
+                return [5, _loop_1(i)];
+            case 2:
+                _b.sent();
+                _b.label = 3;
+            case 3:
+                i += 24;
+                return [3, 1];
+            case 4:
+                try {
+                    for (r_1 = __values(r), r_1_1 = r_1.next(); !r_1_1.done; r_1_1 = r_1.next()) {
+                        m = r_1_1.value;
+                        if (m[3] == 0x16 && m[5])
+                            throw Error('The S2000 said no. Was the program deleted? Reload the page.');
+                    }
+                }
+                catch (e_2_1) { e_2 = { error: e_2_1 }; }
+                finally {
+                    try {
+                        if (r_1_1 && !r_1_1.done && (_a = r_1.return)) _a.call(r_1);
+                    }
+                    finally { if (e_2) throw e_2.error; }
+                }
+                return [2, r];
+        }
+    });
+}); }); };
+function readProg(i) {
+    return __awaiter(this, void 0, void 0, function () {
+        var s, _a, n, q, k, KP_1, KP_1_1, _b, o, c, b, _loop_2, k;
+        var e_4, _c;
+        return __generator(this, function (_d) {
+            switch (_d.label) {
+                case 0:
+                    s = { h: {}, k: [] };
+                    _a = piece;
+                    return [4, ask([part(ch, 0x27, i, 0, HP[0], HP[1])])];
+                case 1:
+                    _a.apply(void 0, [(_d.sent())[0], HP[1]]).forEach(function (v, x) { return s.h[HP[0] + x] = v; });
+                    n = s.h[0x2A], q = [];
+                    for (k = 0; k < n; k++)
+                        try {
+                            for (KP_1 = (e_4 = void 0, __values(KP)), KP_1_1 = KP_1.next(); !KP_1_1.done; KP_1_1 = KP_1.next()) {
+                                _b = __read(KP_1_1.value, 2), o = _b[0], c = _b[1];
+                                q.push(part(ch, 0x29, i, k, o, c));
+                            }
+                        }
+                        catch (e_4_1) { e_4 = { error: e_4_1 }; }
+                        finally {
+                            try {
+                                if (KP_1_1 && !KP_1_1.done && (_c = KP_1.return)) _c.call(KP_1);
+                            }
+                            finally { if (e_4) throw e_4.error; }
+                        }
+                    return [4, ask(q)];
+                case 2:
+                    b = _d.sent();
+                    _loop_2 = function (k) {
+                        s.k[k] = {};
+                        KP.forEach(function (_a, j) {
+                            var _b = __read(_a, 2), o = _b[0], c = _b[1];
+                            return piece(b[k * KP.length + j], c).forEach(function (v, x) { return s.k[k][o + x] = v; });
+                        });
+                    };
+                    for (k = 0; k < n; k++) {
+                        _loop_2(k);
+                    }
+                    return [2, s];
+            }
+        });
+    });
+}
+var kgs = function () { var g = +$('g').value; return now.k.map(function (_, i) { return i; }).filter(function (i) { return g < 0 || i == g; }); }, kv = function (s, at) { return s.k[kgs()[0]][at]; };
+var pv = function (s, id) { var p = P[id], v = p[0] == 'h' ? s.h[p[1]] : kv(s, p[1]); return p[2] < 0 ? sgn(v) : v; };
+var gate = function (s) { return pv(s, 'a1') == 0 && pv(s, 's1') == 99 && pv(s, 'r1') <= 5 && (pv(s, 'a2') || pv(s, 'd2') != 99 || pv(s, 's2') != 99 || pv(s, 'r2') > 5); };
+function change(c) {
+    var out = [], h = function (at, v) { if (now.h[at] !== v) {
+        now.h[at] = v;
+        out.push(put(ch, 0x28, item, 0, at, [v]));
+    } }, k = function (at, v, lo, hi) {
+        var e_5, _a;
+        var f = function (x) { return lo < 0 ? sgn(x) : x; }, d = v - f(kv(now, at));
+        if (d)
+            try {
+                for (var _b = __values(kgs()), _c = _b.next(); !_c.done; _c = _b.next()) {
+                    var i = _c.value;
+                    var x = byte(lim(f(now.k[i][at]) + d, lo, hi));
+                    if (now.k[i][at] !== x) {
+                        now.k[i][at] = x;
+                        out.push(put(ch, 0x2A, item, i, at, [x]));
+                    }
+                }
+            }
+            catch (e_5_1) { e_5 = { error: e_5_1 }; }
+            finally {
+                try {
+                    if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+                }
+                finally { if (e_5) throw e_5.error; }
+            }
+    };
+    var p = P[c.id];
+    p[0] == 'h' ? h(p[1], byte(lim(c.v, p[2], p[3]))) : k(p[1], c.v, p[2], p[3]);
+    return out;
+}
+var undoMsgs = function () {
+    var out = [];
+    for (var at in was.h)
+        if (was.h[at] !== now.h[at])
+            out.push(put(ch, 0x28, item, 0, +at, [was.h[at]]));
+    was.k.forEach(function (o, i) { for (var at in o)
+        if (o[at] !== now.k[i][at])
+            out.push(put(ch, 0x2A, item, i, +at, [o[at]])); });
+    return out;
+};
+function pump() {
+    return __awaiter(this, void 0, void 0, function () {
+        var mine, w, c, before, m, e_6, e_7;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    if (busy)
+                        return [2];
+                    busy = 1;
+                    mine = gen;
+                    _a.label = 1;
+                case 1:
+                    _a.trys.push([1, 9, 10, 11]);
+                    w = void 0;
+                    _a.label = 2;
+                case 2:
+                    if (!(mine == gen && (w = Object.keys(want)[0]) !== undefined)) return [3, 8];
+                    c = want[w], before = copy(now), m = change(c);
+                    if (!m.length) return [3, 6];
+                    _a.label = 3;
+                case 3:
+                    _a.trys.push([3, 5, , 6]);
+                    return [4, ask(m)];
+                case 4:
+                    _a.sent();
+                    return [3, 6];
+                case 5:
+                    e_6 = _a.sent();
+                    now = before;
+                    throw e_6;
+                case 6:
+                    if (want[w] === c)
+                        delete want[w];
+                    if (mine == gen)
+                        show();
+                    _a.label = 7;
+                case 7: return [3, 2];
+                case 8:
+                    if (mine == gen && was)
+                        say('You hear it on the next note. Nothing is saved to disk.');
+                    return [3, 11];
+                case 9:
+                    e_7 = _a.sent();
+                    if (mine == gen) {
+                        want = {};
+                        say(e_7.message, 1);
+                        openProg(1);
+                    }
+                    return [3, 11];
+                case 10:
+                    busy = 0;
+                    if (Object.keys(want).length)
+                        pump();
+                    return [7];
+                case 11: return [2];
+            }
+        });
+    });
+}
+var go = function (id, v) { if (!now)
+    return; want[id] = { id: id, v: v }; pump(); };
+var ws;
+var mc = function () { return Math.max(0, Math.min(15, +(keep('ch') || 0))); }, tx = function (s, n, v) { if (ws && ws.readyState == 1)
+    ws.send(new Uint8Array([s | mc(), n, v])); };
+(function wsgo() { try {
+    ws = new WebSocket('ws://' + location.hostname + ':81/');
+    ws.onclose = function () { return setTimeout(wsgo, 1500); };
+}
+catch (e) { } })();
+var sl = function (s, j) { var _a = __read(SEC[s][2][j], 3), l = _a[0], id = _a[1], c = _a[2]; return "<div class=\"f s".concat(s, "\" data-s=").concat(s, " data-j=").concat(j, "><span>").concat(l, "</span><div><q></q><s></s><b></b></div><em>-</em></div>"); };
+var fs = [];
+function build() {
+    SEC = jup ? SECP : SECJ;
+    $('rig').classList.toggle('jup', !!jup);
+    $('sub').innerHTML = 'POLYPHONIC SYNTHESIZER &middot; ' + (jup ? 'JUPITER MODE' : 'JUNO PAGE');
+    $('secs').style.gridTemplateColumns = jup ? '2.4fr 2fr 2fr 1.8fr 1.6fr 4.4fr 1.1fr 3.6fr 3.6fr' : '2fr 3fr 5fr 1.3fr 4fr 2.2fr';
+    $('secs').innerHTML = SEC.map(function (x, s) { return "<div class=sec id=".concat(x[3], "><h3 style=\"background:").concat(x[1], "\">").concat(x[0], "</h3><div class=sl>").concat(x[2].map(function (_, j) { return sl(s, j); }).join(''), "</div></div>"); }).join('');
+    if (jup) {
+        $('arp').insertAdjacentHTML('beforeend', '<div class=bg><label>MODE</label>' + ARPM.map(function (t, i) { return "<div class=\"bt cr w\" data-a=".concat(i + 1, ">").concat(t, "</div>"); }).join('') +
+            '<label>RANGE</label>' + [1, 2, 3, 4].map(function (i) { return "<div class=bt data-ar=".concat(i, ">").concat(i, "</div>"); }).join('') + '<div class="bt cc" id=hold style="margin-top:10px">HOLD</div></div>');
+        $('vco1').insertAdjacentHTML('beforeend', '<div class=bg><label>WAVEFORM</label>' + WAVE.map(function (w, i) { return "<div class=bt data-w=".concat(i, ">").concat(JPW[i], "</div>"); }).join('') + '</div>');
+        $('vco1').querySelector('.sl').remove();
+        $('vco2').insertAdjacentHTML('beforeend', '<div class=bg><label>RANGE</label>' + ["16'", "8'", "4'"].map(function (r, i) { return "<div class=bt style=\"background-color:#f2c41c\" data-r=".concat(i, ">").concat(r, "</div>"); }).join('') + '</div>');
+    }
+    else {
+        $('dco').insertAdjacentHTML('beforeend', '<div class=bg><label>WAVE</label>' + WAVE.map(function (w, i) { return "<div class=bt data-w=".concat(i, ">").concat(w[0], "</div>"); }).join('') +
+            '<label>RANGE</label>' + ["16'", "8'", "4'"].map(function (r, i) { return "<div class=\"bt cc\" data-r=".concat(i, ">").concat(r, "</div>"); }).join('') + '</div>');
+        $('vca').insertAdjacentHTML('beforeend', '<div class=bg><div class="bt cg" id=venv>ENV</div><div class="bt cg" id=vgate>GATE</div></div>');
+        $('cho').insertAdjacentHTML('beforeend', '<div class=bg style="padding-top:30px">' + ['OFF', 'I', 'II', 'I+II'].map(function (t, i) { return "<div class=\"bt ".concat(i ? 'cp w' : 'cc', "\" data-c=").concat(i, ">").concat(t, "</div>"); }).join('') +
+            '</div><p id=chn>asking the S2000 for its effects...</p><div class=bg><div class="bt cr w" id=make>MAKE JUNO</div></div>');
+    }
+    fs = __spreadArray([], __read(document.querySelectorAll('.f')), false);
+    bind();
+    show();
+}
+var SEG = [0x3F, 6, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 7, 0x7F, 0x6F, 0x40];
+var digit = function (c) {
+    var m = c == ' ' ? 0 : c == '-' ? SEG[10] : SEG[+c], on = '#ff2614', off = '#2c0604', r = function (b, x, y, w, h) { return "<rect x=".concat(x, " y=").concat(y, " width=").concat(w, " height=").concat(h, " fill=\"").concat(m >> b & 1 ? on : off, "\"/>"); };
+    return "<svg viewBox=\"0 0 14 24\">".concat(r(0, 3, 0, 8, 3) + r(1, 11, 3, 3, 8) + r(2, 11, 13, 3, 8) + r(3, 3, 21, 8, 3) + r(4, 0, 13, 3, 8) + r(5, 0, 3, 3, 8) + r(6, 3, 10.5, 8, 3), "</svg>");
+};
+var def = function (f) { return SEC[+f.dataset.s][2][+f.dataset.j]; }, range = function (f) { var _a = __read(def(f), 2), id = _a[1]; return id ? [P[id][2], P[id][3]] : [0, 127]; };
+var val = function (f) { var _a = __read(def(f), 3), id = _a[1], c = _a[2]; if (!id)
+    return cc[c]; if (!now)
+    return null; return want[id] ? want[id].v : pv(now, id); };
+function setF(f, v) {
+    var _a = __read(def(f), 4), l = _a[0], id = _a[1], c = _a[2], also = _a[3], _b = __read(range(f), 2), lo = _b[0], hi = _b[1];
+    v = lim(Math.round(v), lo, hi);
+    last = f;
+    lastT = Date.now();
+    if (id) {
+        if (!now || v === val(f))
+            return;
+        var g = gate(now);
+        go(id, v);
+        if (also && !g)
+            go(also, v);
+        if (c != null) {
+            var x = Math.round(v * 127 / hi);
+            if (cc[c] !== x) {
+                cc[c] = x;
+                tx(0xB0, c, x);
+            }
+        }
+    }
+    else if (cc[c] !== v) {
+        cc[c] = v;
+        tx(0xB0, c, v);
+    }
+    show();
+}
+var fx = function () { return __awaiter(void 0, void 0, void 0, function () {
+    var r, t, b, l, i;
+    return __generator(this, function (_a) {
+        switch (_a.label) {
+            case 0:
+                if (fxl)
+                    return [2, fxl];
+                return [4, fetch('/fx?n=all')];
+            case 1:
+                r = _a.sent();
+                return [4, r.text()];
+            case 2:
+                t = _a.sent();
+                if (!r.ok)
+                    throw Error(t);
+                b = fromHex(t), l = [];
+                for (i = 0; i < b.length; i += 36)
+                    l.push(String.fromCharCode.apply(String, __spreadArray([], __read(b.slice(i + 23, i + 31)), false)).replace(/\0/g, '').trim().toUpperCase());
+                if (b[0] != 70 || l.length != b[2])
+                    throw Error('The S2000 is busy');
+                return [2, fxl = l];
+        }
+    });
+}); };
+var fxOn = -1;
+function chorus(m) {
+    return __awaiter(this, void 0, void 0, function () {
+        var l, k, T_1, R_1, e_8;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    _a.trys.push([0, 2, , 3]);
+                    return [4, fx()];
+                case 1:
+                    l = _a.sent(), k = m ? l.indexOf('JUNO') : 0;
+                    if (k < 0)
+                        return [2, say('This S2000 has no JUNO effect (Rosetta 0.27+).', 1)];
+                    tx(0xB0, 102, Math.ceil(k * 128 / l.length));
+                    fxOn = m;
+                    if (m) {
+                        cho = m;
+                        T_1 = [0, 54, 71, 25], R_1 = [0, 29, 51, 127];
+                        setTimeout(function () { tx(0xB0, 103, 103); tx(0xB0, 104, T_1[m]); tx(0xB0, 106, R_1[m]); }, 700);
+                    }
+                    show();
+                    return [3, 3];
+                case 2:
+                    e_8 = _a.sent();
+                    say(e_8.message, 1);
+                    return [3, 3];
+                case 3: return [2];
+            }
+        });
+    });
+}
+function bind() {
+    fs.forEach(function (f) {
+        var y = null;
+        var at = function (e) {
+            var r = f.querySelector('div').getBoundingClientRect(), _a = __read(range(f), 2), lo = _a[0], hi = _a[1], rot = innerHeight > innerWidth, t = rot ? (e.clientX - r.left) / r.width : (r.bottom - e.clientY) / r.height;
+            setF(f, lo + lim(t, 0, 1) * (hi - lo));
+        };
+        f.onpointerdown = function (e) { e.preventDefault(); f.setPointerCapture(e.pointerId); y = 1; at(e); };
+        f.onpointermove = function (e) { if (y)
+            at(e); };
+        f.onpointerup = f.onpointercancel = function () { y = null; };
+        f.addEventListener('wheel', function (e) { e.preventDefault(); var v = val(f); if (v != null)
+            setF(f, v + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
+    });
+    document.querySelectorAll('[data-c]').forEach(function (b) { return b.onpointerdown = function (e) { e.preventDefault(); chorus(+b.dataset.c); }; });
+    document.querySelectorAll('[data-a]').forEach(function (b) { return b.onpointerdown = function (e) { e.preventDefault(); arpMode(+b.dataset.a); }; });
+    document.querySelectorAll('[data-ar]').forEach(function (b) { return b.onpointerdown = function (e) { e.preventDefault(); arpR = +b.dataset.ar; show(); }; });
+    if ($('hold'))
+        $('hold').onpointerdown = function (e) { e.preventDefault(); hold = !hold; if (!hold) {
+            aset.clear();
+            marks();
+        } show(); };
+    document.querySelectorAll('[data-r]').forEach(function (b) { return b.onpointerdown = function (e) { e.preventDefault(); allOff(); oct = 36 + 12 * +b.dataset.r; keep('jrange', oct); show(); }; });
+    document.querySelectorAll('[data-w]').forEach(function (b) { return b.onpointerdown = function (e) {
+        e.preventDefault();
+        var k = progs.indexOf(WAVE[+b.dataset.w][1]);
+        if (k < 0)
+            return say("That RS program isn't in the S2000's memory (Rosetta loads them at boot).", 1);
+        $('p').value = k;
+        tx(0xC0, (nums[k] - 1) & 127, (nums[k] - 1) & 127);
+        openProg();
+    }; });
+    if (!jup) {
+        $('venv').onpointerdown = function (e) { e.preventDefault(); if (!now)
+            return; ['a', 'd', 's', 'r'].forEach(function (x) { return go(x + '1', pv(now, x + '2')); }); show(); };
+        $('vgate').onpointerdown = function (e) { e.preventDefault(); if (!now)
+            return; go('a1', 0); go('d1', 0); go('s1', 99); go('r1', 3); show(); };
+        $('make').onpointerdown = function (e) {
+            e.preventDefault();
+            if (!now)
+                return;
+            var K = { cut: 58, res: 7, trk: 12, env: 22, a2: 0, d2: 55, s2: 45, r2: 30, a1: 0, d1: 55, s1: 45, r1: 30, l1r: 38, l1d: 0, l1y: 0, lvl: 85 };
+            for (var id in K)
+                go(id, K[id]);
+            [[20, 8], [22, 24], [23, 0], [24, 49]].forEach(function (_a) {
+                var _b = __read(_a, 2), c = _b[0], v = _b[1];
+                cc[c] = v;
+                tx(0xB0, c, v);
+            });
+            chorus(1);
+            say('MAKE JUNO: filter, one envelope for filter and loudness, a little drift and detune, chorus I.');
+        };
+    }
+}
+$('mkp').onpointerdown = function (e) {
+    e.preventDefault();
+    if (!now)
+        return;
+    var K = { cut: 48, res: 14, trk: 12, env: 34, a2: 4, d2: 62, s2: 38, r2: 34, a1: 2, d1: 70, s1: 80, r1: 36, l1r: 45, l1d: 0, l1y: 0, lvl: 85 };
+    for (var id in K)
+        go(id, K[id]);
+    [[20, 10], [22, 34], [23, 0], [24, 57]].forEach(function (_a) {
+        var _b = __read(_a, 2), c = _b[0], v = _b[1];
+        cc[c] = v;
+        tx(0xB0, c, v);
+    });
+    say('MAKE JUPITER: filter envelope (ENV-1) and loudness envelope (ENV-2) of their own, wide FINE, a little drift.');
+};
+var mode = function (m) { if (m == jup)
+    return; allOff(); arpMode(0); jup = m; keep('jup', m ? '1' : '0'); last = null; build(); say(m ? 'JUPITER: ARPEGGIO plays the keys you hold; HOLD latches them.' : 'JUNO.'); };
+$('mj').onpointerdown = function (e) { e.preventDefault(); mode(0); };
+$('mp').onpointerdown = function (e) { e.preventDefault(); mode(1); };
+var arp = 0, arpR = 1, hold = 0, aCur = -1, aIdx = 0, aDir = 1, aT = null, aNext = 0;
+var aset = new Set();
+function arpTick() {
+    var e_9, _a;
+    aT = null;
+    if (!(jup && arp && aset.size)) {
+        aIdx = 0;
+        aDir = 1;
+        return;
+    }
+    var b = __spreadArray([], __read(aset), false).sort(function (x, y) { return x - y; }), L = [];
+    for (var o = 0; o < arpR; o++)
+        try {
+            for (var b_2 = (e_9 = void 0, __values(b)), b_2_1 = b_2.next(); !b_2_1.done; b_2_1 = b_2.next()) {
+                var n_1 = b_2_1.value;
+                if (n_1 + 12 * o <= 127)
+                    L.push(n_1 + 12 * o);
+            }
+        }
+        catch (e_9_1) { e_9 = { error: e_9_1 }; }
+        finally {
+            try {
+                if (b_2_1 && !b_2_1.done && (_a = b_2.return)) _a.call(b_2);
+            }
+            finally { if (e_9) throw e_9.error; }
+        }
+    var m = L.length, step = 60000 / (bpm() * 4);
+    if (arp == 4)
+        aIdx = Math.floor(Math.random() * m);
+    else if (aIdx >= m)
+        aIdx = arp == 3 && m > 1 ? m - 1 : 0;
+    var n = L[arp == 2 ? m - 1 - aIdx : aIdx];
+    aCur = n;
+    tx(0x90, n, 100);
+    setTimeout(function () { tx(0x80, n, 0); if (aCur == n)
+        aCur = -1; }, step / 2);
+    if (arp == 3 && m > 1) {
+        if (aIdx + aDir < 0 || aIdx + aDir >= m)
+            aDir = -aDir;
+        aIdx += aDir;
+    }
+    else if (arp != 4)
+        aIdx++;
+    var t = performance.now();
+    aNext += step;
+    if (aNext < t - step)
+        aNext = t + step;
+    aT = setTimeout(arpTick, Math.max(0, aNext - t));
+}
+var arpKick = function () { if (!aT && jup && arp && aset.size) {
+    aNext = performance.now();
+    arpTick();
+} };
+function arpMode(m) {
+    allOff();
+    if (m == arp)
+        m = 0;
+    arp = m;
+    if (!m) {
+        aset.clear();
+        if (aCur >= 0) {
+            tx(0x80, aCur, 0);
+            aCur = -1;
+        }
+    }
+    marks();
+    show();
+    if (m)
+        say(hold ? 'ARPEGGIO: tap keys to latch them (HOLD); tap again to let one go.' : 'ARPEGGIO: hold keys; HOLD latches the ones you tap.');
+}
+function jNote(n, on) { if (hold) {
+    if (on)
+        aset.has(n) ? aset.delete(n) : aset.add(n);
+}
+else
+    on ? aset.add(n) : aset.delete(n); marks(); arpKick(); show(); }
+function marks() { document.querySelectorAll('#keys button').forEach(function (b) { return b.classList.toggle('a', !!(jup && arp && aset.has(oct + +b.dataset.i))); }); }
+function show() {
+    var live = last && Date.now() - lastT < 2500 && last.isConnected;
+    var v = null;
+    fs.forEach(function (f) {
+        var _a = __read(range(f), 2), lo = _a[0], hi = _a[1], x = val(f), on = x != null;
+        f.classList.toggle('off', !on);
+        f.querySelector('b').style.top = (on ? 100 - (x - lo) * 100 / (hi - lo) : 100) + '%';
+        f.querySelector('em').textContent = !on ? '-' : def(f)[2] == 129 ? bpm() : (lo < 0 && x > 0 ? '+' : '') + x;
+    });
+    if (live)
+        v = def(last)[2] == 129 ? bpm() : val(last);
+    else if (now)
+        v = nums[item];
+    var neg = v != null && v < 0, t = v == null ? '---' : (neg ? '-' + String(-v).padStart(2, ' ') : String(v).padStart(3, ' '));
+    $('seg').innerHTML = __spreadArray([], __read(t.slice(-3)), false).map(digit).join('');
+    $('d1').textContent = now ? progs[item] : 'NO PROGRAM';
+    $('d2').textContent = live && def(last)[2] == 129 ? 'ARP ' + bpm() + ' BPM' : live ? SEC[+last.dataset.s][0] + ' ' + def(last)[0] + ' ' + (range(last)[0] < 0 && val(last) > 0 ? '+' : '') + val(last) : jup && arp ? 'ARP ' + ARPM[arp - 1] + ' x' + arpR + ' ' + aset.size + ' NOTE' + (aset.size == 1 ? '' : 'S') : ($('g').value < 0 ? 'ALL KEYGROUPS' : 'ONE KEYGROUP');
+    document.querySelectorAll('[data-w]').forEach(function (b) { var k = progs.indexOf(WAVE[+b.dataset.w][1]); b.classList.toggle('on', k >= 0 && k == item && !!now); b.classList.toggle('dim', k < 0); });
+    document.querySelectorAll('[data-r]').forEach(function (b) { return b.classList.toggle('on', oct == 36 + 12 * +b.dataset.r); });
+    $('mj').classList.toggle('on', !jup);
+    $('mp').classList.toggle('on', !!jup);
+    document.querySelectorAll('[data-a]').forEach(function (b) { return b.classList.toggle('on', arp == +b.dataset.a); });
+    document.querySelectorAll('[data-ar]').forEach(function (b) { return b.classList.toggle('on', arpR == +b.dataset.ar); });
+    if ($('hold'))
+        $('hold').classList.toggle('on', !!hold);
+    $('u').disabled = !now || !undoMsgs().length;
+    if (jup)
+        return;
+    var g = now && gate(now);
+    $('venv').classList.toggle('on', !!now && !g);
+    $('vgate').classList.toggle('on', !!g);
+    document.querySelectorAll('[data-c]').forEach(function (b) { var i = +b.dataset.c; b.classList.toggle('on', fxOn >= 0 && (i ? fxOn == i && cho == i : fxOn == 0)); b.classList.toggle('dim', !fxl || (i && fxl.indexOf('JUNO') < 0)); });
+    $('chn').textContent = !fxl ? 'asking the S2000 for its effects...' : fxl.indexOf('JUNO') < 0 ? 'this S2000 has no JUNO effect (Rosetta 0.27+)' : "Rosetta's JUNO effect: one BBD-style line, L = +wet, R = -wet";
+    $('u').disabled = !now || !undoMsgs().length;
+}
+setInterval(function () { if (last && Date.now() - lastT > 2400 && Date.now() - lastT < 3200)
+    show(); }, 400);
+function openProg(quiet) {
+    return __awaiter(this, void 0, void 0, function () {
+        var mine, s, e_10;
+        var _a;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    mine = ++gen;
+                    want = {};
+                    item = +$('p').value;
+                    keep('prog', $('p').selectedOptions[0].text);
+                    $('u').disabled = $('g').disabled = 1;
+                    now = null;
+                    if (!quiet)
+                        say('Reading the program...');
+                    show();
+                    _b.label = 1;
+                case 1:
+                    _b.trys.push([1, 3, , 4]);
+                    return [4, readProg(item)];
+                case 2:
+                    s = _b.sent();
+                    if (mine != gen)
+                        return [2];
+                    if (!s.k.length)
+                        throw Error('This program has no keygroups.');
+                    was = s;
+                    now = copy(s);
+                    (_a = $('g')).replaceChildren.apply(_a, __spreadArray([new Option(s.k.length > 1 ? "ALL ".concat(s.k.length, " KEYGROUPS") : '1 KEYGROUP', -1)], __read((s.k.length > 1 ? s.k.map(function (_, i) { return new Option('KEYGROUP ' + (i + 1), i); }) : [])), false));
+                    $('g').disabled = s.k.length < 2;
+                    show();
+                    if (!quiet)
+                        say('Slide the faders; you hear it on the next note. WAVE picks an RS program.');
+                    return [3, 4];
+                case 3:
+                    e_10 = _b.sent();
+                    if (mine == gen)
+                        say(e_10.message, 1);
+                    return [3, 4];
+                case 4: return [2];
+            }
+        });
+    });
+}
+$('p').onchange = function () { return openProg(); };
+$('g').onchange = function () { return show(); };
+$('u').onclick = function () { return __awaiter(void 0, void 0, void 0, function () { var m, e_11; return __generator(this, function (_a) {
+    switch (_a.label) {
+        case 0:
+            want = {};
+            m = undoMsgs();
+            $('u').disabled = 1;
+            _a.label = 1;
+        case 1:
+            _a.trys.push([1, 3, , 4]);
+            return [4, ask(m)];
+        case 2:
+            _a.sent();
+            now = copy(was);
+            show();
+            say('Back to how it was.');
+            return [3, 4];
+        case 3:
+            e_11 = _a.sent();
+            say(e_11.message, 1);
+            openProg(1);
+            return [3, 4];
+        case 4: return [2];
+    }
+}); }); };
+function start() {
+    return __awaiter(this, void 0, void 0, function () {
+        var a, e_12, l, k, e_13;
+        var _a;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    _b.trys.push([0, 6, , 7]);
+                    a = void 0;
+                    _b.label = 1;
+                case 1:
+                    _b.trys.push([1, 3, , 4]);
+                    return [4, ask([msg(ch, 2)])];
+                case 2:
+                    a = _b.sent();
+                    return [3, 4];
+                case 3:
+                    e_12 = _b.sent();
+                    throw /No answer/.test(e_12.message) ? Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.') : e_12;
+                case 4:
+                    l = names(a[0]);
+                    if (!l.length)
+                        throw Error('No programs in memory yet. Load a sound first.');
+                    return [4, ask(l.map(function (_, i) { return part(ch, 0x27, i, 0, 15, 1); }))];
+                case 5:
+                    nums = (_b.sent()).map(function (m) { return piece(m, 1)[0] + 1; });
+                    progs = l;
+                    (_a = $('p')).replaceChildren.apply(_a, __spreadArray([], __read(l.map(function (n, i) { return new Option(nums[i] + '  ' + n, i); })), false));
+                    k = __spreadArray([], __read($('p').options), false).findIndex(function (o) { return o.text == keep('prog'); });
+                    $('p').value = Math.max(0, k);
+                    $('p').disabled = 0;
+                    openProg();
+                    fx().then(show, function () { return 0; });
+                    return [3, 7];
+                case 6:
+                    e_13 = _b.sent();
+                    say(e_13.message + ' Trying again.', 1);
+                    setTimeout(start, 3000);
+                    return [3, 7];
+                case 7: return [2];
+            }
+        });
+    });
+}
+var held = {}, allOff = function () { for (var n in held)
+    if (held[n]) {
+        held[n] = 0;
+        tx(0x80, +n, 0);
+    } document.querySelectorAll('#keys .d').forEach(function (b) { return b.classList.remove('d'); }); };
+var arpOn = function () { return jup && arp; };
+(function keys() {
+    var K = $('keys'), W = 15, bw = 100 / W;
+    var wi = 0;
+    var _loop_3 = function (i) {
+        var blk = [1, 3, 6, 8, 10].includes(i % 12), b = document.createElement('button');
+        if (blk) {
+            b.className = 'bk';
+            b.style.left = (wi * bw - bw * .32) + '%';
+            b.style.width = (bw * .64) + '%';
+        }
+        else {
+            b.className = 'wk';
+            b.style.left = (wi * bw) + '%';
+            b.style.width = bw + '%';
+            wi++;
+        }
+        b.dataset.i = i;
+        var off = function () { var n = b.dataset.n; b.classList.remove('d'); if (b.dataset.arp) {
+            b.dataset.arp = '';
+            if (n)
+                jNote(+n, 0);
+            return;
+        } if (n && held[n]) {
+            held[n] = 0;
+            tx(0x80, +n, 0);
+        } };
+        b.onpointerdown = function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            b.setPointerCapture(e.pointerId);
+            var n = oct + i;
+            b.dataset.n = n;
+            b.classList.add('d');
+            if (arpOn()) {
+                b.dataset.arp = 1;
+                jNote(n, 1);
+                return;
+            }
+            held[n] = 1;
+            tx(0x90, n, 100);
+        };
+        b.onpointerup = b.onpointercancel = off;
+        K.append(b);
+    };
+    for (var i = 0; i < 25; i++) {
+        _loop_3(i);
+    }
+})();
+addEventListener('blur', allOff);
+oct = +(keep('jrange') || 48);
+jup = /jupiter/.test(location.search) || keep('jup') == '1' ? 1 : 0;
+var rig = $('rig'), RW = 1320, RH = 700;
+function size() {
+    var rot = innerHeight > innerWidth, vw = rot ? innerHeight : innerWidth, vh = rot ? innerWidth : innerHeight, sc = Math.min(vw / RW, vh / RH), ox = (vw - RW * sc) / 2, oy = (vh - RH * sc) / 2;
+    rig.style.transform = rot ? "translate(".concat(innerWidth - oy, "px,").concat(ox, "px) rotate(90deg) scale(").concat(sc, ")") : "translate(".concat(ox, "px,").concat(oy, "px) scale(").concat(sc, ")");
+}
+addEventListener('resize', size);
+document.oncontextmenu = function (e) { return e.preventDefault(); };
+size();
+build();
+start();
+</script><script src=/rs.js></script></html>
+)WJUNO";
 static const char WEB_RSJS[] PROGMEM = R"WRSJS(var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
