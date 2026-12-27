@@ -4,7 +4,7 @@ answers each SCSI command from the emulated S2000. MIDI over SCSI (09h on/off, 0
 Akai's remote command 20h (accepted, ignored). Then:
   rosetta_pc_32.exe --relay 127.0.0.1 --rawrelay --isos
   py -3.11 -I tools/lab/fakepanel.py build/X.img"""
-import os, sys, threading, re
+import os, sys, threading, re, time
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 H = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [H, os.path.dirname(H)]
 import s2k_emu as E, s2k_ui as U
@@ -40,14 +40,16 @@ def scsi(cdb, data):
         if op == 0x0C:                                    # MIDI in, in pieces the ring can hold
             for i in range(0, len(data), 96): ui.emu.midi_in(data[i:i + 96]); ui.ticks(2)
             stats["in"] += len(data); stats["msgs"] += data.count(0xF7)
-            log.write("IN  " + data.hex() + "\n"); log.flush()
+            log.write("%.3f IN  " % time.time() + data.hex() + "\n"); log.flush()
             return 0, b""
         if op == 0x0D: ui.ticks(1); n = len(out); return 0, bytes([n >> 16 & 255, n >> 8 & 255, n & 255])
         if op == 0x0E:
             n = cdb[2] << 16 | cdb[3] << 8 | cdb[4]; b = bytes(out[:n]); del out[:n]
             if b: log.write("OUT " + b.hex() + "\n"); log.flush()
             return 0, b
-        if op == 0x20: ui.ticks(1); return 0, b""
+        if op == 0x20:                                    # Akai remote; 13h = two MIDI messages (cdb 2-4, data 0-2): logged, not played
+            if cdb[1] == 0x13: log.write("%.3f MIDI " % time.time() + bytes(cdb[2:5]).hex() + " " + bytes(data[:3]).hex() + "\n"); log.flush()
+            ui.ticks(1); return 0, b""
         if op == 0x00: return 0, b""
         return 1, b""
 

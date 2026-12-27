@@ -17392,11 +17392,35 @@ body{margin:0;height:100vh;overflow:hidden;background:#0c0c0d;color:#f0f0ea;font
 #keys .bk{top:3px;height:64%;background:linear-gradient(#2a2a2a,#0a0a0a 80%,#333);z-index:1}
 #keys .d{-webkit-filter:brightness(.8);filter:brightness(.8)}
 #keys .wk.d{background:#d0d0c8}
+#keys .wk.a{background:#f8c080}
+#keys .bk.a{background:#d07020}
+#modes{display:flex;gap:8px}
+#modes .bt{width:96px}
+#mkp{display:none;width:130px}
+#rig.jup{background:#0b0b0b;border-left:12px solid #7a4622;border-right:12px solid #7a4622;padding-left:6px;padding-right:6px}
+.jup #band{background:repeating-linear-gradient(#c4c4c0 0 2px,#b0b0ac 2px 3px);border-top-color:#f0f0ec}
+.jup #band>b{color:#141414}
+.jup #band>small{color:#303030}
+.jup #stripes{display:none}
+.jup #mkp{display:flex}
+.jup .sec>h3{background:#d8d8d2!important}
+.jup .f,.jup .f>div{width:40px}
+.jup .f>div>s{left:18px}
+.jup .f>div>q{left:6px}
+.jup .f>div>q{background:repeating-linear-gradient(rgba(0,0,0,0) 0 calc(10% - 1px),#909090 calc(10% - 1px) 10%)}
+.jup .f>div>b{left:7px;width:30px;height:18px;margin-top:-9px;background:linear-gradient(#f0f0ec,#a8a8a4)}
+.jup .f>div>b::after{background:#101010!important;top:7px}
+#arp .sl{flex:0 0 auto;justify-content:flex-start;padding-left:8px}
+#arp{flex-direction:row}
+#arp .bg{flex:1;grid-template-columns:1fr;padding-top:30px}
+#vco1 .bg{grid-template-columns:1fr;padding-top:30px}
+#vco2 .bg{grid-template-columns:1fr}
 @supports not (display:grid){#rig>*+*{margin-top:6px}
 #band>*+*{margin-left:12px}
 #seg>*+*{margin-left:4px}
 #stripes>*+*{margin-left:6px}
 #bar>*+*{margin-left:8px}
+#modes>*+*{margin-left:8px}
 #secs{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}
 #secs>*:nth-child(6n+1){width:calc((100% - 60px) * 0.11429);-webkit-flex:none;flex:none;margin-right:12px;margin-top:0;margin-left:0}
 #secs>*:nth-child(6n+2){width:calc((100% - 60px) * 0.17143);-webkit-flex:none;flex:none;margin-right:12px;margin-top:0;margin-left:0}
@@ -17411,12 +17435,16 @@ body{margin:0;height:100vh;overflow:hidden;background:#0c0c0d;color:#f0f0ea;font
 #dco .bg>*:nth-child(3n+1){width:calc((100% - 0px) * 0.33333);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
 #dco .bg>*:nth-child(3n+2){width:calc((100% - 0px) * 0.33333);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
 #dco .bg>*:nth-child(3n+3){width:calc((100% - 0px) * 0.33333);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
-#vca .bg,#cho .bg{display:block;display:block;-webkit-flex-wrap:wrap;flex-wrap:wrap}}</style>
+#vca .bg,#cho .bg{display:block;display:block;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+#arp .bg{display:block;display:block;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+#vco1 .bg{display:block;display:block;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+#vco2 .bg{display:block;display:block;-webkit-flex-wrap:wrap;flex-wrap:wrap}}</style>
 <div id=rig>
-<div id=band><b>ROSETTA</b><small>POLYPHONIC SYNTHESIZER &middot; JUNO PAGE</small>
+<div id=band><b>ROSETTA</b><small id=sub>POLYPHONIC SYNTHESIZER &middot; JUNO PAGE</small>
  <div id=seg></div><div id=disp><div id=d1>CONNECTING</div><div id=d2>&nbsp;</div></div>
 
- <div id=stripes><i style="background:#e03a2a"></i><i style="background:#f07a1e"></i><i style="background:#f2b81c"></i><i style="background:#4ca854"></i><i style="background:#2e7cd8"></i></div></div>
+ <div id=stripes><i style="background:#e03a2a"></i><i style="background:#f07a1e"></i><i style="background:#f2b81c"></i><i style="background:#4ca854"></i><i style="background:#2e7cd8"></i></div>
+ <div class="bt cr w" id=mkp>MAKE JUPITER</div><div id=modes><div class="bt cc" id=mj>JUNO</div><div class=bt id=mp>JUPITER</div></div></div>
 <div id=bar><select id=p aria-label=Program disabled></select><select id=g aria-label=Keygroup disabled></select><button id=u disabled>UNDO ALL</button>
  <span id=say>connecting</span><a href=/analog>ANALOG</a><a href=/mods>MATRIX</a><a href=/>PADS</a></div>
 <div id=secs></div>
@@ -17538,13 +17566,19 @@ var P = { l1r: ['h', 0x21, 0, 99], l1y: ['h', 0x23, 0, 99], l1d: ['h', 0x22, 0, 
     a1: ['k', 12, 0, 99], d1: ['k', 13, 0, 99], s1: ['k', 14, 0, 99], r1: ['k', 15, 0, 99], a2: ['k', 20, 0, 99], d2: ['k', 21, 0, 99], s2: ['k', 22, 0, 99], r2: ['k', 23, 0, 99] };
 var HP = [0x18, 75], KP = [[7, 17], [0x95, 11]];
 var sgn = function (v) { return v > 127 ? v - 256 : v; }, byte = function (v) { return v & 255; }, lim = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
-var SEC = [['LFO', '#e04a3a', [['RATE', 'l1r', 24], ['DELAY', 'l1y']]], ['DCO', '#f08a24', [['LFO', 'l1d'], ['DRIFT', null, 20], ['DETUNE', null, 22]]],
-    ['VCF', '#e8c22a', [['FREQ', 'cut'], ['RES', 'res'], ['ENV', 'env'], ['LFO', null, 23], ['KYBD', 'trk']]], ['VCA', '#4cb05c', [['LEVEL', 'lvl']]],
-    ['ENV', '#3a8ce0', [['A', 'a2', null, 'a1'], ['D', 'd2', null, 'd1'], ['S', 's2', null, 's1'], ['R', 'r2', null, 'r1']]], ['CHORUS', '#9b4dff', []]];
+var SECJ = [['LFO', '#e04a3a', [['RATE', 'l1r', 24], ['DELAY', 'l1y']], 'lfo'], ['DCO', '#f08a24', [['LFO', 'l1d'], ['DRIFT', null, 20], ['DETUNE', null, 22]], 'dco'],
+    ['VCF', '#e8c22a', [['FREQ', 'cut'], ['RES', 'res'], ['ENV', 'env'], ['LFO', null, 23], ['KYBD', 'trk']], 'vcf'], ['VCA', '#4cb05c', [['LEVEL', 'lvl']], 'vca'],
+    ['ENV', '#3a8ce0', [['A', 'a2', null, 'a1'], ['D', 'd2', null, 'd1'], ['S', 's2', null, 's1'], ['R', 'r2', null, 'r1']], 'env'], ['CHORUS', '#9b4dff', [], 'cho']];
+var SECP = [['ARPEGGIO', '#d8352a', [['RATE', null, 129]], 'arp'], ['LFO', '#d8352a', [['RATE', 'l1r', 24], ['DELAY', 'l1y']], 'lfo'], ['VCO MOD', '#f07a1e', [['LFO', 'l1d'], ['DRIFT', null, 20]], 'vcom'],
+    ['VCO-1', '#f07a1e', [], 'vco1'], ['VCO-2', '#f2c41c', [['FINE', null, 22]], 'vco2'], ['VCF', '#f2c41c', [['FREQ', 'cut'], ['RES', 'res'], ['ENV-1', 'env'], ['LFO', null, 23], ['KEY', 'trk']], 'vcf'],
+    ['VCA', '#e8e6dc', [['LEVEL', 'lvl']], 'vca'], ['ENV-1', '#e8e6dc', [['A', 'a2'], ['D', 'd2'], ['S', 's2'], ['R', 'r2']], 'env1'], ['ENV-2', '#e8e6dc', [['A', 'a1'], ['D', 'd1'], ['S', 's1'], ['R', 'r1']], 'env2']];
+var jup = 0, SEC = SECJ;
+var JPW = ['SAW', 'SQUARE', 'PULSE', 'TRIANGLE', 'SINE', 'SUPER'], ARPM = ['UP', 'DOWN', 'U&D', 'RANDOM'];
 var WAVE = [['SAW', 'RS SAW'], ['SQR', 'RS SQUARE'], ['PULSE', 'RS PULSE'], ['TRI', 'RS TRI'], ['SINE', 'RS SINE'], ['SUPER', 'RS SUPERSAW']];
 var $ = function (i) { return document.getElementById(i); }, say = function (t, bad) { $('say').textContent = t; $('say').className = bad ? 'bad' : ''; };
 var ch = 0, was = null, now = null, item = 0, busy = 0, want = {}, gen = 0, progs = [], nums = [], last = null, lastT = 0, oct = 48, cho = 1, fxl = null;
-var cc = { 20: 0, 22: 0, 23: 0, 24: 0 };
+var cc = { 20: 0, 22: 0, 23: 0, 24: 0, 129: 64 };
+var bpm = function () { return 40 + Math.floor(cc[129] * 200 / 127); };
 var copy = function (o) { return JSON.parse(JSON.stringify(o)); }, keep = function (k, v) { try {
     return v === undefined ? localStorage[k] : localStorage[k] = v;
 }
@@ -17780,18 +17814,37 @@ var mc = function () { return Math.max(0, Math.min(15, +(keep('ch') || 0))); }, 
 }
 catch (e) { } })();
 var sl = function (s, j) { var _a = __read(SEC[s][2][j], 3), l = _a[0], id = _a[1], c = _a[2]; return "<div class=\"f s".concat(s, "\" data-s=").concat(s, " data-j=").concat(j, "><span>").concat(l, "</span><div><q></q><s></s><b></b></div><em>-</em></div>"); };
-$('secs').innerHTML = SEC.map(function (x, s) { return "<div class=sec id=".concat(['lfo', 'dco', 'vcf', 'vca', 'env', 'cho'][s], "><h3 style=\"background:").concat(x[1], "\">").concat(x[0], "</h3><div class=sl>").concat(x[2].map(function (_, j) { return sl(s, j); }).join(''), "</div></div>"); }).join('');
-$('dco').insertAdjacentHTML('beforeend', '<div class=bg><label>WAVE</label>' + WAVE.map(function (w, i) { return "<div class=bt data-w=".concat(i, ">").concat(w[0], "</div>"); }).join('') +
-    '<label>RANGE</label>' + ["16'", "8'", "4'"].map(function (r, i) { return "<div class=\"bt cc\" data-r=".concat(i, ">").concat(r, "</div>"); }).join('') + '</div>');
-$('vca').insertAdjacentHTML('beforeend', '<div class=bg><div class="bt cg" id=venv>ENV</div><div class="bt cg" id=vgate>GATE</div></div>');
-$('cho').insertAdjacentHTML('beforeend', '<div class=bg style="padding-top:30px">' + ['OFF', 'I', 'II', 'I+II'].map(function (t, i) { return "<div class=\"bt ".concat(i ? 'cp w' : 'cc', "\" data-c=").concat(i, ">").concat(t, "</div>"); }).join('') +
-    '</div><p id=chn>asking the S2000 for its effects...</p><div class=bg><div class="bt cr w" id=make>MAKE JUNO</div></div>');
+var fs = [];
+function build() {
+    SEC = jup ? SECP : SECJ;
+    $('rig').classList.toggle('jup', !!jup);
+    $('sub').innerHTML = 'POLYPHONIC SYNTHESIZER &middot; ' + (jup ? 'JUPITER MODE' : 'JUNO PAGE');
+    $('secs').style.gridTemplateColumns = jup ? '2.4fr 2fr 2fr 1.8fr 1.6fr 4.4fr 1.1fr 3.6fr 3.6fr' : '2fr 3fr 5fr 1.3fr 4fr 2.2fr';
+    $('secs').innerHTML = SEC.map(function (x, s) { return "<div class=sec id=".concat(x[3], "><h3 style=\"background:").concat(x[1], "\">").concat(x[0], "</h3><div class=sl>").concat(x[2].map(function (_, j) { return sl(s, j); }).join(''), "</div></div>"); }).join('');
+    if (jup) {
+        $('arp').insertAdjacentHTML('beforeend', '<div class=bg><label>MODE</label>' + ARPM.map(function (t, i) { return "<div class=\"bt cr w\" data-a=".concat(i + 1, ">").concat(t, "</div>"); }).join('') +
+            '<label>RANGE</label>' + [1, 2, 3, 4].map(function (i) { return "<div class=bt data-ar=".concat(i, ">").concat(i, "</div>"); }).join('') + '<div class="bt cc" id=hold style="margin-top:10px">HOLD</div></div>');
+        $('vco1').insertAdjacentHTML('beforeend', '<div class=bg><label>WAVEFORM</label>' + WAVE.map(function (w, i) { return "<div class=bt data-w=".concat(i, ">").concat(JPW[i], "</div>"); }).join('') + '</div>');
+        $('vco1').querySelector('.sl').remove();
+        $('vco2').insertAdjacentHTML('beforeend', '<div class=bg><label>RANGE</label>' + ["16'", "8'", "4'"].map(function (r, i) { return "<div class=bt style=\"background-color:#f2c41c\" data-r=".concat(i, ">").concat(r, "</div>"); }).join('') + '</div>');
+    }
+    else {
+        $('dco').insertAdjacentHTML('beforeend', '<div class=bg><label>WAVE</label>' + WAVE.map(function (w, i) { return "<div class=bt data-w=".concat(i, ">").concat(w[0], "</div>"); }).join('') +
+            '<label>RANGE</label>' + ["16'", "8'", "4'"].map(function (r, i) { return "<div class=\"bt cc\" data-r=".concat(i, ">").concat(r, "</div>"); }).join('') + '</div>');
+        $('vca').insertAdjacentHTML('beforeend', '<div class=bg><div class="bt cg" id=venv>ENV</div><div class="bt cg" id=vgate>GATE</div></div>');
+        $('cho').insertAdjacentHTML('beforeend', '<div class=bg style="padding-top:30px">' + ['OFF', 'I', 'II', 'I+II'].map(function (t, i) { return "<div class=\"bt ".concat(i ? 'cp w' : 'cc', "\" data-c=").concat(i, ">").concat(t, "</div>"); }).join('') +
+            '</div><p id=chn>asking the S2000 for its effects...</p><div class=bg><div class="bt cr w" id=make>MAKE JUNO</div></div>');
+    }
+    fs = __spreadArray([], __read(document.querySelectorAll('.f')), false);
+    bind();
+    show();
+}
 var SEG = [0x3F, 6, 0x5B, 0x4F, 0x66, 0x6D, 0x7D, 7, 0x7F, 0x6F, 0x40];
 var digit = function (c) {
     var m = c == ' ' ? 0 : c == '-' ? SEG[10] : SEG[+c], on = '#ff2614', off = '#2c0604', r = function (b, x, y, w, h) { return "<rect x=".concat(x, " y=").concat(y, " width=").concat(w, " height=").concat(h, " fill=\"").concat(m >> b & 1 ? on : off, "\"/>"); };
     return "<svg viewBox=\"0 0 14 24\">".concat(r(0, 3, 0, 8, 3) + r(1, 11, 3, 3, 8) + r(2, 11, 13, 3, 8) + r(3, 3, 21, 8, 3) + r(4, 0, 13, 3, 8) + r(5, 0, 3, 3, 8) + r(6, 3, 10.5, 8, 3), "</svg>");
 };
-var fs = __spreadArray([], __read(document.querySelectorAll('.f')), false), def = function (f) { return SEC[+f.dataset.s][2][+f.dataset.j]; }, range = function (f) { var _a = __read(def(f), 2), id = _a[1]; return id ? [P[id][2], P[id][3]] : [0, 127]; };
+var def = function (f) { return SEC[+f.dataset.s][2][+f.dataset.j]; }, range = function (f) { var _a = __read(def(f), 2), id = _a[1]; return id ? [P[id][2], P[id][3]] : [0, 127]; };
 var val = function (f) { var _a = __read(def(f), 3), id = _a[1], c = _a[2]; if (!id)
     return cc[c]; if (!now)
     return null; return want[id] ? want[id].v : pv(now, id); };
@@ -17821,19 +17874,6 @@ function setF(f, v) {
     }
     show();
 }
-fs.forEach(function (f) {
-    var y = null;
-    var at = function (e) {
-        var r = f.querySelector('div').getBoundingClientRect(), _a = __read(range(f), 2), lo = _a[0], hi = _a[1], rot = innerHeight > innerWidth, t = rot ? (e.clientX - r.left) / r.width : (r.bottom - e.clientY) / r.height;
-        setF(f, lo + lim(t, 0, 1) * (hi - lo));
-    };
-    f.onpointerdown = function (e) { e.preventDefault(); f.setPointerCapture(e.pointerId); y = 1; at(e); };
-    f.onpointermove = function (e) { if (y)
-        at(e); };
-    f.onpointerup = f.onpointercancel = function () { y = null; };
-    f.addEventListener('wheel', function (e) { e.preventDefault(); var v = val(f); if (v != null)
-        setF(f, v + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
-});
 var fx = function () { return __awaiter(void 0, void 0, void 0, function () {
     var r, t, b, l, i;
     return __generator(this, function (_a) {
@@ -17889,55 +17929,183 @@ function chorus(m) {
         });
     });
 }
-document.querySelectorAll('[data-c]').forEach(function (b) { return b.onpointerdown = function (e) { e.preventDefault(); chorus(+b.dataset.c); }; });
-document.querySelectorAll('[data-r]').forEach(function (b) { return b.onpointerdown = function (e) { e.preventDefault(); allOff(); oct = 36 + 12 * +b.dataset.r; keep('jrange', oct); show(); }; });
-document.querySelectorAll('[data-w]').forEach(function (b) { return b.onpointerdown = function (e) {
-    e.preventDefault();
-    var k = progs.indexOf(WAVE[+b.dataset.w][1]);
-    if (k < 0)
-        return say("That RS program isn't in the S2000's memory (Rosetta loads them at boot).", 1);
-    $('p').value = k;
-    tx(0xC0, (nums[k] - 1) & 127, (nums[k] - 1) & 127);
-    openProg();
-}; });
-$('venv').onpointerdown = function (e) { e.preventDefault(); if (!now)
-    return; ['a', 'd', 's', 'r'].forEach(function (x) { return go(x + '1', pv(now, x + '2')); }); show(); };
-$('vgate').onpointerdown = function (e) { e.preventDefault(); if (!now)
-    return; go('a1', 0); go('d1', 0); go('s1', 99); go('r1', 3); show(); };
-$('make').onpointerdown = function (e) {
+function bind() {
+    fs.forEach(function (f) {
+        var y = null;
+        var at = function (e) {
+            var r = f.querySelector('div').getBoundingClientRect(), _a = __read(range(f), 2), lo = _a[0], hi = _a[1], rot = innerHeight > innerWidth, t = rot ? (e.clientX - r.left) / r.width : (r.bottom - e.clientY) / r.height;
+            setF(f, lo + lim(t, 0, 1) * (hi - lo));
+        };
+        f.onpointerdown = function (e) { e.preventDefault(); f.setPointerCapture(e.pointerId); y = 1; at(e); };
+        f.onpointermove = function (e) { if (y)
+            at(e); };
+        f.onpointerup = f.onpointercancel = function () { y = null; };
+        f.addEventListener('wheel', function (e) { e.preventDefault(); var v = val(f); if (v != null)
+            setF(f, v + (e.deltaY < 0 ? 1 : -1)); }, { passive: false });
+    });
+    document.querySelectorAll('[data-c]').forEach(function (b) { return b.onpointerdown = function (e) { e.preventDefault(); chorus(+b.dataset.c); }; });
+    document.querySelectorAll('[data-a]').forEach(function (b) { return b.onpointerdown = function (e) { e.preventDefault(); arpMode(+b.dataset.a); }; });
+    document.querySelectorAll('[data-ar]').forEach(function (b) { return b.onpointerdown = function (e) { e.preventDefault(); arpR = +b.dataset.ar; show(); }; });
+    if ($('hold'))
+        $('hold').onpointerdown = function (e) { e.preventDefault(); hold = !hold; if (!hold) {
+            aset.clear();
+            marks();
+        } show(); };
+    document.querySelectorAll('[data-r]').forEach(function (b) { return b.onpointerdown = function (e) { e.preventDefault(); allOff(); oct = 36 + 12 * +b.dataset.r; keep('jrange', oct); show(); }; });
+    document.querySelectorAll('[data-w]').forEach(function (b) { return b.onpointerdown = function (e) {
+        e.preventDefault();
+        var k = progs.indexOf(WAVE[+b.dataset.w][1]);
+        if (k < 0)
+            return say("That RS program isn't in the S2000's memory (Rosetta loads them at boot).", 1);
+        $('p').value = k;
+        tx(0xC0, (nums[k] - 1) & 127, (nums[k] - 1) & 127);
+        openProg();
+    }; });
+    if (!jup) {
+        $('venv').onpointerdown = function (e) { e.preventDefault(); if (!now)
+            return; ['a', 'd', 's', 'r'].forEach(function (x) { return go(x + '1', pv(now, x + '2')); }); show(); };
+        $('vgate').onpointerdown = function (e) { e.preventDefault(); if (!now)
+            return; go('a1', 0); go('d1', 0); go('s1', 99); go('r1', 3); show(); };
+        $('make').onpointerdown = function (e) {
+            e.preventDefault();
+            if (!now)
+                return;
+            var K = { cut: 58, res: 7, trk: 12, env: 22, a2: 0, d2: 55, s2: 45, r2: 30, a1: 0, d1: 55, s1: 45, r1: 30, l1r: 38, l1d: 0, l1y: 0, lvl: 85 };
+            for (var id in K)
+                go(id, K[id]);
+            [[20, 8], [22, 24], [23, 0], [24, 49]].forEach(function (_a) {
+                var _b = __read(_a, 2), c = _b[0], v = _b[1];
+                cc[c] = v;
+                tx(0xB0, c, v);
+            });
+            chorus(1);
+            say('MAKE JUNO: filter, one envelope for filter and loudness, a little drift and detune, chorus I.');
+        };
+    }
+}
+$('mkp').onpointerdown = function (e) {
     e.preventDefault();
     if (!now)
         return;
-    var K = { cut: 58, res: 7, trk: 12, env: 22, a2: 0, d2: 55, s2: 45, r2: 30, a1: 0, d1: 55, s1: 45, r1: 30, l1r: 38, l1d: 0, l1y: 0, lvl: 85 };
+    var K = { cut: 48, res: 14, trk: 12, env: 34, a2: 4, d2: 62, s2: 38, r2: 34, a1: 2, d1: 70, s1: 80, r1: 36, l1r: 45, l1d: 0, l1y: 0, lvl: 85 };
     for (var id in K)
         go(id, K[id]);
-    [[20, 8], [22, 24], [23, 0], [24, 49]].forEach(function (_a) {
+    [[20, 10], [22, 34], [23, 0], [24, 57]].forEach(function (_a) {
         var _b = __read(_a, 2), c = _b[0], v = _b[1];
         cc[c] = v;
         tx(0xB0, c, v);
     });
-    chorus(1);
-    say('MAKE JUNO: filter, one envelope for filter and loudness, a little drift and detune, chorus I.');
+    say('MAKE JUPITER: filter envelope (ENV-1) and loudness envelope (ENV-2) of their own, wide FINE, a little drift.');
 };
+var mode = function (m) { if (m == jup)
+    return; allOff(); arpMode(0); jup = m; keep('jup', m ? '1' : '0'); last = null; build(); say(m ? 'JUPITER: ARPEGGIO plays the keys you hold; HOLD latches them.' : 'JUNO.'); };
+$('mj').onpointerdown = function (e) { e.preventDefault(); mode(0); };
+$('mp').onpointerdown = function (e) { e.preventDefault(); mode(1); };
+var arp = 0, arpR = 1, hold = 0, aCur = -1, aIdx = 0, aDir = 1, aT = null, aNext = 0;
+var aset = new Set();
+function arpTick() {
+    var e_9, _a;
+    aT = null;
+    if (!(jup && arp && aset.size)) {
+        aIdx = 0;
+        aDir = 1;
+        return;
+    }
+    var b = __spreadArray([], __read(aset), false).sort(function (x, y) { return x - y; }), L = [];
+    for (var o = 0; o < arpR; o++)
+        try {
+            for (var b_2 = (e_9 = void 0, __values(b)), b_2_1 = b_2.next(); !b_2_1.done; b_2_1 = b_2.next()) {
+                var n_1 = b_2_1.value;
+                if (n_1 + 12 * o <= 127)
+                    L.push(n_1 + 12 * o);
+            }
+        }
+        catch (e_9_1) { e_9 = { error: e_9_1 }; }
+        finally {
+            try {
+                if (b_2_1 && !b_2_1.done && (_a = b_2.return)) _a.call(b_2);
+            }
+            finally { if (e_9) throw e_9.error; }
+        }
+    var m = L.length, step = 60000 / (bpm() * 4);
+    if (arp == 4)
+        aIdx = Math.floor(Math.random() * m);
+    else if (aIdx >= m)
+        aIdx = arp == 3 && m > 1 ? m - 1 : 0;
+    var n = L[arp == 2 ? m - 1 - aIdx : aIdx];
+    aCur = n;
+    tx(0x90, n, 100);
+    setTimeout(function () { tx(0x80, n, 0); if (aCur == n)
+        aCur = -1; }, step / 2);
+    if (arp == 3 && m > 1) {
+        if (aIdx + aDir < 0 || aIdx + aDir >= m)
+            aDir = -aDir;
+        aIdx += aDir;
+    }
+    else if (arp != 4)
+        aIdx++;
+    var t = performance.now();
+    aNext += step;
+    if (aNext < t - step)
+        aNext = t + step;
+    aT = setTimeout(arpTick, Math.max(0, aNext - t));
+}
+var arpKick = function () { if (!aT && jup && arp && aset.size) {
+    aNext = performance.now();
+    arpTick();
+} };
+function arpMode(m) {
+    allOff();
+    if (m == arp)
+        m = 0;
+    arp = m;
+    if (!m) {
+        aset.clear();
+        if (aCur >= 0) {
+            tx(0x80, aCur, 0);
+            aCur = -1;
+        }
+    }
+    marks();
+    show();
+    if (m)
+        say(hold ? 'ARPEGGIO: tap keys to latch them (HOLD); tap again to let one go.' : 'ARPEGGIO: hold keys; HOLD latches the ones you tap.');
+}
+function jNote(n, on) { if (hold) {
+    if (on)
+        aset.has(n) ? aset.delete(n) : aset.add(n);
+}
+else
+    on ? aset.add(n) : aset.delete(n); marks(); arpKick(); show(); }
+function marks() { document.querySelectorAll('#keys button').forEach(function (b) { return b.classList.toggle('a', !!(jup && arp && aset.has(oct + +b.dataset.i))); }); }
 function show() {
-    var live = last && Date.now() - lastT < 2500;
+    var live = last && Date.now() - lastT < 2500 && last.isConnected;
     var v = null;
     fs.forEach(function (f) {
         var _a = __read(range(f), 2), lo = _a[0], hi = _a[1], x = val(f), on = x != null;
         f.classList.toggle('off', !on);
         f.querySelector('b').style.top = (on ? 100 - (x - lo) * 100 / (hi - lo) : 100) + '%';
-        f.querySelector('em').textContent = on ? (lo < 0 && x > 0 ? '+' : '') + x : '-';
+        f.querySelector('em').textContent = !on ? '-' : def(f)[2] == 129 ? bpm() : (lo < 0 && x > 0 ? '+' : '') + x;
     });
     if (live)
-        v = val(last);
+        v = def(last)[2] == 129 ? bpm() : val(last);
     else if (now)
         v = nums[item];
     var neg = v != null && v < 0, t = v == null ? '---' : (neg ? '-' + String(-v).padStart(2, ' ') : String(v).padStart(3, ' '));
     $('seg').innerHTML = __spreadArray([], __read(t.slice(-3)), false).map(digit).join('');
     $('d1').textContent = now ? progs[item] : 'NO PROGRAM';
-    $('d2').textContent = live ? SEC[+last.dataset.s][0] + ' ' + def(last)[0] + ' ' + (range(last)[0] < 0 && val(last) > 0 ? '+' : '') + val(last) : ($('g').value < 0 ? 'ALL KEYGROUPS' : 'ONE KEYGROUP');
+    $('d2').textContent = live && def(last)[2] == 129 ? 'ARP ' + bpm() + ' BPM' : live ? SEC[+last.dataset.s][0] + ' ' + def(last)[0] + ' ' + (range(last)[0] < 0 && val(last) > 0 ? '+' : '') + val(last) : jup && arp ? 'ARP ' + ARPM[arp - 1] + ' x' + arpR + ' ' + aset.size + ' NOTE' + (aset.size == 1 ? '' : 'S') : ($('g').value < 0 ? 'ALL KEYGROUPS' : 'ONE KEYGROUP');
     document.querySelectorAll('[data-w]').forEach(function (b) { var k = progs.indexOf(WAVE[+b.dataset.w][1]); b.classList.toggle('on', k >= 0 && k == item && !!now); b.classList.toggle('dim', k < 0); });
     document.querySelectorAll('[data-r]').forEach(function (b) { return b.classList.toggle('on', oct == 36 + 12 * +b.dataset.r); });
+    $('mj').classList.toggle('on', !jup);
+    $('mp').classList.toggle('on', !!jup);
+    document.querySelectorAll('[data-a]').forEach(function (b) { return b.classList.toggle('on', arp == +b.dataset.a); });
+    document.querySelectorAll('[data-ar]').forEach(function (b) { return b.classList.toggle('on', arpR == +b.dataset.ar); });
+    if ($('hold'))
+        $('hold').classList.toggle('on', !!hold);
+    $('u').disabled = !now || !undoMsgs().length;
+    if (jup)
+        return;
     var g = now && gate(now);
     $('venv').classList.toggle('on', !!now && !g);
     $('vgate').classList.toggle('on', !!g);
@@ -17949,7 +18117,7 @@ setInterval(function () { if (last && Date.now() - lastT > 2400 && Date.now() - 
     show(); }, 400);
 function openProg(quiet) {
     return __awaiter(this, void 0, void 0, function () {
-        var mine, s, e_9;
+        var mine, s, e_10;
         var _a;
         return __generator(this, function (_b) {
             switch (_b.label) {
@@ -17982,9 +18150,9 @@ function openProg(quiet) {
                         say('Slide the faders; you hear it on the next note. WAVE picks an RS program.');
                     return [3, 4];
                 case 3:
-                    e_9 = _b.sent();
+                    e_10 = _b.sent();
                     if (mine == gen)
-                        say(e_9.message, 1);
+                        say(e_10.message, 1);
                     return [3, 4];
                 case 4: return [2];
             }
@@ -17993,7 +18161,7 @@ function openProg(quiet) {
 }
 $('p').onchange = function () { return openProg(); };
 $('g').onchange = function () { return show(); };
-$('u').onclick = function () { return __awaiter(void 0, void 0, void 0, function () { var m, e_10; return __generator(this, function (_a) {
+$('u').onclick = function () { return __awaiter(void 0, void 0, void 0, function () { var m, e_11; return __generator(this, function (_a) {
     switch (_a.label) {
         case 0:
             want = {};
@@ -18010,8 +18178,8 @@ $('u').onclick = function () { return __awaiter(void 0, void 0, void 0, function
             say('Back to how it was.');
             return [3, 4];
         case 3:
-            e_10 = _a.sent();
-            say(e_10.message, 1);
+            e_11 = _a.sent();
+            say(e_11.message, 1);
             openProg(1);
             return [3, 4];
         case 4: return [2];
@@ -18019,7 +18187,7 @@ $('u').onclick = function () { return __awaiter(void 0, void 0, void 0, function
 }); }); };
 function start() {
     return __awaiter(this, void 0, void 0, function () {
-        var a, e_11, l, k, e_12;
+        var a, e_12, l, k, e_13;
         var _a;
         return __generator(this, function (_b) {
             switch (_b.label) {
@@ -18034,8 +18202,8 @@ function start() {
                     a = _b.sent();
                     return [3, 4];
                 case 3:
-                    e_11 = _b.sent();
-                    throw /No answer/.test(e_11.message) ? Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.') : e_11;
+                    e_12 = _b.sent();
+                    throw /No answer/.test(e_12.message) ? Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.') : e_12;
                 case 4:
                     l = names(a[0]);
                     if (!l.length)
@@ -18052,8 +18220,8 @@ function start() {
                     fx().then(show, function () { return 0; });
                     return [3, 7];
                 case 6:
-                    e_12 = _b.sent();
-                    say(e_12.message + ' Trying again.', 1);
+                    e_13 = _b.sent();
+                    say(e_13.message + ' Trying again.', 1);
                     setTimeout(start, 3000);
                     return [3, 7];
                 case 7: return [2];
@@ -18066,6 +18234,7 @@ var held = {}, allOff = function () { for (var n in held)
         held[n] = 0;
         tx(0x80, +n, 0);
     } document.querySelectorAll('#keys .d').forEach(function (b) { return b.classList.remove('d'); }); };
+var arpOn = function () { return jup && arp; };
 (function keys() {
     var K = $('keys'), W = 15, bw = 100 / W;
     var wi = 0;
@@ -18082,11 +18251,31 @@ var held = {}, allOff = function () { for (var n in held)
             b.style.width = bw + '%';
             wi++;
         }
-        var off = function () { var n = b.dataset.n; if (n && held[n]) {
+        b.dataset.i = i;
+        var off = function () { var n = b.dataset.n; b.classList.remove('d'); if (b.dataset.arp) {
+            b.dataset.arp = '';
+            if (n)
+                jNote(+n, 0);
+            return;
+        } if (n && held[n]) {
             held[n] = 0;
             tx(0x80, +n, 0);
-        } b.classList.remove('d'); };
-        b.onpointerdown = function (e) { e.preventDefault(); e.stopPropagation(); b.setPointerCapture(e.pointerId); var n = oct + i; b.dataset.n = n; held[n] = 1; tx(0x90, n, 100); b.classList.add('d'); };
+        } };
+        b.onpointerdown = function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            b.setPointerCapture(e.pointerId);
+            var n = oct + i;
+            b.dataset.n = n;
+            b.classList.add('d');
+            if (arpOn()) {
+                b.dataset.arp = 1;
+                jNote(n, 1);
+                return;
+            }
+            held[n] = 1;
+            tx(0x90, n, 100);
+        };
         b.onpointerup = b.onpointercancel = off;
         K.append(b);
     };
@@ -18096,6 +18285,7 @@ var held = {}, allOff = function () { for (var n in held)
 })();
 addEventListener('blur', allOff);
 oct = +(keep('jrange') || 48);
+jup = /jupiter/.test(location.search) || keep('jup') == '1' ? 1 : 0;
 var rig = $('rig'), RW = 1320, RH = 700;
 function size() {
     var rot = innerHeight > innerWidth, vw = rot ? innerHeight : innerWidth, vh = rot ? innerWidth : innerHeight, sc = Math.min(vw / RW, vh / RH), ox = (vw - RW * sc) / 2, oy = (vh - RH * sc) / 2;
@@ -18104,7 +18294,7 @@ function size() {
 addEventListener('resize', size);
 document.oncontextmenu = function (e) { return e.preventDefault(); };
 size();
-show();
+build();
 start();
 </script><script src=/rs.js></script></html>
 )WJUNO";

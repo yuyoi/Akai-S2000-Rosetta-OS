@@ -345,7 +345,7 @@ static Btn btns[] = {
 #define NB (int)(sizeof btns / sizeof btns[0])
 static RECT lcdR, wheelR, pianoR, chR, octR;
 static int chan = 0, octave = 4, vel = 100;
-static uint8_t heldNote[128];
+static uint8_t heldNote[128], arpMark[128];                     /* arpMark: notes the JUPITER arpeggiator plays */
 static int mouseNote = -1, mouseBtn = -1, wheelDrag = 0, wheelY = 0, wheelAngle = 0;
 static const COLORREF BG = RGB(0xEC, 0xE9, 0xD8), INK = RGB(0x11, 0x11, 0x11),
                       LCDBG = RGB(0x0B, 0x09, 0x06), AMBER = RGB(0xFF, 0xB5, 0x47), DIM = RGB(0x2A, 0x20, 0x12), RED = RGB(0xE0, 0x30, 0x40);
@@ -503,14 +503,14 @@ static void drawPiano(HDC d) {
   InflateRect(&r, 1, 1); FrameRect(d, &r, (HBRUSH)GetStockObject(GRAY_BRUSH));
   for (i = 0; wi < PIANO_WHITES; i++) if (!isBlack(n + i)) {
     SetRect(&r, pianoR.left + wi * w, pianoR.top, pianoR.left + wi * w + w - 2, pianoR.bottom);
-    fillR(d, &r, heldNote[n + i] ? RGB(0xF0, 0x93, 0x9F) : RGB(0xF4, 0xF4, 0xF2));
+    fillR(d, &r, heldNote[n + i] ? RGB(0xF0, 0x93, 0x9F) : arpMark[n + i] ? RGB(0xF8, 0xC0, 0x80) : RGB(0xF4, 0xF4, 0xF2));
     if ((n + i) % 12 == 0) { char t[16]; sprintf(t, "C%d", (n + i) / 12 - 1); SetTextColor(d, RGB(0x60, 0x60, 0x60)); SetBkMode(d, TRANSPARENT);
       SelectObject(d, fSmall); r.top = r.bottom - 22; DrawTextA(d, t, -1, &r, DT_CENTER | DT_SINGLELINE); }
     wi++;
   }
   for (i = 0, wi = 0; wi < PIANO_WHITES; i++) {
     if (isBlack(n + i)) { SetRect(&r, pianoR.left + wi * w - w / 3, pianoR.top, pianoR.left + wi * w + w / 3, pianoR.top + h * 6 / 10);
-      fillR(d, &r, heldNote[n + i] ? RED : RGB(0x1A, 0x1A, 0x1A)); }
+      fillR(d, &r, heldNote[n + i] ? RED : arpMark[n + i] ? RGB(0xD0, 0x70, 0x20) : RGB(0x1A, 0x1A, 0x1A)); }
     else wi++;
   }
 }
@@ -672,7 +672,7 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
       if (pageNo == 11) {
         if (PtInRect(&undoR, pt)) { InterlockedExchange(&kUndo, 1); SetEvent(qWake); return 0; }
         if (jDown(pt, 0)) { InvalidateRect(h, NULL, FALSE); return 0; }
-        if ((mouseNote = noteAt(x, y)) >= 0) note(mouseNote, 1);
+        if ((mouseNote = noteAt(x, y)) >= 0) jNote(mouseNote, 1);
         return 0;
       }
       if (pageNo == 1) {
@@ -723,7 +723,7 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
       return 0;
     case WM_LBUTTONUP: case WM_CAPTURECHANGED:
       if (mouseBtn >= 0) { btns[mouseBtn].down = 0; push(EV_KEY, (uint8_t)btns[mouseBtn].key, 0, 0); InvalidateRect(h, &btns[mouseBtn].r, FALSE); mouseBtn = -1; }
-      if (mouseNote >= 0) { note(mouseNote, 0); mouseNote = -1; }
+      if (mouseNote >= 0) { if (pageNo == 11) jNote(mouseNote, 0); else note(mouseNote, 0); mouseNote = -1; }
       if (m == WM_LBUTTONUP && pageNo == 2) { POINT pt; pt.x = (short)LOWORD(lp); pt.y = (short)HIWORD(lp); aUp(pt); InvalidateRect(h, NULL, FALSE); }
       if (m == WM_CAPTURECHANGED) { aDragKey = -1; cDrag = 0; }
       spUp(); if (pageNo >= 4 && pageNo <= 7) { p3Up(); InvalidateRect(h, NULL, FALSE); }
@@ -746,13 +746,13 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
       if (s) { push(EV_WHEEL, (uint8_t)(int8_t)s, 0, 0); wheelAngle -= s; InvalidateRect(h, &wheelR, FALSE); } return 0; }
     case WM_KEYDOWN:
       if (pageNo == 8) { if (!(lp & 0x40000000) && pdKey(wp, 1, GetKeyState(VK_SHIFT) < 0)) InvalidateRect(h, NULL, FALSE); return 0; }
-      if (pageNo >= 9) return 0;
+      if (pageNo >= 9 && pageNo != 11) return 0;
       if (pageNo == 0 && (wp == VK_UP || wp == VK_DOWN)) { int s = wp == VK_UP ? 1 : -1; push(EV_WHEEL, (uint8_t)(int8_t)s, 0, 0); wheelAngle -= s; InvalidateRect(h, &wheelR, FALSE); return 0; }
       if (wp == VK_OEM_COMMA || wp == VK_LEFT) { allOff(); if (octave > 1) octave--; InvalidateRect(h, NULL, FALSE); return 0; }
       if (wp == VK_OEM_PERIOD || wp == VK_RIGHT) { allOff(); if (octave < 7) octave++; InvalidateRect(h, NULL, FALSE); return 0; }
-      if (!(lp & 0x40000000)) { int n = keyNote(wp); if (n >= 0) note(n, 1); }
+      if (!(lp & 0x40000000)) { int n = keyNote(wp); if (n >= 0) { if (pageNo == 11) jNote(n, 1); else note(n, 1); } }
       return 0;
-    case WM_KEYUP: { int n; if (pageNo == 8) { if (pdKey(wp, 0, 0)) InvalidateRect(h, NULL, FALSE); return 0; } n = keyNote(wp); if (n >= 0) note(n, 0); return 0; }
+    case WM_KEYUP: { int n; if (pageNo == 8) { if (pdKey(wp, 0, 0)) InvalidateRect(h, NULL, FALSE); return 0; } n = keyNote(wp); if (n >= 0) { if (pageNo == 11) jNote(n, 0); else note(n, 0); } return 0; }
     case WM_DROPFILES: if (pageNo == 12) mkDrop((HDROP)wp); else isoDrop((HDROP)wp); InvalidateRect(h, NULL, FALSE); return 0;
     case WM_KILLFOCUS: allOff(); padsAllOff(); return 0;
     case WM_DESTROY: allOff(); spStop(); bRun = 0; dRun = 0; Sleep(300); PostQuitMessage(0); return 0;   /* the clocks let go: note-offs, CC 121 */
@@ -783,6 +783,8 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show) {
   cbKg = CreateWindowA("COMBOBOX", "", WS_CHILD | WS_VSCROLL | CBS_DROPDOWNLIST, 376, 52, 230, 400, win, (HMENU)102, inst, NULL);
   SendMessageA(cbProg, WM_SETFONT, (WPARAM)fUi, TRUE); SendMessageA(cbKg, WM_SETFONT, (WPARAM)fUi, TRUE);
   if (cmd && strstr(cmd, "--isopage")) { int i, k = 0; const char* f[64]; for (i = 1; i < __argc && k < 64; i++) if (!_stricmp(isoExt(__argv[i]), ".wav")) f[k++] = __argv[i]; showPage(12); if (k) mkAddFiles(f, k); }
+  if (cmd && strstr(cmd, "--jupiter")) jJup = 1;
+  if (cmd && (strstr(cmd, "--juno") || strstr(cmd, "--jupiter"))) showPage(11);
   if (cmd && strstr(cmd, "--knobs")) showPage(1);
   if (cmd && strstr(cmd, "--analog")) showPage(2);
   if (cmd && strstr(cmd, "--space")) showPage(3);
