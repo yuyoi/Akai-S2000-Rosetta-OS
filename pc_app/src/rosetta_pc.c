@@ -19,7 +19,7 @@
 #include "scsi_pc.h"
 #include "font5x8.h"
 
-#define VERSION "0.61"
+#define VERSION "0.62"
 #define WM_FRESH (WM_APP + 1)
 
 /* ---------- what the worker and the window share ---------- */
