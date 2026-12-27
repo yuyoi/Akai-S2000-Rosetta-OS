@@ -91,6 +91,10 @@ static void ring(HDC d, int cx, int cy, int r, COLORREF line, COLORREF fill, int
 }
 static void lineC(HDC d, int x1, int y1, int x2, int y2, COLORREF c, int pw) { HPEN p = CreatePen(PS_SOLID, pw, c), op = (HPEN)SelectObject(d, p); MoveToEx(d, x1, y1, NULL); LineTo(d, x2, y2); SelectObject(d, op); DeleteObject(p); }
 static void textAt(HDC d, int cx, int y, const char* t, COLORREF c, HFONT f) { RECT r; SetRect(&r, cx - 60, y, cx + 60, y + 14); SetTextColor(d, c); SelectObject(d, f); SetBkMode(d, TRANSPARENT); DrawTextA(d, t, -1, &r, DT_CENTER | DT_TOP | DT_SINGLELINE); }
+static void textOn(HDC d, int cx, int y, const char* t, COLORREF c, HFONT f) {
+  RECT r; SIZE z; SelectObject(d, f); GetTextExtentPoint32A(d, t, (int)strlen(t), &z);
+  SetRect(&r, cx - z.cx / 2 - 2, y, cx + z.cx / 2 + 3, y + z.cy); fillR(d, &r, RGB(0xF4, 0xF3, 0xEE)); textAt(d, cx, y, t, c, f);
+}
 static void xpKnob(HDC d, int cx, int cy, int r, double f, int hot) {
   int i; double a;
   for (i = 0; i <= 10; i++) { a = (i * 28 - 140) * 3.14159265 / 180; lineC(d, cx + (int)(sin(a) * (r + 3)), cy - (int)(cos(a) * (r + 3)), cx + (int)(sin(a) * (r + (i % 5 ? 6 : 8))), cy - (int)(cos(a) * (r + (i % 5 ? 6 : 8))), RGB(0x80, 0x80, 0x80), 1); }
@@ -102,7 +106,7 @@ static void xpKnob(HDC d, int cx, int cy, int r, double f, int hot) {
 static void jack(HDC d, int cx, int cy) { ring(d, cx, cy, 11, RGB(0x55, 0x55, 0x55), RGB(0xD4, 0xD0, 0xC8), 1); ring(d, cx, cy, 5, RGB(0, 0, 0), RGB(0x10, 0x10, 0x10), 1); }
 /* a cable hangs from the output to the input, with slack that grows with the distance across */
 static void cable(HDC d, POINT a, POINT b, COLORREF c, int faint, int hgt) {
-  POINT p[4]; int y = (a.y > b.y ? a.y : b.y) + 24 + abs(b.x - a.x) * 3 / 10; HPEN pe, op;
+  POINT p[4]; int y = (a.y > b.y ? a.y : b.y) + 20 + abs(b.x - a.x) * 3 / 20; HPEN pe, op;
   if (y > hgt) y = hgt;
   p[0] = a; p[1].x = a.x + (b.x - a.x) / 3; p[1].y = y; p[2].x = b.x - (b.x - a.x) / 3; p[2].y = y; p[3] = b;
   if (!faint) { pe = CreatePen(PS_SOLID, 8, RGB(0x40, 0x40, 0x40)); op = (HPEN)SelectObject(d, pe); PolyBezier(d, p, 4); SelectObject(d, op); DeleteObject(pe); }
@@ -120,24 +124,29 @@ static void aDraw(HDC d, int w, int h) {
       for (j = 0; j < md->no; j++) { POINT p = aOutP[md->out[j]]; RECT pl; SetRect(&pl, p.x - aPlate / 2, p.y - 15, p.x + aPlate / 2, p.y + 30);
         rrect(d, &pl, RGB(0x3A, 0x3A, 0x3A), RGB(0x55, 0x55, 0x58), 6); jack(d, p.x, p.y); textAt(d, p.x, p.y + 14, OUTN[md->out[j]], RGB(0xFF, 0xFF, 0xFF), fUi); }
     }
-    for (j = 0; j < md->nk; j++) {
-      int k = md->k[j], v = ok ? apv(&view, k) : AP[k].lo, hot = aDragKey == 20 + k; POINT p = aKnP[k];
-      textAt(d, p.x, p.y - aKr[k] - 22, AP[k].lab, RGB(0, 0, 0), fUiB);
-      xpKnob(d, p.x, p.y, aKr[k], (double)(v - AP[k].lo) / (AP[k].hi - AP[k].lo), hot);
-      if (ok) { if (AP[k].hi == 3 && AP[k].lo == 0) strcpy(t, WAVES[v & 3]); else sprintf(t, AP[k].lo < 0 && v > 0 ? "+%d" : "%d", v);
-        textAt(d, p.x, p.y + aKr[k] + 6, t, v != apv(&was, k) ? RGB(0xD0, 0x10, 0x10) : RGB(0x30, 0x30, 0x30), fUi); }
-    }
-    for (j = 0; j < md->ni; j++) {
-      int i = md->in[j], v = ok ? aAmtOf(&view, i) : 0; POINT p = aInP[i], q = aAmtP[i];
-      jack(d, p.x, p.y); textAt(d, p.x, p.y + 13, AI[i].lab, RGB(0, 0, 0), fUiB);
-      xpKnob(d, q.x, q.y, 10, (v + 50) / 100.0, aDragKey == 44 + i);
-      sprintf(t, v > 0 ? "+%d" : "%d", v); textAt(d, q.x, q.y + 13, ok ? t : "AMT", RGB(0x30, 0x30, 0x30), fUi);
-    }
+    for (j = 0; j < md->ni; j++) { int i = md->in[j]; POINT p = aInP[i]; jack(d, p.x, p.y); textAt(d, p.x, p.y + 13, AI[i].lab, RGB(0, 0, 0), fUiB); }
   }
   if (ok) for (j = 0; j < 14; j++) {
     if (cDrag && cFrom == j) continue;
     if (!aPlugged(&view, j)) continue;
     { int s = aSrcOf(&view, j); if (s >= 1 && s <= 14) cable(d, aOutP[s], aInP[j], OCOL[s], !aAmtOf(&view, j), pianoR.top + 6); }
+  }
+  /* knobs after the cables (Looney 12-27: "patch cables get in the way"): a cable runs under a knob, never over it or its number */
+  for (m = 0; m < 9; m++) {
+    const AMod* md = &AMD[m];
+    for (j = 0; j < md->ni; j++) { int i = md->in[j]; textOn(d, aInP[i].x, aInP[i].y + 13, AI[i].lab, RGB(0, 0, 0), fUiB); }
+    for (j = 0; j < md->nk; j++) {
+      int k = md->k[j], v = ok ? apv(&view, k) : AP[k].lo, hot = aDragKey == 20 + k; POINT p = aKnP[k];
+      textOn(d, p.x, p.y - aKr[k] - 22, AP[k].lab, RGB(0, 0, 0), fUiB);
+      xpKnob(d, p.x, p.y, aKr[k], (double)(v - AP[k].lo) / (AP[k].hi - AP[k].lo), hot);
+      if (ok) { if (AP[k].hi == 3 && AP[k].lo == 0) strcpy(t, WAVES[v & 3]); else sprintf(t, AP[k].lo < 0 && v > 0 ? "+%d" : "%d", v);
+        textOn(d, p.x, p.y + aKr[k] + 6, t, v != apv(&was, k) ? RGB(0xD0, 0x10, 0x10) : RGB(0x30, 0x30, 0x30), fUi); }
+    }
+    for (j = 0; j < md->ni; j++) {
+      int i = md->in[j], v = ok ? aAmtOf(&view, i) : 0; POINT q = aAmtP[i];
+      xpKnob(d, q.x, q.y, 10, (v + 50) / 100.0, aDragKey == 44 + i);
+      sprintf(t, v > 0 ? "+%d" : "%d", v); textOn(d, q.x, q.y + 13, ok ? t : "AMT", RGB(0x30, 0x30, 0x30), fUi);
+    }
   }
   if (cDrag && cMoved) cable(d, aOutP[cSrc], cAt, OCOL[cSrc], 0, pianoR.top + 6);
   (void)w; (void)h;

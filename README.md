@@ -191,6 +191,8 @@ Panel names: **F1 / F2** = the two buttons under the screen, **SINGLE** = the ho
   the meter. After the take you land on the sample select page.
 - **Home key**: back one level (page → menu → HOME).
 - **PLAY**: auditions the current sample when no program is loaded.
+- **Sample edit only plays the selected sample?** A stock quirk: before it drives you mad, press **EDIT** twice
+  quickly and you jump back to multi mode (tip from Looney).
 - **SYNTH** (any MIDI channel, all 0 = stock): the boot screen says `ROSETTA+ READY / SYNTH CC 20-25` when the
   extra code is in.
 
