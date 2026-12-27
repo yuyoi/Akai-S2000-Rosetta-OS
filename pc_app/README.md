@@ -47,9 +47,26 @@ And the colour panel's pages, drawn by the app itself (tabs along the top), all 
 - **DRUMS**: 8 tracks x 16 steps (kick on C1 = 36 ...), accent and soft steps, tempo, swing, mute.
 - **SCOPE**: the S2000's 32 voices read from its memory, all of them and per MIDI channel (Rosetta 0.49J+). Notes and
   loudness are real, the wave's shape is drawn.
+- **PADS** (new in 0.6): the phone's 16 pads. Banks A..D from C1 up, FULL LEVEL, 16 LEVELS (the last pad's note at 16
+  loudnesses), HOLD. Higher on a pad = louder. Keys Z X C V / A S D F / Q W E R / 1 2 3 4 are the four rows, Shift = full.
+- **XY PAD** (new in 0.6): two CCs at once, sideways and up (FX wet, time, feedback, rate, input, synth CC 20..25, mod wheel,
+  volume), and the program's effect above it (CC 102, the list read from the S2000).
+- **RESAMPLE** (new in 0.6, on PANEL and PADS): Rosetta 0.49+ records what the S2000 plays into a new sample "RESAMPLE nn",
+  press again to stop. The phone's round button.
+- **ANALOG: Save patch / Load patch** (new in 0.6): every knob, cable and amount of the page as a `.rpatch` text file in the
+  `patches` folder next to the program. Load puts it on whichever program is picked.
+- **ISOS** (new in 0.6): Akai sample CDs (S1000 / S3000: `.iso .img .bin .nrg .tao`) in the `isos` folder next to the program,
+  or dropped on the window (remembered, not copied). Pick a disc, a volume, tick programs and samples (a program ticks the
+  samples it uses), SEND: only those go to the S2000, over the same SCSI cable. WAV files dropped on the window go the same
+  way (16-bit; stereo is mixed to one sample). They land in the S2000's memory only: SAVE there keeps them.
+
+ISOS sends a sample as a MIDI Sample Dump (40 words a packet, each one ACKed), then Akai SysEx for its name, root, tune and
+loops, and a program as Akai's whole-program and keygroup messages. Tested against the emulated S2000 end to end (the real
+.exe through `tools/lab/fakepanel.py`); **not run on a real S2000 yet**, so the speed over a real SCSI card is unknown.
+The emulator's whole run: 0.5 MB (one program, two 2.8 s samples) in 99 s.
 
 The 303 and the drums keep time in the app and keep playing when you change page. Changes to a sound are not saved to disk:
-SAVE on the S2000 keeps them. `--knobs`, `--analog`, `--mods`, `--space`, `--303`, `--drums`, `--scope` open on that page.
+SAVE on the S2000 keeps them. `--knobs`, `--analog`, `--mods`, `--space`, `--303`, `--drums`, `--scope`, `--pads`, `--xy`, `--isos` open on that page.
 
 One .exe, nothing to install. Windows XP (SP2/SP3) up to Windows 11.
 
@@ -80,6 +97,8 @@ All of it is the Akai's own SCSI target, plus what Rosetta adds to it (src/roset
 (and ASPI, which is 32-bit only); with the 64-bit one `out/rosetta_pc_64.exe` (Vista and newer, no ASPI).
 
 For development without a SCSI card: `rosetta_pc_64.exe --relay PANEL_ADDRESS` sends the same SCSI commands through a Rosetta
-colour panel's `/akai` test page.
+colour panel's `/akai` test page. With no S2000 at all: `py -3.11 -I tools/lab/fakepanel.py build/X.img` runs the emulated
+S2000 behind a fake `/akai` page on 127.0.0.1, then `rosetta_pc_32.exe --relay 127.0.0.1 --rawrelay` (SysEx as raw SCSI
+commands, the way a SCSI card does it).
 
 The 5x8 font comes from the Adafruit GFX Library's classic font (BSD license, notice in `src/font5x8.h`).
