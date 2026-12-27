@@ -115,6 +115,7 @@ Per-voice registers: 0 start, 1 end + rate (4.12 fixed point vs 44.1k), 2 loop, 
 ## Sound engine (emulator trace of a real note-on, 2026-10-13)
 - Programs: [0x74F4] = count, segment table at DS:B0D0, header byte +0x0F = program number. [0x758A] = selected program (boots as 35, i.e. "36"). [0x74FA]/[0x74FB] = active-program list. MIDI PC 0 selects TEST PROGRAM, and then notes play.
 - Note-on path: 2B9D:0354 → 0FE4:C93F (mode switch) → CA00 (active programs) → voice alloc 0FE4:CC33 (32 voices) → 2345:43C6..4BC2 voice start.
+- The programs that play (single mode, 2345:156B): [74FB] = the table slot (DS:B0D0 + 2n) of the FIRST program with the selected number, [74FA] = how many have it. The note-on (0FE4:CA00) walks that many slots IN A ROW from there, checking only channel (+10h, FFh = omni) and, if more than one, key range (+13h/+14h): two programs with one number play together only when they sit next to each other in the table. 0.52 hooks CA00 (`dr_ch10`): channel 10 with no program that takes it → RS DRUMS.
 - Voice 31 at note-on: reg0 start 0x10416 (flags 01, RAM); reg1 rate 0x1000 (= 44.1 kHz); reg2 relative loop; reg3 env start 0 (atomic); reg4 env target 0x2DD0 / rate 0x082C; reg5 cutoff 0x3FFF; reg6 target 0x7FF; reg7 L 0x7D, R 0x7E, word1 (send/e/dest) = [voice+0x84] = 0; reg8/9 zeroed; then key on (0x88 ← 0x100).
 - 0xE0–0xE4 is a second per-voice bank with the same select format (DFL second filter?).
 
