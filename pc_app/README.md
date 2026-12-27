@@ -59,6 +59,16 @@ And the colour panel's pages, drawn by the app itself (tabs along the top), all 
   or dropped on the window (remembered, not copied). Pick a disc, a volume, tick programs and samples (a program ticks the
   samples it uses), SEND: only those go to the S2000, over the same SCSI cable. WAV files dropped on the window go the same
   way (16-bit; stereo is mixed to one sample). They land in the S2000's memory only: SAVE there keeps them.
+- **JUNO** (new): the program as a Juno-style front panel: LFO (rate, delay), DCO (LFO, drift, detune; WAVE picks an RS
+  program, RANGE 16' 8' 4'), VCF (freq, res, env, LFO, key), VCA (level; ENV or GATE), ENV (A D S R), CHORUS OFF / I / II /
+  I+II (Rosetta's JUNO effect), MAKE JUNO for a starting sound, a red LED number and a display that show what moved.
+  The phone has the same page at /juno.
+- **MAKE ISO** (new): WAV files in, an Akai CD image out (S1000 format), written the same way as the Akai CD ISO Maker,
+  byte for byte. Drop WAVs on the window or Add WAVs: any rate (made 44.1 kHz), 8 to 32-bit or float, mono or stereo (an L
+  and an R sample panned apart), the file's root note and loop come along, else a note in the name (PIANO C3) sets KEY.
+  MULTISAMPLE (each sample on its keys around its KEY, the same KEY = velocity layers), DRUM KIT (C1 up, played to the end)
+  or ONE EACH (a program per sample). MAKE ISO saves it in the isos folder and puts it on ISOS, ready to SEND or burn.
+  One volume: 126 files and 60 MB at most.
 
 ISOS sends a sample as a MIDI Sample Dump (40 words a packet, each one ACKed), then Akai SysEx for its name, root, tune and
 loops, and a program as Akai's whole-program and keygroup messages. Tested against the emulated S2000 end to end (the real
