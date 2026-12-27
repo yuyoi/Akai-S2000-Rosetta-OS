@@ -44,7 +44,7 @@ And the colour panel's pages, drawn by the app itself (tabs along the top), all 
   volume and Doppler bend. A simpler version of the phone page: no places, scenes or recorded paths.
 - **303**: a 16-step bass line (note, tie, rest, octave, accent, slide) with TUNE, CUTOFF, RESO, ENV MOD, DECAY, ACCENT, TEMPO;
   4 patterns, NEW RIFF. Slides and the knobs need Rosetta 0.39C+ and an RS program.
-- **DRUMS**: 8 tracks x 16 steps (kick on C1 = 36 ...), accent and soft steps, tempo, swing, mute.
+- **DRUMS**: 8 tracks x 16 steps (kick on C1 = 36 ...), accent and soft steps, tempo, swing, mute. Starts on MIDI channel 10 (0.61): with Rosetta 0.52C+ the S2000 plays RS DRUMS there next to the selected program, so the 303 on channel 1 and the drums play together.
 - **SCOPE**: the S2000's 32 voices read from its memory, all of them and per MIDI channel (Rosetta 0.49J+). Notes and
   loudness are real, the wave's shape is drawn.
 - **PADS** (new in 0.6): the phone's 16 pads. Banks A..D from C1 up, FULL LEVEL, 16 LEVELS (the last pad's note at 16
