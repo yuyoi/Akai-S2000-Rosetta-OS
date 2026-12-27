@@ -77,11 +77,11 @@ tap_run:
         mov bl, ah
         xor bh, bh
         add bx, bx
-        mov ax, [cs:hsin + bx]    ; Q14
+        call hsinf                ; Q14
         mov bp, ax
         add bx, 2
         and bx, 0x1FF
-        mov ax, [cs:hsin + bx]
+        call hsinf
         sub ax, bp
         xor ch, ch
         imul cx                     ; at most +-402 * 255

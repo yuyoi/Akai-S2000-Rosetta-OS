@@ -132,7 +132,7 @@ static const char* KITN[8] = {"KICK", "SNARE", "CLAP", "CLOSED HAT", "OPEN HAT",
 static const int KITNO[8] = {36, 38, 39, 42, 46, 41, 45, 49};
 static const COLORREF KITC[8] = {RGB(0xe8, 0x32, 0x3c), RGB(0xf2, 0x8c, 0x1c), RGB(0xe0, 0xb0, 0x10), RGB(0x27, 0xa6, 0x5a),
                                  RGB(0x1f, 0xb3, 0xc4), RGB(0x2f, 0x7d, 0xe1), RGB(0x6b, 0x4f, 0xd6), RGB(0xd9, 0x46, 0x8f)};
-static int dv[8][16], dMute[8], dCh = 0; static double dBpm = 120, dSw = 50;
+static int dv[8][16], dMute[8], dCh = 9;          /* channel 10: Rosetta 0.52+ plays RS DRUMS there next to the selected program (OG 12-27) */ static double dBpm = 120, dSw = 50;
 static volatile int dRun = 0, dStepNow = -1;
 static void dDemo(void) {
   int i; memset(dv, 0, sizeof dv);

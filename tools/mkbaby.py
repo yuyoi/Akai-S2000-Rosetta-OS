@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 OS_BLOCK, OS_SIZE = 17, 0x40000
-VERSION = "0.51"
+VERSION = "0.52"
 LINE = "C"                            # the colour screen's own line (git branch colour, from 0.34); "" = the normal one
 NAME = VERSION + LINE                 # 0.37C
 SHORT = NAME.replace(".", "") if LINE else NAME          # where there is room for 12 characters only
@@ -245,7 +245,7 @@ HI_BLOCK = OS_BLOCK + OS_SIZE // 1024
 
 
 def hi_tables(build_dir):
-    """build/hi_tables.inc: hsin = 256-step sine (Q14), dtab = 32 per-voice detune spreads (-127..127, evenly
+    """build/hi_tables.inc: qsin = a quarter of the 256-step sine (Q14, hsinf unfolds it), dtab = 32 per-voice detune spreads (-127..127, evenly
     spread and shuffled so neighbouring voices differ)."""
     import math
     import random
@@ -253,7 +253,11 @@ def hi_tables(build_dir):
     spread = [round(-127 + 254 * i / 31) for i in range(32)]
     random.Random(2000).shuffle(spread)
     with open(os.path.join(build_dir, "hi_tables.inc"), "w") as f:
-        f.write("hsin: dw " + ", ".join(str(v) for v in sin) + "\n")
+        q = sin[:65]                       # 0.52: a quarter wave (hsinf in rosetta_hi.asm unfolds it), for room
+        q[64] = 16384
+        unfold = [(q[i & 63] if not i & 64 else q[64 - (i & 63)]) * (-1 if i & 128 else 1) for i in range(256)]
+        assert unfold == sin, "the quarter wave must give the same 256 steps"
+        f.write("qsin: dw " + ", ".join(str(v) for v in q) + "\n")
         f.write("dtab: db " + ", ".join(str(v) for v in spread) + "\n")
 
 

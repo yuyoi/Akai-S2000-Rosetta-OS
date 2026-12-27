@@ -214,7 +214,7 @@ def nasm(presets):
     presets = presets + [(f"GUEST {k + 1}", [], [], None) for k in range(NGUEST)]
     first = {}                 # taps that are there already (REV HALL has the hall's): nstatic bit 7, then where
     out = [f"NPRESETS equ {len(presets)}", f"DRIVE_FX equ {[p[0] for p in presets].index(BLEND)}", f"NGUEST equ {NGUEST}", f"GUEST_LEN equ {GUEST_LEN}",
-           "hifx:   dw preset_ptrs + LOREL, fx_short + LOREL, hsin + LOREL",   # (hsin: hi_tables.inc, the same table as ours was)
+           "hifx:   dw preset_ptrs + LOREL, fx_short + LOREL, qsin + LOREL",   # (unused since the menu moved its LFO to the hi code; qsin: hi_tables.inc)
            "        db NPRESETS",
            "rev_tab:"]
     for name, static, mods, rev in presets:

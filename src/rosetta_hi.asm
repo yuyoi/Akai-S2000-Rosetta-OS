@@ -267,6 +267,12 @@ patches:
         db 0x90, 0x90, 0x90, 0x90, 0x90
         db 0x9A
         dw 0x0055, HI_SEG
+        dw 0x0FE4, 0xCA00     ; note-on, the programs that play: mov di,[74FB] / mov cl,[74FA]  ->  dr_ch10
+        db 8
+        db 0x8B, 0x3E, 0xFB, 0x74, 0x8A, 0x0E, 0xFA, 0x74
+        db 0x9A
+        dw dr_ch10, HI_SEG
+        db 0x90, 0x90, 0x90
         dw MENU_SEG, LO_rs_site_key   ; resample: in al,50h + 3 nops in rec_track  ->  rs_key
         db 5
         db 0xE4, 0x50, 0x90, 0x90, 0x90
@@ -429,6 +435,65 @@ fx_ccrun:
 ; dropped (0.12, mkbaby.py). With the count 0, notes went to the no-program branch = the current
 ; sample's audition, filter open: every note a sine, no knob did anything (hw 0.49C 12-23). MIDI
 ; program changes and loads rebuild it themselves. So: the OS's own rebuild whenever [758A] moves.
+; 0FE4:CA00 (0.52): MIDI channel 10 always reaches RS DRUMS (OG 12-27: the 303 and DRUMS pages "mixed together").
+; The S2000 plays only the selected program number, and it walks the programs that play as one run of table slots
+; ([74FB] first, [74FA] how many), so a drum program with the same number elsewhere in the table never played.
+; al = channel (0-15), dl = key, dh = velocity, DS = 0. Out: di = the first slot, cl = how many (stock).
+; On channel 10, when no program that plays takes channel 10 (own channel 10 or omni), the note goes to RS DRUMS if it
+; is in memory: a drum machine, the PC's DRUMS page and the phone's play next to the selected program.
+dr_ch10:
+        mov di, [0x74FB]
+        mov cl, [0x74FA]
+        cmp al, 9
+        jne .r
+        push ax
+        push bx
+        push si
+        push es
+        xor ch, ch
+        mov bx, di
+        jcxz .find
+.own:   mov es, [bx]
+        mov ah, [es:0x10]
+        cmp ah, 9
+        je .x                 ; the player's own channel-10 program wins
+        cmp ah, 0xFF
+        je .x                 ; (so does an omni one)
+        add bx, 2
+        loop .own
+.find:  mov cl, [0x74F4]
+        xor ch, ch
+        jcxz .x
+        mov si, 0xB0D0
+.f:     mov es, [si]
+        xor bx, bx
+.c:     mov al, [cs:dr_name + bx]
+        cmp al, [es:bx + 3]
+        jne .nx
+        inc bx
+        cmp bx, 12
+        jb .c
+        cmp byte [es:0x10], 9
+        je .ok
+        mov byte [es:0x10], 0xFF  ; a copy saved on channel 1: any channel, like the ROM's own (still plays alone on ch 1)
+.ok:    mov di, si
+        mov cl, 1
+        pop es
+        pop si
+        pop bx
+        pop ax
+        retf
+.nx:    add si, 2
+        loop .f
+.x:     pop es
+        pop si
+        pop bx
+        pop ax
+        mov di, [0x74FB]
+        mov cl, [0x74FA]
+.r:     retf
+dr_name: db 28, 29, 10, 14, 28, 31, 23, 29, 10, 10, 10, 10    ; "RS DRUMS" in the S2000's letters
+
 pa_poll:
         mov al, [0x758A]
         cmp al, [cs:pa_sel]
@@ -572,7 +637,7 @@ hi_tick:
         mov bl, ah            ; 256-step table
         xor bh, bh
         shl bx, 1
-        mov ax, [cs:hsin + bx]    ; Q14
+        call hsinf                ; Q14
         sub ax, 16384         ; -32768..0: the cutoff dips from the set value and comes back
         mov bl, [cs:par + 3]
         xor bh, bh
@@ -594,7 +659,7 @@ hi_tick:
 ; lab mailbox (poked over SysEx, run here in the main loop): cmd 3 = delay-line write position, 6 / 7 = a chip register.
 ; (Up to 0.46 there were more: sample RAM read / write / peaks, a test tone, a DMA look. Effects live there now.)
 LABBUF    equ 0x4C00          ; lab / reverse scratch (4 KB at 0x4C000): above the code + tables (0.24 fix: at 0x4100
-                              ; it overlapped sintab / hsin / dtab once the blob passed 4 KB, so REV slices wrote audio
+                              ; it overlapped sintab / hsin (now qsin) / dtab once the blob passed 4 KB, so REV slices wrote audio
                               ; into the chorus sine table). mkbaby.py checks the blob stays below it.
 lab_cmd:
         mov al, [cs:mbox]
@@ -838,7 +903,27 @@ msg_pf:   db "ROSETTA+ READY  PATCH MISMATCH! "
 %include "rosetta_keyrec.asm"
 %include "hi_fx.inc"
 %include "lo_syms.inc"
-%include "hi_tables.inc"      ; hsin (256 x Q14), dtab (32 x signed detune spread), from mkbaby.py
+%include "hi_tables.inc"      ; qsin (65 x Q14: a quarter sine), dtab (32 x signed detune spread), from mkbaby.py
+
+; bx = 2 * step (0-255 steps a turn): ax = the 256-step sine, Q14, as the old full table had it. Keeps everything else.
+; (0.52: the full table was 512 bytes; the hi code was 1 byte from full, and channel 10 needed room)
+hsinf:  push bx
+        push cx
+        shr bx, 1
+        mov cl, bl
+        and bx, 63
+        test cl, 64
+        jz .a
+        neg bx
+        add bx, 64
+.a:     shl bx, 1
+        mov ax, [cs:qsin + bx]
+        test cl, 128
+        jz .b
+        neg ax
+.b:     pop cx
+        pop bx
+        ret
 
 int0_os:                      ; INT 0 -> 2345:170B, as the OS sets it at boot (emulator 12-22). 0.34-0.49 pointed it at
         push es               ; their crash reporter in this segment: a hot swap from one of those must not leave it there
