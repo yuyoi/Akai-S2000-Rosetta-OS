@@ -10,6 +10,8 @@
 #include <winsock2.h>
 #include <windows.h>
 #include <mmsystem.h>
+#include <commdlg.h>
+#include <shellapi.h>
 #include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -17,7 +19,7 @@
 #include "scsi_pc.h"
 #include "font5x8.h"
 
-#define VERSION "0.5"
+#define VERSION "0.6"
 #define WM_FRESH (WM_APP + 1)
 
 /* ---------- what the worker and the window share ---------- */
@@ -25,7 +27,7 @@ static CRITICAL_SECTION cs;
 static struct { char text[32]; uint8_t cg[64], cur; int seen; } glass;
 static Link link; static volatile int linked = 0; static volatile int osVer = 0; static volatile char osLetter = 0;
 static char status[200] = "Looking for the S2000...";
-static HWND win; static char relayHost[64];
+static HWND win; static char relayHost[64]; static int rawRelay = 0;   /* --rawrelay: SysEx as raw SCSI commands through the relay (tools/lab/fakepanel.py) */
 
 enum { EV_MIDI = 1, EV_KEY, EV_WHEEL };
 typedef struct { uint8_t t, a, b, c; } Ev;
@@ -165,7 +167,7 @@ static void mPut(Out* o, int op, int item, int kg, int at, const uint8_t* b, int
 }
 typedef struct { int at[1024], len[1024], n; } Ans;
 static const char* ask(const Out* o, Ans* a) {
-  int have = 0, i, m = -1; const char* why = relayHost[0] ? sxRelay(o->b, o->n, &have) : sxNative(o->b, o->n, &have);
+  int have = 0, i, m = -1; const char* why = relayHost[0] && !rawRelay ? sxRelay(o->b, o->n, &have) : sxNative(o->b, o->n, &have);
   if (why) return why;
   a->n = 0;
   for (i = 0; i < have; i++) { if (sxBack[i] == 0xF0) m = i; if (sxBack[i] == 0xF7 && m >= 0 && a->n < 1024) { a->at[a->n] = m; a->len[a->n++] = i + 1 - m; m = -1; } }
@@ -285,7 +287,7 @@ static void knobsWork(void) {
   }
 }
 
-static volatile int scopeOn = 0; static void voxWork(void);
+static volatile int scopeOn = 0; static void voxWork(void); static void fxWork(void); static void isoWork(void); static void rsWork(void);
 static DWORD WINAPI worker(LPVOID unused) {
   DWORD last = 0; int bad = 0; (void)unused;
   for (;;) {
@@ -321,6 +323,7 @@ static DWORD WINAPI worker(LPVOID unused) {
       }
     }
     if (knobsOn) knobsWork();
+    fxWork(); isoWork(); rsWork();
     voxWork();
     if (GetTickCount() - last >= 30) {
       last = GetTickCount();
@@ -385,20 +388,28 @@ static void xpGroup(HDC d, const RECT* r, const char* t) {
 }
 #include "pages2.h"
 
-static int pageNo = 0;                                  /* 0 = the panel, 1 = KNOBS, 2 = ANALOG, 3 = SPACE, 4 = MODS, 5 = 303, 6 = DRUMS, 7 = SCOPE */
-static RECT tabR[8], undoR, kHead[NF], kLab[NF], kSlot[NF], kVal[NF];
+static int pageNo = 0;                                  /* 0 = the panel, 1 = KNOBS, 2 = ANALOG, 3 = SPACE, 4 = MODS, 5 = 303, 6 = DRUMS, 7 = SCOPE, 8 = PADS, 9 = XY, 10 = ISOS */
+#define NTAB 11
+static RECT tabR[NTAB], undoR, kHead[NF], kLab[NF], kSlot[NF], kVal[NF];
 static HWND cbProg, cbKg; static int kDrag = -1;
-static const char* TABS[8] = {"PANEL", "KNOBS", "ANALOG", "SPACE", "MODS", "303", "DRUMS", "SCOPE"};
+static const char* TABS[NTAB] = {"PANEL", "KNOBS", "ANALOG", "SPACE", "MODS", "303", "DRUMS", "SCOPE", "PADS", "XY PAD", "ISOS"};
+static const int TABAT[NTAB] = {0, 3, 4, 5, 6, 7, 8, 9, 1, 2, 10};   /* where each page's tab sits: PANEL, PADS, XY PAD, KNOBS ... ISOS */
 #include "pages3.h"
+#include "pages4.h"
+#include "pages5.h"
 
 static void layout(int w, int h) {
   int x, y, i, bw, top = 44;
-  for (i = 0; i < 8; i++) SetRect(&tabR[i], 12 + i * 96, 10, 104 + i * 96, 44);
+  for (i = 0; i < NTAB; i++) SetRect(&tabR[i], 12 + TABAT[i] * 88, 10, 96 + TABAT[i] * 88, 44);
   if (pageNo == 1 || pageNo == 2 || pageNo == 4) {
     if (cbProg) { MoveWindow(cbProg, 24, top + 10, 340, 400, TRUE); MoveWindow(cbKg, 376, top + 10, 230, 400, TRUE); }
     SetRect(&undoR, w - 24 - 130, top + 8, w - 24, top + 36);
   }
-  if (pageNo == 2) { SetRect(&pianoR, 24, h - 112, w - 24, h - 38); aLayout(w, h); return; }
+  if (pageNo == 2) { SetRect(&pianoR, 24, h - 112, w - 24, h - 38); aLayout(w, h); SetRect(&aLoadR, undoR.left - 8 - 110, top + 8, undoR.left - 8, top + 36); SetRect(&aSaveR, aLoadR.left - 8 - 110, top + 8, aLoadR.left - 8, top + 36); return; }
+  SetRect(&rsR, 0, 0, 0, 0);
+  if (pageNo == 8) { SetRect(&pianoR, 0, 0, 0, 0); pdLayout(w, h); SetRect(&rsR, pdChR.right + 16, pdChR.top, pdChR.right + 16 + 150, pdChR.bottom); return; }
+  if (pageNo == 9) { SetRect(&pianoR, 0, 0, 0, 0); xyLayout(w, h); return; }
+  if (pageNo == 10) { SetRect(&pianoR, 0, 0, 0, 0); isoLayout(w, h); return; }
   if (pageNo == 3) { spLayout(w, h); return; }
   if (pageNo >= 4) { SetRect(&pianoR, 0, 0, 0, 0); p3Layout(w, h); return; }
   if (pageNo == 1) {
@@ -426,6 +437,7 @@ static void layout(int w, int h) {
   SetRect(&chR, wheelR.left - 30, wheelR.bottom + 24, wheelR.left + 40, wheelR.bottom + 54);
   SetRect(&octR, wheelR.left + 48, wheelR.bottom + 24, wheelR.right + 30, wheelR.bottom + 54);
   SetRect(&pianoR, 24, y + 52, w - 24, h - 40);
+  SetRect(&rsR, wheelR.left - 30, octR.bottom + 14, wheelR.left - 30 + 150, octR.bottom + 44);
 }
 
 static void drawLcd(HDC d) {
@@ -513,7 +525,7 @@ static void drawWheel(HDC d) {
 static void drawTabs(HDC d, int w) {
   RECT r; int i; SetRect(&r, 0, 0, w, 44); fillR(d, &r, BG);
   SetRect(&r, 0, 43, w, 44); fillR(d, &r, RGB(0x91, 0x9B, 0x9C));
-  for (i = 0; i < 8; i++) {
+  for (i = 0; i < NTAB; i++) {
     RECT t = tabR[i]; int on = pageNo == i;
     if (!on) t.top += 3;
     vgrad(d, &t, RGB(0xFF, 0xFF, 0xFF), on ? RGB(0xFC, 0xFC, 0xFE) : RGB(0xEC, 0xEB, 0xE6));
@@ -522,7 +534,7 @@ static void drawTabs(HDC d, int w) {
     SelectObject(d, on ? fUiB : fUi); SetBkMode(d, TRANSPARENT); SetTextColor(d, RGB(0, 0, 0));
     DrawTextA(d, TABS[i], -1, &t, DT_CENTER | DT_VCENTER | DT_SINGLELINE);
   }
-  SetRect(&r, 800, 8, w - 24, 40); SelectObject(d, fBig); SetTextColor(d, RGB(0x00, 0x46, 0xD5));
+  SetRect(&r, 12 + NTAB * 88 + 8, 8, w - 24, 40); SelectObject(d, fBig); SetTextColor(d, RGB(0x00, 0x46, 0xD5));
   DrawTextA(d, "Rosetta", -1, &r, DT_RIGHT | DT_VCENTER | DT_SINGLELINE);
 }
 
@@ -552,15 +564,19 @@ static void paint(HDC out, int w, int h) {
   HDC d = CreateCompatibleDC(out); HBITMAP bm = CreateCompatibleBitmap(out, w, h), ob = (HBITMAP)SelectObject(d, bm); int i; RECT r; char s[220], t[40];
   SetRect(&r, 0, 0, w, h); fillR(d, &r, BG);
   if (pageNo == 1) drawKnobs(d, w, h);
-  else if (pageNo == 2) { xpBtn(d, &undoR, "Undo all", 0); aDraw(d, w, h); }
+  else if (pageNo == 2) { xpBtn(d, &undoR, "Undo all", 0); xpBtn(d, &aSaveR, "Save patch", 0); xpBtn(d, &aLoadR, "Load patch", 0); aDraw(d, w, h); }
+  else if (pageNo == 8) { pdDraw(d); rsDraw(d); }
+  else if (pageNo == 9) xyDraw(d);
+  else if (pageNo == 10) isoDraw(d);
   else if (pageNo == 3) spDraw(d, w, h);
-  else if (pageNo >= 4) p3Draw(d);
+  else if (pageNo >= 4 && pageNo <= 7) p3Draw(d);
   else {
     drawLcd(d);
     for (i = 0; i < NB; i++) drawBtn(d, &btns[i]);
     drawWheel(d);
     sprintf(t, "CH %d", chan + 1); xpBtn(d, &chR, t, 0);
     sprintf(t, "OCT C%d  < >", octave - 1); xpBtn(d, &octR, t, 0);
+    rsDraw(d);
   }
   drawTabs(d, w);
   if (pageNo <= 2) drawPiano(d);
@@ -582,13 +598,18 @@ static int kHit(POINT pt) { int i; for (i = 0; i < NF; i++) { RECT r = kSlot[i];
 static void showPage(int p) {
   RECT r; pageNo = p; GetClientRect(win, &r); layout(r.right, r.bottom);
   if (p != 3) spStop();
+  if (p != 8) padsAllOff();
+  fxWant = p == 9; if (p == 9) fxAsked = 0;
+  if (p == 8) setStatus("Higher on a pad = louder. Keys: Z X C V, A S D F, Q W E R, 1 2 3 4 (Shift = full).");
+  if (p == 9) setStatus("Drag in the square. Click the names under it to pick what it moves; the effect button = CC 102.");
+  if (p == 10) isoShow();
   ShowWindow(cbProg, p == 1 || p == 2 || p == 4 ? SW_SHOW : SW_HIDE); ShowWindow(cbKg, p == 1 || p == 2 || p == 4 ? SW_SHOW : SW_HIDE);
   scopeOn = p == 7;
   if (p == 7) setStatus("The S2000's 32 voices, read over SCSI: play something.");
   if (p == 5) setStatus("Click a NOTE to cycle note / tie / rest, drag it up or down for the pitch. Right-click = rest.");
   if (p == 6) setStatus("Click the steps. The beat keeps going when you change page.");
   if (p == 3) setStatus("Pick an animal or a thing, then click the circle. PLAY starts them.");
-  if (p == 2 && kItem >= 0) setStatus("Drag from an output to an input. Click a plugged input to pull its cable.");
+  if (p == 2 && kItem >= 0) setStatus("Drag from an output to an input. Click a plugged input to pull its cable. Save patch keeps it in a file.");
   if (p == 1 || p == 2 || p == 4) { knobsOn = 1; if (!kStarted) kNeedStart = 1; SetEvent(qWake); }
   InvalidateRect(win, NULL, FALSE); SetFocus(win);
 }
@@ -611,6 +632,7 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     case WM_FRESH: InvalidateRect(h, NULL, FALSE); return 0;
     case WM_TIMER: if (wp == 2) { if (pageNo == 3 || pageNo == 7) InvalidateRect(h, NULL, FALSE); return 0; }
       if (pageNo == 0) InvalidateRect(h, &lcdR, FALSE);                /* the blinking cursor */
+      if (rsOn && (pageNo == 0 || pageNo == 8)) InvalidateRect(h, &rsR, FALSE);
       return 0;
     case WM_PROGS: {
       int i; char t[40]; SendMessageA(cbProg, CB_RESETCONTENT, 0, 0);
@@ -631,7 +653,11 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
       return 0;
     case WM_LBUTTONDOWN: {
       int x = (short)LOWORD(lp), y = (short)HIWORD(lp), i; POINT pt; pt.x = x; pt.y = y; SetCapture(h);
-      for (i = 0; i < 8; i++) if (PtInRect(&tabR[i], pt)) { if (pageNo != i) { allOff(); showPage(i); } return 0; }
+      for (i = 0; i < NTAB; i++) if (PtInRect(&tabR[i], pt)) { if (pageNo != i) { allOff(); showPage(i); } return 0; }
+      if ((pageNo == 0 || pageNo == 8) && rsDown(pt)) { InvalidateRect(h, NULL, FALSE); return 0; }
+      if (pageNo == 8) { pdDown(pt, 0); InvalidateRect(h, NULL, FALSE); return 0; }
+      if (pageNo == 9) { xyDown(pt, 0); InvalidateRect(h, NULL, FALSE); return 0; }
+      if (pageNo == 10) { isoDown(pt, 0, 0); InvalidateRect(h, NULL, FALSE); return 0; }
       if (pageNo == 1) {
         if (PtInRect(&undoR, pt)) { InterlockedExchange(&kUndo, 1); SetEvent(qWake); return 0; }
         if (kItem >= 0 && (kDrag = kHit(pt)) >= 0) { kSet(kDrag, x); InvalidateRect(h, NULL, FALSE); return 0; }
@@ -640,12 +666,14 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
       }
       if (pageNo == 2) {
         if (PtInRect(&undoR, pt)) { InterlockedExchange(&kUndo, 1); SetEvent(qWake); return 0; }
+        if (PtInRect(&aSaveR, pt)) { ReleaseCapture(); aSave(h); InvalidateRect(h, NULL, FALSE); return 0; }
+        if (PtInRect(&aLoadR, pt)) { ReleaseCapture(); aLoad(h); InvalidateRect(h, NULL, FALSE); return 0; }
         if (aDown(pt)) { InvalidateRect(h, NULL, FALSE); return 0; }
         if ((mouseNote = noteAt(x, y)) >= 0) note(mouseNote, 1);
         return 0;
       }
       if (pageNo == 3) { spDown(pt, 0); InvalidateRect(h, NULL, FALSE); return 0; }
-      if (pageNo >= 4) { if (pageNo == 4 && PtInRect(&undoR, pt)) { InterlockedExchange(&kUndo, 1); SetEvent(qWake); return 0; } p3Down(pt, 0); InvalidateRect(h, NULL, FALSE); return 0; }
+      if (pageNo >= 4 && pageNo <= 7) { if (pageNo == 4 && PtInRect(&undoR, pt)) { InterlockedExchange(&kUndo, 1); SetEvent(qWake); return 0; } p3Down(pt, 0); InvalidateRect(h, NULL, FALSE); return 0; }
       for (i = 0; i < NB; i++) if (PtInRect(&btns[i].r, pt)) { btns[i].down = 1; mouseBtn = i; push(EV_KEY, (uint8_t)btns[i].key, 1, 0); InvalidateRect(h, &btns[i].r, FALSE); return 0; }
       if (PtInRect(&wheelR, pt)) { wheelDrag = 1; wheelY = y; return 0; }
       if (PtInRect(&chR, pt)) { allOff(); chan = (chan + 1) & 15; InvalidateRect(h, NULL, FALSE); return 0; }
@@ -656,7 +684,10 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     case WM_RBUTTONDOWN: {
       POINT pt; pt.x = (short)LOWORD(lp); pt.y = (short)HIWORD(lp);
       if (pageNo == 3) { spDown(pt, 1); InvalidateRect(h, NULL, FALSE); return 0; }
-      if (pageNo >= 4) { p3Down(pt, 1); InvalidateRect(h, NULL, FALSE); return 0; }
+      if (pageNo == 8) { pdDown(pt, 1); InvalidateRect(h, NULL, FALSE); return 0; }
+      if (pageNo == 9) { xyDown(pt, 1); InvalidateRect(h, NULL, FALSE); return 0; }
+      if (pageNo == 10) { isoDown(pt, 1, 0); InvalidateRect(h, NULL, FALSE); return 0; }
+      if (pageNo >= 4 && pageNo <= 7) { p3Down(pt, 1); InvalidateRect(h, NULL, FALSE); return 0; }
       if (PtInRect(&chR, pt)) { allOff(); chan = (chan + 15) & 15; InvalidateRect(h, NULL, FALSE); }
       if (PtInRect(&octR, pt)) { allOff(); octave = octave <= 1 ? 7 : octave - 1; InvalidateRect(h, NULL, FALSE); }
       return 0;
@@ -664,7 +695,8 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     case WM_MOUSEMOVE:
       if (kDrag >= 0) { kSet(kDrag, (short)LOWORD(lp)); InvalidateRect(h, NULL, FALSE); return 0; }
       if (pageNo == 2 && (aDragKey >= 0 || cDrag)) { POINT pt; pt.x = (short)LOWORD(lp); pt.y = (short)HIWORD(lp); aMove(pt); InvalidateRect(h, NULL, FALSE); return 0; }
-      if (pageNo >= 4) { POINT pt; pt.x = (short)LOWORD(lp); pt.y = (short)HIWORD(lp); if (p3Move(pt)) { InvalidateRect(h, NULL, FALSE); return 0; } }
+      if (pageNo == 9) { POINT pt; pt.x = (short)LOWORD(lp); pt.y = (short)HIWORD(lp); if (xyMove(pt)) { InvalidateRect(h, NULL, FALSE); return 0; } }
+      if (pageNo >= 4 && pageNo <= 7) { POINT pt; pt.x = (short)LOWORD(lp); pt.y = (short)HIWORD(lp); if (p3Move(pt)) { InvalidateRect(h, NULL, FALSE); return 0; } }
       if (pageNo == 3 && spDrag >= 0) { POINT pt; pt.x = (short)LOWORD(lp); pt.y = (short)HIWORD(lp); spMove(pt); InvalidateRect(h, NULL, FALSE); return 0; }
       if (wheelDrag) { int y = (short)HIWORD(lp), steps = (wheelY - y) / 6; if (steps) { wheelY -= steps * 6; push(EV_WHEEL, (uint8_t)(int8_t)steps, 0, 0); wheelAngle -= steps; InvalidateRect(h, &wheelR, FALSE); } }
       else if (mouseNote >= 0) { int n = noteAt((short)LOWORD(lp), (short)HIWORD(lp)); if (n != mouseNote) { note(mouseNote, 0); mouseNote = n; if (n >= 0) note(n, 1); } }
@@ -674,25 +706,32 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
       if (mouseNote >= 0) { note(mouseNote, 0); mouseNote = -1; }
       if (m == WM_LBUTTONUP && pageNo == 2) { POINT pt; pt.x = (short)LOWORD(lp); pt.y = (short)HIWORD(lp); aUp(pt); InvalidateRect(h, NULL, FALSE); }
       if (m == WM_CAPTURECHANGED) { aDragKey = -1; cDrag = 0; }
-      spUp(); if (pageNo >= 4) { p3Up(); InvalidateRect(h, NULL, FALSE); }
+      spUp(); if (pageNo >= 4 && pageNo <= 7) { p3Up(); InvalidateRect(h, NULL, FALSE); }
+      if (pageNo == 8) { pdUp(); InvalidateRect(h, NULL, FALSE); }
+      if (pageNo == 9) { xyUp(); InvalidateRect(h, NULL, FALSE); }
       wheelDrag = 0; if (kDrag >= 0) { kDrag = -1; InvalidateRect(h, NULL, FALSE); } if (m == WM_LBUTTONUP) ReleaseCapture();
       return 0;
     case WM_MOUSEWHEEL: { int s = (short)HIWORD(wp) / WHEEL_DELTA; POINT pt; pt.x = (short)LOWORD(lp); pt.y = (short)HIWORD(lp); ScreenToClient(h, &pt);
       if (pageNo == 2) { if (s && aWheel(pt, s)) InvalidateRect(h, NULL, FALSE); return 0; }
       if (pageNo == 3) return 0;
+      if (pageNo == 10) { if (s) { isoWheel(s); InvalidateRect(h, NULL, FALSE); } return 0; }
+      if (pageNo >= 8) return 0;
       if (pageNo >= 4) { if (s && p3Wheel(pt, s)) InvalidateRect(h, NULL, FALSE); return 0; }
       if (pageNo == 1) { int i = kHit(pt); if (i >= 0 && kItem >= 0 && s) { int v = (wSet[i] || wFly[i]) ? wV[i] : 0; const Field* f = &F[i];
           if (!wSet[i] && !wFly[i]) { EnterCriticalSection(&cs); v = valOf(&now, i); LeaveCriticalSection(&cs); }
           v = lim(v + s, f); wV[i] = v; InterlockedExchange(&wSet[i], 1); SetEvent(qWake); InvalidateRect(h, NULL, FALSE); } return 0; }
       if (s) { push(EV_WHEEL, (uint8_t)(int8_t)s, 0, 0); wheelAngle -= s; InvalidateRect(h, &wheelR, FALSE); } return 0; }
     case WM_KEYDOWN:
+      if (pageNo == 8) { if (!(lp & 0x40000000) && pdKey(wp, 1, GetKeyState(VK_SHIFT) < 0)) InvalidateRect(h, NULL, FALSE); return 0; }
+      if (pageNo >= 9) return 0;
       if (pageNo == 0 && (wp == VK_UP || wp == VK_DOWN)) { int s = wp == VK_UP ? 1 : -1; push(EV_WHEEL, (uint8_t)(int8_t)s, 0, 0); wheelAngle -= s; InvalidateRect(h, &wheelR, FALSE); return 0; }
       if (wp == VK_OEM_COMMA || wp == VK_LEFT) { allOff(); if (octave > 1) octave--; InvalidateRect(h, NULL, FALSE); return 0; }
       if (wp == VK_OEM_PERIOD || wp == VK_RIGHT) { allOff(); if (octave < 7) octave++; InvalidateRect(h, NULL, FALSE); return 0; }
       if (!(lp & 0x40000000)) { int n = keyNote(wp); if (n >= 0) note(n, 1); }
       return 0;
-    case WM_KEYUP: { int n = keyNote(wp); if (n >= 0) note(n, 0); return 0; }
-    case WM_KILLFOCUS: allOff(); return 0;
+    case WM_KEYUP: { int n; if (pageNo == 8) { if (pdKey(wp, 0, 0)) InvalidateRect(h, NULL, FALSE); return 0; } n = keyNote(wp); if (n >= 0) note(n, 0); return 0; }
+    case WM_DROPFILES: isoDrop((HDROP)wp); InvalidateRect(h, NULL, FALSE); return 0;
+    case WM_KILLFOCUS: allOff(); padsAllOff(); return 0;
     case WM_DESTROY: allOff(); spStop(); bRun = 0; dRun = 0; Sleep(300); PostQuitMessage(0); return 0;   /* the clocks let go: note-offs, CC 121 */
   }
   return DefWindowProcA(h, m, wp, lp);
@@ -701,6 +740,7 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
 int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show) {
   WNDCLASSA wc; MSG msg; RECT r; (void)prev;
   InitializeCriticalSection(&cs); InitializeCriticalSection(&spCs); srand(GetTickCount()); qWake = CreateEventA(NULL, FALSE, FALSE, NULL);
+  if (cmd && strstr(cmd, "--rawrelay")) rawRelay = 1;
   if (cmd && strstr(cmd, "--relay ")) { const char* p = strstr(cmd, "--relay ") + 8; int i = 0; while (*p && *p != ' ' && i < 63) relayHost[i++] = *p++; relayHost[i] = 0; }
   timeBeginPeriod(1);
   fSmall = CreateFontA(-13, 0, 0, 0, FW_BOLD, 0, 0, 0, ANSI_CHARSET, 0, 0, CLEARTYPE_QUALITY, 0, "Tahoma");
@@ -725,6 +765,10 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show) {
   if (cmd && strstr(cmd, "--303")) showPage(5);
   if (cmd && strstr(cmd, "--drums")) showPage(6);
   if (cmd && strstr(cmd, "--scope")) showPage(7);
+  if (cmd && strstr(cmd, "--pads")) showPage(8);
+  if (cmd && strstr(cmd, "--xy")) showPage(9);
+  if (cmd && strstr(cmd, "--isos")) showPage(10);
+  DragAcceptFiles(win, TRUE);
   ShowWindow(win, show); UpdateWindow(win);
   SetTimer(win, 1, 200, NULL); SetTimer(win, 2, 50, NULL);
   CreateThread(NULL, 0, spaceThread, NULL, 0, NULL); p3Init();
