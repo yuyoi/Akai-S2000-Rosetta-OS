@@ -1,0 +1,184 @@
+<!doctype html><html lang=en><meta charset=utf-8><script>try{if(!/full/.test(location.search)&&!(window.CSS&&CSS.supports&&CSS.supports('display','grid')&&window.Promise&&window.fetch))location.replace('/lite')}catch(e){}</script>
+<meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover"><meta name=theme-color content="#1a1a1c">
+<meta name=mobile-web-app-capable content=yes><meta name=apple-mobile-web-app-capable content=yes><title>Rosetta Juno</title>
+<style>
+/* JUNO (12-27): a Juno-style panel for the S2000's program, as Rosetta PC's JUNO page. Sliders = program bytes (Akai SysEx through POST /sx,
+   the same as /analog) and Rosetta's synth CCs 20 DRIFT, 22 DETUNE, 23 FLT LFO, 24 LFO RATE; CHORUS = CC 102 to the S2000's JUNO effect.
+   Not on an S2000, so not here: the high-pass filter, PWM, sub and noise. WAVE picks Rosetta's RS programs. */
+*{box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+body{margin:0;height:100vh;overflow:hidden;background:#0c0c0d;color:#f0f0ea;font:700 11px/1 "Helvetica Neue",Arial,sans-serif;letter-spacing:.5px;touch-action:none;overscroll-behavior:none}
+#rig{position:fixed;left:0;top:0;width:1320px;height:700px;transform-origin:0 0;display:flex;flex-direction:column;gap:6px;padding:8px 12px 10px;background:linear-gradient(#2e2e30,#18181a)}
+/* the band: name, display, stripes, links */
+#band{display:flex;align-items:center;gap:12px;height:54px;padding:0 14px;background:linear-gradient(#55555a,#343438);border-top:1px solid #88888c;border-radius:3px;white-space:nowrap}
+#band>b{font:italic 900 32px Arial,sans-serif;letter-spacing:1px;color:#f4f4f0}
+#band>small{font-size:10px;letter-spacing:1.5px;color:#c8c8c4;font-weight:700}
+#seg,#disp{flex:none}#seg{display:flex;gap:4px;padding:6px 8px;background:#140303;border:1px solid #000;border-bottom-color:#777;height:42px;align-items:center}
+#seg svg{width:20px;height:30px}
+#disp{width:230px;height:42px;background:#0e0b04;border:1px solid #000;border-bottom-color:#777;padding:4px 8px;font:700 14px/16px "Courier New",monospace;color:#ffb030;overflow:hidden}
+#disp div+div{color:#c88020}
+#stripes{display:flex;gap:6px;margin-left:auto}#stripes i{width:28px;height:18px}
+#bar{display:flex;align-items:center;gap:8px;height:28px;padding:0 4px;white-space:nowrap}
+#bar a,#bar select,#bar button{color:#e4e6e8;background:#222427;font:inherit;font-size:10px;letter-spacing:1px;text-decoration:none;border:1px solid #74777a;padding:0 9px;height:26px;display:flex;align-items:center;border-radius:2px}
+#bar select{max-width:220px}#bar button:disabled,#bar select:disabled{opacity:.45}
+#say{flex:1;overflow:hidden;text-overflow:ellipsis;text-align:right;font-weight:400;font-size:11px;color:#9fa3a8}#say.bad{color:#ff8a6a}
+/* sections in silk-screen print */
+#secs{flex:1;display:grid;gap:12px;min-height:0;grid-template-columns:2fr 3fr 5fr 1.3fr 4fr 2.2fr;padding:0 4px}
+.sec{position:relative;border:1px solid #9a9a96;margin-top:9px;display:flex;flex-direction:column;min-width:0}
+.sec>h3{position:absolute;left:50%;top:-10px;transform:translateX(-50%);margin:0;padding:3px 10px;font-size:12px;letter-spacing:1.5px;color:#101010;white-space:nowrap}
+.sl{flex:1;display:flex;justify-content:space-around;padding:26px 2px 4px;min-height:0}
+/* sliders: a slot, a 0-10 scale, a black cap with the section's colour line */
+.f{display:flex;flex-direction:column;align-items:center;width:52px;touch-action:none;cursor:ns-resize}
+.f>span{font-size:12px;height:16px}.f>em{font:400 10px Arial;color:#909090;font-style:normal;height:14px;margin-top:4px}
+.f>div{position:relative;flex:1;width:52px;margin-top:6px}
+.f>div>s{position:absolute;left:24px;top:0;bottom:0;width:6px;background:#020202;border-right:1px solid #505050;text-decoration:none}
+.f>div>q{position:absolute;left:11px;top:0;bottom:0;width:7px;quotes:none;border-top:1px solid #b0b0ac;background:repeating-linear-gradient(#0000 0 calc(10% - 1px),#b0b0ac calc(10% - 1px) 10%)}
+.f>div>q::before,.f>div>q::after{content:none}
+.f>div>b{position:absolute;left:11px;width:32px;height:22px;margin-top:-11px;background:linear-gradient(#4a4a4c,#141416);border:1px solid #000;box-shadow:1px 3px 2px #000}
+.f>div>b::after{content:"";position:absolute;left:3px;right:3px;top:9px;height:3px}.s0>div>b::after{background:#e04a3a}.s1>div>b::after{background:#f08a24}.s2>div>b::after{background:#e8c22a}.s3>div>b::after{background:#4cb05c}.s4>div>b::after{background:#3a8ce0}
+.f.off>div>b::after{background:#606060}
+/* buttons: coloured caps with the LED inside */
+.bt{position:relative;display:flex;align-items:center;justify-content:center;height:26px;padding:0 6px 0 18px;border:1px solid #000;font:700 11px Arial;letter-spacing:.5px;
+ background:#f08a24 linear-gradient(#ffffff40,#0000 45%,#00000038);color:#141414;box-shadow:0 2px 0 #050505;cursor:pointer}
+.bt.cc{background-color:#e8e2d0}.bt.cg{background-color:#4cb05c}.bt.cp{background-color:#9b4dff}.bt.cr{background-color:#e03a2a}.bt.w{color:#f6f6f2}.bt::before{content:"";position:absolute;left:6px;top:50%;width:7px;height:7px;margin-top:-3.5px;background:#5a1610;box-shadow:0 0 0 1px #100806}
+.bt.on::before{background:#ff3018;box-shadow:0 0 0 1px #100806,0 0 6px #ff3018}.bt.dim{filter:grayscale(.8) brightness(.55)}.bt:active{transform:translateY(1px);box-shadow:0 1px 0 #050505}
+.bg{display:grid;gap:8px;padding:6px 8px 8px}.bg label{grid-column:1/-1;text-align:center;font-size:10px;letter-spacing:1.5px;color:#c8c8c4}
+#dco .bg{grid-template-columns:repeat(3,1fr)}#vca .bg,#cho .bg{grid-template-columns:1fr}
+#cho .sl{flex:0}#cho p{flex:1;margin:4px 10px;font:400 10px/1.4 Arial;color:#989894;text-align:center}
+/* keys: two octaves, a real keyboard */
+#keys{position:relative;height:112px;background:#0a0a0a;border-radius:2px;padding:3px 3px 0}
+#keys button{position:absolute;bottom:0;border:0;border-radius:0 0 3px 3px;padding:0;font:inherit}
+#keys .wk{top:3px;background:linear-gradient(#e8e8e4,#fbfbf8 70%,#dcdcd6);box-shadow:inset -1px 0 0 #999}#keys .bk{top:3px;height:64%;background:linear-gradient(#2a2a2a,#0a0a0a 80%,#333);z-index:1}
+#keys .d{filter:brightness(.8)}#keys .wk.d{background:#d0d0c8}
+</style>
+<div id=rig>
+<div id=band><b>ROSETTA</b><small>POLYPHONIC SYNTHESIZER &middot; JUNO PAGE</small>
+ <div id=seg></div><div id=disp><div id=d1>CONNECTING</div><div id=d2>&nbsp;</div></div>
+
+ <div id=stripes><i style="background:#e03a2a"></i><i style="background:#f07a1e"></i><i style="background:#f2b81c"></i><i style="background:#4ca854"></i><i style="background:#2e7cd8"></i></div></div>
+<div id=bar><select id=p aria-label=Program disabled></select><select id=g aria-label=Keygroup disabled></select><button id=u disabled>UNDO ALL</button>
+ <span id=say>connecting</span><a href=/analog>ANALOG</a><a href=/mods>MATRIX</a><a href=/>PADS</a></div>
+<div id=secs></div>
+<div id=keys></div>
+</div>
+<script>
+// ---- AKAI (the same as /analog)
+const AK='0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ#+-.',two=v=>[v&127,v>>7],nibs=b=>b.flatMap(v=>[v&15,v>>4]);
+const toHex=b=>b.map(x=>x.toString(16).padStart(2,0)).join(''),fromHex=s=>(s.match(/../g)||[]).map(x=>parseInt(x,16));
+const msg=(ch,op,...a)=>[0xF0,0x47,ch,op,0x48,...a,0xF7];
+const split=b=>{const r=[];let m=null;for(const x of b){if(x==0xF0)m=[];if(m)m.push(x);if(x==0xF7&&m){r.push(m);m=null}}return r};
+const part=(ch,op,item,kg,at,n)=>msg(ch,op,...two(item),kg,...two(at),...two(n));
+const put=(ch,op,item,kg,at,b)=>msg(ch,op,...two(item),kg,...two(at),...two(b.length),...nibs(b));
+const piece=(m,n)=>{const d=m.slice(12,-1);if(d.length!=2*n)throw Error('The answer was cut short');return Array.from({length:n},(_,i)=>d[2*i]|d[2*i+1]<<4)};
+const names=m=>Array.from({length:m[5]|m[6]<<7},(_,k)=>m.slice(7+12*k,19+12*k).map(c=>AK[c]||' ').join('').trim());
+// program bytes: h = program, k = keygroup; lowest, highest (below 0 = a signed byte)
+const P={l1r:['h',0x21,0,99],l1y:['h',0x23,0,99],l1d:['h',0x22,0,99],cut:['k',7,0,99],res:['k',0x95,0,15],env:['k',0x99,-50,50],trk:['k',8,-24,24],lvl:['h',0x19,0,99],
+ a1:['k',12,0,99],d1:['k',13,0,99],s1:['k',14,0,99],r1:['k',15,0,99],a2:['k',20,0,99],d2:['k',21,0,99],s2:['k',22,0,99],r2:['k',23,0,99]};
+const HP=[0x18,75],KP=[[7,17],[0x95,11]];
+const sgn=v=>v>127?v-256:v,byte=v=>v&255,lim=(v,a,b)=>Math.max(a,Math.min(b,v));
+// ---- END OF AKAI
+// the panel: [section, colour, sliders [label, program id or null, cc or null, also (ENV -> VCA)]]
+const SEC=[['LFO','#e04a3a',[['RATE','l1r',24],['DELAY','l1y']]],['DCO','#f08a24',[['LFO','l1d'],['DRIFT',null,20],['DETUNE',null,22]]],
+ ['VCF','#e8c22a',[['FREQ','cut'],['RES','res'],['ENV','env'],['LFO',null,23],['KYBD','trk']]],['VCA','#4cb05c',[['LEVEL','lvl']]],
+ ['ENV','#3a8ce0',[['A','a2',null,'a1'],['D','d2',null,'d1'],['S','s2',null,'s1'],['R','r2',null,'r1']]],['CHORUS','#9b4dff',[]]];
+const WAVE=[['SAW','RS SAW'],['SQR','RS SQUARE'],['PULSE','RS PULSE'],['TRI','RS TRI'],['SINE','RS SINE'],['SUPER','RS SUPERSAW']];
+const $=i=>document.getElementById(i),say=(t,bad)=>{$('say').textContent=t;$('say').className=bad?'bad':''};
+let ch=0,was=null,now=null,item=0,busy=0,want={},gen=0,progs=[],nums=[],last=null,lastT=0,oct=48,cho=1,fxl=null;const cc={20:0,22:0,23:0,24:0};
+const copy=o=>JSON.parse(JSON.stringify(o)),keep=(k,v)=>{try{return v===undefined?localStorage[k]:localStorage[k]=v}catch(e){}};
+let line=Promise.resolve();
+const ask=ms=>line=line.catch(()=>0).then(async()=>{const r=[];for(let i=0;i<ms.length;i+=24){const p=ms.slice(i,i+24);
+ const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);let a,x;try{a=await fetch('/sx',{method:'POST',headers:{'Content-Type':'text/plain'},body:toHex(p.flat()),signal:c.signal});x=await a.text()}catch(e){throw Error('The panel is gone')}finally{clearTimeout(t)}
+ if(!a.ok)throw Error(x);const s=split(fromHex(x));if(s.length!=p.length)throw Error('An answer is missing');r.push(...s)}
+ for(const m of r)if(m[3]==0x16&&m[5])throw Error('The S2000 said no. Was the program deleted? Reload the page.');return r});
+async function readProg(i){const s={h:{},k:[]};piece((await ask([part(ch,0x27,i,0,HP[0],HP[1])]))[0],HP[1]).forEach((v,x)=>s.h[HP[0]+x]=v);
+ const n=s.h[0x2A],q=[];for(let k=0;k<n;k++)for(const[o,c]of KP)q.push(part(ch,0x29,i,k,o,c));const b=await ask(q);
+ for(let k=0;k<n;k++){s.k[k]={};KP.forEach(([o,c],j)=>piece(b[k*KP.length+j],c).forEach((v,x)=>s.k[k][o+x]=v))}return s}
+const kgs=()=>{const g=+$('g').value;return now.k.map((_,i)=>i).filter(i=>g<0||i==g)},kv=(s,at)=>s.k[kgs()[0]][at];
+const pv=(s,id)=>{const p=P[id],v=p[0]=='h'?s.h[p[1]]:kv(s,p[1]);return p[2]<0?sgn(v):v};
+const gate=s=>pv(s,'a1')==0&&pv(s,'s1')==99&&pv(s,'r1')<=5&&(pv(s,'a2')||pv(s,'d2')!=99||pv(s,'s2')!=99||pv(s,'r2')>5);
+function change(c){const out=[],h=(at,v)=>{if(now.h[at]!==v){now.h[at]=v;out.push(put(ch,0x28,item,0,at,[v]))}},
+  k=(at,v,lo,hi)=>{const f=x=>lo<0?sgn(x):x,d=v-f(kv(now,at));if(d)for(const i of kgs()){const x=byte(lim(f(now.k[i][at])+d,lo,hi));if(now.k[i][at]!==x){now.k[i][at]=x;out.push(put(ch,0x2A,item,i,at,[x]))}}};
+ const p=P[c.id];p[0]=='h'?h(p[1],byte(lim(c.v,p[2],p[3]))):k(p[1],c.v,p[2],p[3]);return out}
+const undoMsgs=()=>{const out=[];for(const at in was.h)if(was.h[at]!==now.h[at])out.push(put(ch,0x28,item,0,+at,[was.h[at]]));
+ was.k.forEach((o,i)=>{for(const at in o)if(o[at]!==now.k[i][at])out.push(put(ch,0x2A,item,i,+at,[o[at]]))});return out};
+async function pump(){if(busy)return;busy=1;const mine=gen;try{for(let w;mine==gen&&(w=Object.keys(want)[0])!==undefined;){const c=want[w],before=copy(now),m=change(c);
+  if(m.length)try{await ask(m)}catch(e){now=before;throw e}if(want[w]===c)delete want[w];if(mine==gen)show()}if(mine==gen&&was)say('You hear it on the next note. Nothing is saved to disk.')}
+ catch(e){if(mine==gen){want={};say(e.message,1);openProg(1)}}finally{busy=0;if(Object.keys(want).length)pump()}}
+const go=(id,v)=>{if(!now)return;want[id]={id,v};pump()};
+// ---- MIDI through the panel's socket (3 bytes a message: a program change goes as C0 p p, the third plays as the same one again)
+let ws;const mc=()=>Math.max(0,Math.min(15,+(keep('ch')||0))),tx=(s,n,v)=>{if(ws&&ws.readyState==1)ws.send(new Uint8Array([s|mc(),n,v]))};
+(function wsgo(){try{ws=new WebSocket('ws://'+location.hostname+':81/');ws.onclose=()=>setTimeout(wsgo,1500)}catch(e){}})();
+// ---- build the panel
+const sl=(s,j)=>{const[l,id,c]=SEC[s][2][j];return`<div class="f s${s}" data-s=${s} data-j=${j}><span>${l}</span><div><q></q><s></s><b></b></div><em>-</em></div>`};
+$('secs').innerHTML=SEC.map((x,s)=>`<div class=sec id=${['lfo','dco','vcf','vca','env','cho'][s]}><h3 style="background:${x[1]}">${x[0]}</h3><div class=sl>${x[2].map((_,j)=>sl(s,j)).join('')}</div></div>`).join('');
+$('dco').insertAdjacentHTML('beforeend','<div class=bg><label>WAVE</label>'+WAVE.map((w,i)=>`<div class=bt data-w=${i}>${w[0]}</div>`).join('')+
+ '<label>RANGE</label>'+["16'","8'","4'"].map((r,i)=>`<div class="bt cc" data-r=${i}>${r}</div>`).join('')+'</div>');
+$('vca').insertAdjacentHTML('beforeend','<div class=bg><div class="bt cg" id=venv>ENV</div><div class="bt cg" id=vgate>GATE</div></div>');
+$('cho').insertAdjacentHTML('beforeend','<div class=bg style="padding-top:30px">'+['OFF','I','II','I+II'].map((t,i)=>`<div class="bt ${i?'cp w':'cc'}" data-c=${i}>${t}</div>`).join('')+
+ '</div><p id=chn>asking the S2000 for its effects...</p><div class=bg><div class="bt cr w" id=make>MAKE JUNO</div></div>');
+const SEG=[0x3F,6,0x5B,0x4F,0x66,0x6D,0x7D,7,0x7F,0x6F,0x40];
+const digit=c=>{const m=c==' '?0:c=='-'?SEG[10]:SEG[+c],on='#ff2614',off='#2c0604',r=(b,x,y,w,h)=>`<rect x=${x} y=${y} width=${w} height=${h} fill="${m>>b&1?on:off}"/>`;
+ return`<svg viewBox="0 0 14 24">${r(0,3,0,8,3)+r(1,11,3,3,8)+r(2,11,13,3,8)+r(3,3,21,8,3)+r(4,0,13,3,8)+r(5,0,3,3,8)+r(6,3,10.5,8,3)}</svg>`};
+const fs=[...document.querySelectorAll('.f')],def=f=>SEC[+f.dataset.s][2][+f.dataset.j],range=f=>{const[,id]=def(f);return id?[P[id][2],P[id][3]]:[0,127]};
+const val=f=>{const[,id,c]=def(f);if(!id)return cc[c];if(!now)return null;return want[id]?want[id].v:pv(now,id)};
+function setF(f,v){const[l,id,c,also]=def(f),[lo,hi]=range(f);v=lim(Math.round(v),lo,hi);last=f;lastT=Date.now();
+ if(id){if(!now||v===val(f))return;const g=gate(now);go(id,v);if(also&&!g)go(also,v);if(c!=null){const x=Math.round(v*127/hi);if(cc[c]!==x){cc[c]=x;tx(0xB0,c,x)}}}
+ else if(cc[c]!==v){cc[c]=v;tx(0xB0,c,v)}show()}
+fs.forEach(f=>{let y=null;const at=e=>{const r=f.querySelector('div').getBoundingClientRect(),[lo,hi]=range(f),rot=innerHeight>innerWidth,
+   t=rot?(e.clientX-r.left)/r.width:(r.bottom-e.clientY)/r.height;setF(f,lo+lim(t,0,1)*(hi-lo))};
+ f.onpointerdown=e=>{e.preventDefault();f.setPointerCapture(e.pointerId);y=1;at(e)};f.onpointermove=e=>{if(y)at(e)};f.onpointerup=f.onpointercancel=()=>{y=null};
+ f.addEventListener('wheel',e=>{e.preventDefault();const v=val(f);if(v!=null)setF(f,v+(e.deltaY<0?1:-1))},{passive:false})});
+// ---- the buttons
+const fx=async()=>{if(fxl)return fxl;const r=await fetch('/fx?n=all'),t=await r.text();if(!r.ok)throw Error(t);const b=fromHex(t),l=[];
+ for(let i=0;i<b.length;i+=36)l.push(String.fromCharCode(...b.slice(i+23,i+31)).replace(/\0/g,'').trim().toUpperCase());if(b[0]!=70||l.length!=b[2])throw Error('The S2000 is busy');return fxl=l};
+let fxOn=-1;
+async function chorus(m){try{const l=await fx(),k=m?l.indexOf('JUNO'):0;if(k<0)return say('This S2000 has no JUNO effect (Rosetta 0.27+).',1);
+  tx(0xB0,102,Math.ceil(k*128/l.length));fxOn=m;if(m){cho=m;const T=[0,54,71,25],R=[0,29,51,127];setTimeout(()=>{tx(0xB0,103,103);tx(0xB0,104,T[m]);tx(0xB0,106,R[m])},700)}show()}
+ catch(e){say(e.message,1)}}
+document.querySelectorAll('[data-c]').forEach(b=>b.onpointerdown=e=>{e.preventDefault();chorus(+b.dataset.c)});
+document.querySelectorAll('[data-r]').forEach(b=>b.onpointerdown=e=>{e.preventDefault();allOff();oct=36+12*+b.dataset.r;keep('jrange',oct);show()});
+document.querySelectorAll('[data-w]').forEach(b=>b.onpointerdown=e=>{e.preventDefault();const k=progs.indexOf(WAVE[+b.dataset.w][1]);
+ if(k<0)return say("That RS program isn't in the S2000's memory (Rosetta loads them at boot).",1);$('p').value=k;tx(0xC0,(nums[k]-1)&127,(nums[k]-1)&127);openProg()});
+$('venv').onpointerdown=e=>{e.preventDefault();if(!now)return;['a','d','s','r'].forEach(x=>go(x+'1',pv(now,x+'2')));show()};
+$('vgate').onpointerdown=e=>{e.preventDefault();if(!now)return;go('a1',0);go('d1',0);go('s1',99);go('r1',3);show()};
+$('make').onpointerdown=e=>{e.preventDefault();if(!now)return;const K={cut:58,res:7,trk:12,env:22,a2:0,d2:55,s2:45,r2:30,a1:0,d1:55,s1:45,r1:30,l1r:38,l1d:0,l1y:0,lvl:85};
+ for(const id in K)go(id,K[id]);[[20,8],[22,24],[23,0],[24,49]].forEach(([c,v])=>{cc[c]=v;tx(0xB0,c,v)});chorus(1);say('MAKE JUNO: filter, one envelope for filter and loudness, a little drift and detune, chorus I.')};
+// ---- what it shows
+function show(){const live=last&&Date.now()-lastT<2500;let v=null;
+ fs.forEach(f=>{const[lo,hi]=range(f),x=val(f),on=x!=null;f.classList.toggle('off',!on);f.querySelector('b').style.top=(on?100-(x-lo)*100/(hi-lo):100)+'%';
+  f.querySelector('em').textContent=on?(lo<0&&x>0?'+':'')+x:'-'});
+ if(live)v=val(last);else if(now)v=nums[item];const neg=v!=null&&v<0,t=v==null?'---':(neg?'-'+String(-v).padStart(2,' '):String(v).padStart(3,' '));
+ $('seg').innerHTML=[...t.slice(-3)].map(digit).join('');
+ $('d1').textContent=now?progs[item]:'NO PROGRAM';$('d2').textContent=live?SEC[+last.dataset.s][0]+' '+def(last)[0]+' '+(range(last)[0]<0&&val(last)>0?'+':'')+val(last):($('g').value<0?'ALL KEYGROUPS':'ONE KEYGROUP');
+ document.querySelectorAll('[data-w]').forEach(b=>{const k=progs.indexOf(WAVE[+b.dataset.w][1]);b.classList.toggle('on',k>=0&&k==item&&!!now);b.classList.toggle('dim',k<0)});
+ document.querySelectorAll('[data-r]').forEach(b=>b.classList.toggle('on',oct==36+12*+b.dataset.r));
+ const g=now&&gate(now);$('venv').classList.toggle('on',!!now&&!g);$('vgate').classList.toggle('on',!!g);
+ document.querySelectorAll('[data-c]').forEach(b=>{const i=+b.dataset.c;b.classList.toggle('on',fxOn>=0&&(i?fxOn==i&&cho==i:fxOn==0));b.classList.toggle('dim',!fxl||(i&&fxl.indexOf('JUNO')<0))});
+ $('chn').textContent=!fxl?'asking the S2000 for its effects...':fxl.indexOf('JUNO')<0?'this S2000 has no JUNO effect (Rosetta 0.27+)':"Rosetta's JUNO effect: one BBD-style line, L = +wet, R = -wet";
+ $('u').disabled=!now||!undoMsgs().length}
+setInterval(()=>{if(last&&Date.now()-lastT>2400&&Date.now()-lastT<3200)show()},400);
+async function openProg(quiet){const mine=++gen;want={};item=+$('p').value;keep('prog',$('p').selectedOptions[0].text);$('u').disabled=$('g').disabled=1;now=null;if(!quiet)say('Reading the program...');show();
+ try{const s=await readProg(item);if(mine!=gen)return;if(!s.k.length)throw Error('This program has no keygroups.');was=s;now=copy(s);
+  $('g').replaceChildren(new Option(s.k.length>1?`ALL ${s.k.length} KEYGROUPS`:'1 KEYGROUP',-1),...(s.k.length>1?s.k.map((_,i)=>new Option('KEYGROUP '+(i+1),i)):[]));$('g').disabled=s.k.length<2;show();
+  if(!quiet)say('Slide the faders; you hear it on the next note. WAVE picks an RS program.')}
+ catch(e){if(mine==gen)say(e.message,1)}}
+$('p').onchange=()=>openProg();$('g').onchange=()=>show();
+$('u').onclick=async()=>{want={};const m=undoMsgs();$('u').disabled=1;try{await ask(m);now=copy(was);show();say('Back to how it was.')}catch(e){say(e.message,1);openProg(1)}};
+async function start(){try{let a;try{a=await ask([msg(ch,2)])}catch(e){throw/No answer/.test(e.message)?Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.'):e}
+  const l=names(a[0]);if(!l.length)throw Error('No programs in memory yet. Load a sound first.');nums=(await ask(l.map((_,i)=>part(ch,0x27,i,0,15,1)))).map(m=>piece(m,1)[0]+1);progs=l;
+  $('p').replaceChildren(...l.map((n,i)=>new Option(nums[i]+'  '+n,i)));const k=[...$('p').options].findIndex(o=>o.text==keep('prog'));$('p').value=Math.max(0,k);$('p').disabled=0;openProg();
+  fx().then(show,()=>0)}
+ catch(e){say(e.message+' Trying again.',1);setTimeout(start,3000)}}
+// ---- two octaves of keys, from RANGE
+const held={},allOff=()=>{for(const n in held)if(held[n]){held[n]=0;tx(0x80,+n,0)}document.querySelectorAll('#keys .d').forEach(b=>b.classList.remove('d'))};
+(function keys(){const K=$('keys'),W=15,bw=100/W;let wi=0;for(let i=0;i<25;i++){const blk=[1,3,6,8,10].includes(i%12),b=document.createElement('button');
+  if(blk){b.className='bk';b.style.left=(wi*bw-bw*.32)+'%';b.style.width=(bw*.64)+'%'}else{b.className='wk';b.style.left=(wi*bw)+'%';b.style.width=bw+'%';wi++}
+  const off=()=>{const n=b.dataset.n;if(n&&held[n]){held[n]=0;tx(0x80,+n,0)}b.classList.remove('d')};
+  b.onpointerdown=e=>{e.preventDefault();e.stopPropagation();b.setPointerCapture(e.pointerId);const n=oct+i;b.dataset.n=n;held[n]=1;tx(0x90,n,100);b.classList.add('d')};
+  b.onpointerup=b.onpointercancel=off;K.append(b)}})();
+addEventListener('blur',allOff);
+oct=+(keep('jrange')||48);
+const rig=$('rig'),RW=1320,RH=700;
+function size(){const rot=innerHeight>innerWidth,vw=rot?innerHeight:innerWidth,vh=rot?innerWidth:innerHeight,sc=Math.min(vw/RW,vh/RH),ox=(vw-RW*sc)/2,oy=(vh-RH*sc)/2;
+ rig.style.transform=rot?`translate(${innerWidth-oy}px,${ox}px) rotate(90deg) scale(${sc})`:`translate(${ox}px,${oy}px) scale(${sc})`}
+addEventListener('resize',size);document.oncontextmenu=e=>e.preventDefault();size();show();start();
+</script><script src=/rs.js></script></html>

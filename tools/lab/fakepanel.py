@@ -51,10 +51,45 @@ def scsi(cdb, data):
         if op == 0x00: return 0, b""
         return 1, b""
 
+PAGES = os.path.join(os.path.dirname(H), "..", "hw", "colour_screen")
+def sysex(data):
+    """the phone's POST /sx: each SysEx message in, the S2000's answer to it back (as the panel's sx.h does)"""
+    msgs, m, got = [], None, bytearray()
+    for x in data:
+        if x == 0xF0: m = bytearray()
+        if m is not None: m.append(x)
+        if x == 0xF7 and m is not None: msgs.append(bytes(m)); m = None
+    with lock:
+        for mm in msgs:
+            del out[:]
+            ui.emu.midi_in(mm)
+            for _ in range(600):
+                ui.ticks(1)
+                if 0xF7 in out: break
+            if 0xF7 not in out: return None
+            got += out[out.index(0xF0):out.index(0xF7) + 1]; del out[:]
+    return bytes(got)
+
 class Hd(BaseHTTPRequestHandler):
     def log_message(self, *a): pass
+    def send(self, code, body, kind="text/plain"):
+        self.send_response(code); self.send_header("Content-Type", kind); self.send_header("Content-Length", str(len(body))); self.end_headers(); self.wfile.write(body)
+    def do_POST(self):
+        n = int(self.headers.get("Content-Length", 0)); body = self.rfile.read(n).decode().strip()
+        if self.path.startswith("/sx"):
+            b = sysex(bytes.fromhex(body))
+            return self.send(200, b.hex().encode()) if b is not None else self.send(500, b"No answer from the S2000")
+        self.send(404, b"")
     def do_GET(self):
         q = dict(re.findall(r"(\w+)=([0-9A-Fa-f]*)", self.path.split("?", 1)[-1]))
+        page = self.path.split("?")[0].strip("/")
+        if page in ("juno", "analog", "mods", "303", "drums", "scope"):    # the phone pages, from their sources (no socket: no notes)
+            return self.send(200, open(os.path.join(PAGES, "page_" + page, "page_" + page + ".html"), "rb").read(), "text/html")
+        if page == "rs.js": return self.send(200, b"", "application/javascript")
+        if page == "fx":                                   # FAKED: Rosetta's effect list (the real one comes from INQUIRY page 4)
+            nm = ["OFF", "ROOM", "HALL", "PLATE", "ECHO", "CHORUS", "FLANGER", "JUNO", "TAPE", "DUB", "RESO"]
+            e = b"".join(bytes([70, 0, len(nm)]) + bytes(20) + n.encode().ljust(8) + bytes(5) for n in nm)
+            return self.send(200, e.hex().encode())
         if not self.path.startswith("/akai"):
             self.send_response(404); self.end_headers(); return
         st, b = scsi(bytes.fromhex(q.get("cdb", "")), bytes.fromhex(q.get("out", "")))
