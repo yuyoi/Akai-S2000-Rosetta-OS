@@ -447,6 +447,7 @@ By ear on a real S2000 (0.44C) most effects are clean, also while you turn the k
 - Freeze / resonator / shimmer effects, tempo-synced echo, denser and modulated reverbs.
 - Quick jobs (load → audition → assign in a couple of presses), stereo hold-to-record.
 - 8 individual outs: an open IB-208P clone ([hw/ib208_clone](hw/ib208_clone/README.md)).
+- 💡 **Wi-Fi OUT** (idea by JunksSmithWizard, not tested yet): an ESP32-S3 (or RP2040) on the IB-208P header sends the 8 individual outs into your DAW over Wi-Fi, no audio cables ([hw/wifi_out](hw/wifi_out/PLAN.md)).
 
 Ideas, bug reports and test results are very welcome: open an issue or come to the
 [Rosetta Discord](https://discord.gg/R3CQkFdRtf).
