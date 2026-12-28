@@ -16,13 +16,30 @@ The IB-208P outputs board gets the 8 outs as one digital stream on P13 (main boa
 
 The 4 DACs are PCM69A (18-bit). Only voices whose program sends them to an individual out are in this stream; the main stereo mix is not.
 
+## What the chip spec says (PCM69A datasheet, Burr-Brown)
+- Each word is **18 bits, two's complement, MSB first**. Bits shift in on the **rising edge of the bit clock**, and the DAC takes the last 18 bits on the **falling edge of its word clock**.
+- All 4 DACs share the bit clock and the two data lines; only the word clock differs (I01, inverted I01, I23, inverted I23). So in one sample period each data line carries **4 words, one per DAC**, and each DAC grabs its own when its word clock falls. The other DAC of a pair takes its word at the opposite edge.
+- From the IB-208P wiring: DL (left) <- ROUT, DR (right) <- LOUT.
+- Still unknown: the bit clock speed (at least 4 x 18 x 44.1 kHz = 3.2 MHz; 4 x 24 or 4 x 32 slots would be 4.2 or 5.6 MHz) and which word clock edge feeds which out. The firmware measures both (see "The firmware tells what it sees").
+
 ## The box
-- **Try first: ESP32-S3** (you have them). I2S in as slave on pin 18 / 22 / 19 + a second I2S unit on 23 / 20, or the LCD_CAM parallel capture at the bit clock. 3.3 V input: the S2000 side is 5 V HC logic, so a 74LVC245 (or resistor dividers) in between.
-- **Fallback: RP2040** (JunksSmithWizard's pick if the S3 can't keep up): PIO samples BCK/data/both word clocks exactly, then an ESP32 (or the S3) does the Wi-Fi over UART/SPI.
+- **ESP32-S3 straight on P13** (JunksSmithWizard's pick, 12-28). The RP2040 stays the backup if the S3 can't keep up.
+- **Capture**: the S3's LCD_CAM in camera mode, clocked BY the S2000: PCLK = 8BTCK (pin 18), D0 = LOUT (19), D1 = ROUT (20), D2 = I01WCK (22), D3 = I23WCK (23), D4-D7 tied to GND. DMA stores one byte per bit clock with all 4 lines in it, then the code finds each word clock's falling edge and reads the 18 bits before it. This works whatever the slot layout turns out to be, so no standard I2S format is needed.
+- **5 V to 3.3 V: resistor dividers if needed** (JunksSmithWizard's pick). The ESP32-S3's pins are not 5 V tolerant, and P13 is 5 V logic. One divider per line, 5 lines: **1 k from P13, 2 k to GND, the ESP pin at the middle** (5 V -> 3.33 V). That draws 1.7 mA from each line and keeps edges fast (~7 ns with 10 pF), plenty for a few MHz. GND: P13 pin 15 or 17 to the ESP's GND. A 74LVC245 on 3.3 V does the same job if the dividers turn out marginal.
+- **OPDETN (16)**: the S2000 may only send the stream when it sees an IB-208P (pin low). If the stream is silent without the board, tie 16 to GND.
 - **Bandwidth**: 8 ch x 44.1 kHz x 16 bit = 5.6 Mbit/s (24-bit = 8.5). ESP32-S3 UDP does about 10-15 Mbit/s in clean air.
 - **On the PC**: a small receiver that gives the DAW 8 inputs (or VBAN packets into VoiceMeeter, already a known path). Latency target 20-50 ms.
 
+## The firmware tells what it sees (and what it sends)
+JunksSmithWizard's ask: no guessing. The firmware has a **LISTEN** view (its web page and USB serial) that shows what P13 really carries:
+- the bit clock speed, both word clocks' rates and how far apart they are, and how many bit clocks one sample period takes;
+- the slot map: where each of the 8 words sits, so which edge is which out;
+- per out: a live level meter, "sound / silent", and a clip mark;
+- if the decode looks wrong (words that don't line up, the clock outside 1 to 20 MHz), it says that plainly instead of sending noise.
+
+Every Wi-Fi packet starts with a small header that says what it carries: format version, sample rate, bit depth, how many channels, **which outs have sound**, and a packet counter (so the PC sees lost packets). The PC receiver shows the same, so both ends tell you what is going over the air.
+
 ## Steps
-1. Scope P13 18 / 19 / 22 / 23 (and 16) with a note on an individual out: bit clock rate, bits per word, which edge = which out. (Waits for the S2000 to be open.)
-2. Capture on the S3 to a buffer and dump it over USB: check the 8 channels sound right.
+1. Wire the dividers to P13 18 / 19 / 20 / 22 / 23 and run LISTEN with a note on an individual out: the firmware reports the bit clock rate, the slot map and which edge is which out. The scope is the cross-check. (Waits for the S2000 to be open.)
+2. Capture to a buffer and dump it over USB as 8 WAVs: check the 8 outs sound right.
 3. Wi-Fi + the PC receiver. Then mute/solo, sample rate follow, the phone page shows levels.
