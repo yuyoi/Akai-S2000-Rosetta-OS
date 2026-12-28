@@ -30,6 +30,14 @@ The 4 DACs are PCM69A (18-bit). Only voices whose program sends them to an indiv
 - **Bandwidth**: 8 ch x 44.1 kHz x 16 bit = 5.6 Mbit/s (24-bit = 8.5). ESP32-S3 UDP does about 10-15 Mbit/s in clean air.
 - **On the PC**: a small receiver that gives the DAW 8 inputs (or VBAN packets into VoiceMeeter, already a known path). Latency target 20-50 ms.
 
+## Budget build: one ESP for the colour screen AND Wi-Fi OUT (JunksSmithWizard's idea, 12-29)
+For people who'd rather not buy a second board: the colour screen's ESP32-S3 (N16R8) takes the 5 P13 lines too. It already uses 25 pins (screen 9-14, SCSI 2, 4-8, 15-18, 21, 38-42, 47, 48, BOOT 0), and 26-32 / 35-37 are its flash and PSRAM. Free for Wi-Fi OUT:
+- **1, 3**: free.
+- **9**: if the screen's backlight is wired straight to 3.3 V.
+- **19, 20**: costs the native USB port. **43, 44**: costs the serial USB port. Keep ONE of the two for recovery; updates go over Wi-Fi (OTA with rollback already works).
+- **45, 46**: boot-mode pins: never a clock on them (a live line at power-up can stop the ESP booting).
+So 5 lines = 1, 3, 9 + one USB pair. Limit: that ESP also draws the screen, serves the web page and does SCSI, so capture (about 5.6 MB/s) + 7 Mbit/s Wi-Fi may be too much for it: LISTEN will show dropped frames if so. The two-ESP build stays the main plan.
+
 ## The firmware tells what it sees (and what it sends)
 JunksSmithWizard's ask: no guessing. The firmware has a **LISTEN** view (its web page and USB serial) that shows what P13 really carries:
 - the bit clock speed, both word clocks' rates and how far apart they are, and how many bit clocks one sample period takes;
