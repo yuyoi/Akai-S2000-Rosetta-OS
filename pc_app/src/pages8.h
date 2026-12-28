@@ -107,7 +107,69 @@ static void rPickOut(int right) {
   rOut = dev; rOutH = o; sprintf(m, "CLOCK OUT to %s: 24 ppqn, START and STOP with PLAY.", nm); setStatus(m);
 }
 
+/* ---- SAVE RACK / LOAD RACK: one text file with the whole rack (all 4 303 patterns, its knobs, the drum grid, tempo, swing).
+   The app also keeps rack\last.rrack next to the exe: written when it closes, read when it starts, so nothing is lost. ---- */
+static void rkStepTxt(const BS* s, char* t) {
+  if (s->on == 1) sprintf(t, "%d%s%s%s", s->p, s->o > 0 ? "u" : s->o < 0 ? "d" : "", s->a ? "a" : "", s->s ? "s" : "");
+  else strcpy(t, s->on == 2 ? (s->s ? "~s" : "~") : "-");
+}
+static int rkSaveTo(const char* file) {
+  FILE* o = fopen(file, "w"); int k, i; char t[16];
+  if (!o) return 0;
+  fprintf(o, "ROSETTA RACK 1\nTEMPO %.1f\nSWING %.1f\nBON %d\nBCH %d\nBPAT %d\nBLEN %d\nBKNOBS", dBpm, dSw, rUseB, bCh, bPat, bLen);
+  for (k = 0; k < 8; k++) fprintf(o, " %.3f", bk[k]);
+  for (k = 0; k < 4; k++) { fprintf(o, "\nPAT %d", k); for (i = 0; i < 16; i++) { rkStepTxt(&bp[k][i], t); fprintf(o, " %s", t); } }
+  fprintf(o, "\nDON %d\nDCH %d\nDLEVEL %.3f\nDMUTE", rUseD, dCh, dLvl);
+  for (k = 0; k < 8; k++) fprintf(o, " %d", dMute[k] ? 1 : 0);
+  for (k = 0; k < 8; k++) { fprintf(o, "\nDROW %d", k); for (i = 0; i < 16; i++) fprintf(o, " %d", dv[k][i]); }
+  fprintf(o, "\n"); return fclose(o) == 0;
+}
+static int rkLoadFrom(const char* file) {           /* -1 = not a rack file, else how many lines it used */
+  FILE* in = fopen(file, "r"); char line[256], key[16]; int n = 0, k, i, v, off; double x;
+  if (!in) return -1;
+  if (!fgets(line, sizeof line, in) || strncmp(line, "ROSETTA RACK", 12)) { fclose(in); return -1; }
+  while (fgets(line, sizeof line, in)) {
+    if (sscanf(line, "%15s %n", key, &off) < 1) continue;
+    if (!strcmp(key, "TEMPO") && sscanf(line + off, "%lf", &x) == 1) { dBpm = x < 40 ? 40 : x > 300 ? 300 : x; n++; }
+    else if (!strcmp(key, "SWING") && sscanf(line + off, "%lf", &x) == 1) { dSw = x < 50 ? 50 : x > 75 ? 75 : x; n++; }
+    else if (!strcmp(key, "BON") && sscanf(line + off, "%d", &v) == 1) { rUseB = v != 0; n++; }
+    else if (!strcmp(key, "BCH") && sscanf(line + off, "%d", &v) == 1) { bCh = v & 15; n++; }
+    else if (!strcmp(key, "BPAT") && sscanf(line + off, "%d", &v) == 1) { bPat = v & 3; n++; }
+    else if (!strcmp(key, "BLEN") && sscanf(line + off, "%d", &v) == 1) { bLen = clampi(v, 1, 16); n++; }
+    else if (!strcmp(key, "BKNOBS")) { char* p = line + off; for (k = 0; k < 8; k++) { char* e; x = strtod(p, &e); if (e == p) break; bk[k] = x < 0 ? 0 : x > 1 ? 1 : x; p = e; } n++; }
+    else if (!strcmp(key, "PAT") && sscanf(line + off, "%d %n", &k, &i) == 1 && k >= 0 && k < 4) { bRead(k, line + off + i); n++; }
+    else if (!strcmp(key, "DON") && sscanf(line + off, "%d", &v) == 1) { rUseD = v != 0; n++; }
+    else if (!strcmp(key, "DCH") && sscanf(line + off, "%d", &v) == 1) { dCh = v & 15; n++; }
+    else if (!strcmp(key, "DLEVEL") && sscanf(line + off, "%lf", &x) == 1) { dLvl = x < 0 ? 0 : x > 1 ? 1 : x; n++; }
+    else if (!strcmp(key, "DMUTE")) { char* p = line + off; for (k = 0; k < 8; k++) { char* e; v = (int)strtol(p, &e, 10); if (e == p) break; dMute[k] = v != 0; p = e; } n++; }
+    else if (!strcmp(key, "DROW") && sscanf(line + off, "%d %n", &k, &i) == 1 && k >= 0 && k < 8) {
+      char* p = line + off + i; int j; for (j = 0; j < 16; j++) { char* e; v = (int)strtol(p, &e, 10); if (e == p) break; dv[k][j] = v == 15 || v == 12 || v == 7 ? v : v > 0 ? 12 : 0; p = e; } for (; j < 16; j++) dv[k][j] = 0; n++; }
+  }
+  fclose(in); return n;
+}
+static void rkAutoPath(char* to, int room) { exeDir(to, room, "rack"); strncat(to, "\\last.rrack", (size_t)room - strlen(to) - 1); }
+static void rkAutoLoad(void) { char f[MAX_PATH]; rkAutoPath(f, sizeof f); rkLoadFrom(f); }
+static void rkAutoSave(void) { char f[MAX_PATH]; rkAutoPath(f, sizeof f); rkSaveTo(f); }
+static void rkSave(HWND h) {
+  char dir[MAX_PATH], file[MAX_PATH] = "my_rack"; OPENFILENAMEA f;
+  exeDir(dir, sizeof dir, "rack");
+  memset(&f, 0, sizeof f); f.lStructSize = sizeof f; f.hwndOwner = h; f.lpstrFilter = "Rosetta rack (*.rrack)\0*.rrack\0"; f.lpstrFile = file;
+  f.nMaxFile = sizeof file; f.lpstrInitialDir = dir; f.lpstrDefExt = "rrack"; f.Flags = OFN_OVERWRITEPROMPT | OFN_PATHMUSTEXIST | OFN_NOCHANGEDIR;
+  if (!GetSaveFileNameA(&f)) return;
+  setStatus(rkSaveTo(file) ? "Rack saved: all 4 303 patterns, its knobs, the drums, tempo and swing. LOAD RACK brings it back." : "Couldn't write that file.");
+}
+static void rkLoad(HWND h) {
+  char dir[MAX_PATH], file[MAX_PATH] = ""; OPENFILENAMEA f; int n;
+  exeDir(dir, sizeof dir, "rack");
+  memset(&f, 0, sizeof f); f.lStructSize = sizeof f; f.hwndOwner = h; f.lpstrFilter = "Rosetta rack (*.rrack)\0*.rrack\0"; f.lpstrFile = file;
+  f.nMaxFile = sizeof file; f.lpstrInitialDir = dir; f.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
+  if (!GetOpenFileNameA(&f)) return;
+  n = rkLoadFrom(file);
+  setStatus(n < 0 ? "That isn't a Rosetta rack file." : n ? "Rack loaded. If it was playing, it plays on with the new patterns." : "Nothing in that rack file.");
+}
+
 /* ---- the page ---- */
+static RECT rkSaveB, rkLoadB;
 static RECT rkT, rkB, rkD, rkPlay, rkLcd, rkSyncR, rkOutR, rkBOn, rkBPat[4], rkBCh, rkBEd, rkBCell[16], rkBAcc[16], rkBSl[16];
 static RECT rkDOn, rkDDemo, rkDClr, rkDCh, rkDLvl, rkDEd, rkDName[8], rkDCell[8][16], rkHelp;
 static POINT rkTP[2], rkBK[7]; static int rkDrag = -1, rkY;
@@ -122,6 +184,7 @@ static void rkLayout(int w, int h) {
   rkTP[0].x = 215; rkTP[1].x = 300; rkTP[0].y = rkTP[1].y = 96;
   SetRect(&rkLcd, 350, 62, 580, 126);
   SetRect(&rkSyncR, 600, 62, 900, 90); SetRect(&rkOutR, 600, 98, 900, 126);
+  SetRect(&rkSaveB, 920, 62, w - 44, 90); SetRect(&rkLoadB, 920, 98, w - 44, 126);
   SetRect(&rkB, 24, 146, w - 24, 372);
   SetRect(&rkBOn, 300, 154, 370, 180);
   for (j = 0; j < 4; j++) SetRect(&rkBPat[j], 380 + j * 44, 154, 420 + j * 44, 180);
@@ -172,7 +235,7 @@ static void rkDraw(HDC d) {
   xpBtn(d, &rkSyncR, t, rSync >= 0 ? 2 : 0);
   if (rSync >= 0) strcpy(t, "CLOCK OUT: the MIDI in leads"); else if (rOut >= 0) { rOutName(rOut, nm); sprintf(t, "CLOCK OUT: %s", nm); } else strcpy(t, "CLOCK OUT: off");
   xpBtn(d, &rkOutR, t, rOut >= 0 && rSync < 0 ? 2 : 0);
-  q = rkT; q.left = 920; q.right -= 20; rkText(d, &q, "ONE CLOCK FOR BOTH:\nthey start together\nand never drift.", dim, fUi, DT_LEFT | DT_VCENTER | DT_WORDBREAK);
+  xpBtn(d, &rkSaveB, "SAVE RACK", 0); xpBtn(d, &rkLoadB, "LOAD RACK", 0);
   /* the 303 */
   rkFace(d, &rkB, RGB(0xDA, 0xDA, 0xD2), RGB(0xB4, 0xB4, 0xAA));
   q = rkB; q.left += 22; q.top += 8; q.bottom = q.top + 26; rkText(d, &q, "RS-303  BASS LINE", RGB(0xC0, 0x40, 0x10), fBig, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
@@ -218,6 +281,8 @@ static int rkDown(POINT pt, int right) {
   for (j = 0; j < 2; j++) if (nearP(pt, rkTP[j], 26)) { if (j == 0 && rSync >= 0) { setStatus("SLAVE: the tempo comes from the MIDI in."); return 1; } rkDrag = j; rkY = pt.y; return 1; }
   if (PtInRect(&rkPlay, pt)) { rPlay(); setStatus(rRun ? (rSync >= 0 ? "Playing on the MIDI in's clock." : "The 303 (CH box) and the drums (CH 10 = RS DRUMS on Rosetta 0.52C+) play together.") : "Stopped."); return 1; }
   if (PtInRect(&rkSyncR, pt)) { rPickIn(right); return 1; }
+  if (PtInRect(&rkSaveB, pt)) { ReleaseCapture(); rkSave(win); return 1; }
+  if (PtInRect(&rkLoadB, pt)) { ReleaseCapture(); rkLoad(win); return 1; }
   if (PtInRect(&rkOutR, pt)) { if (rSync >= 0) setStatus("CLOCK OUT is for MASTER: in SLAVE the MIDI in leads."); else rPickOut(right); return 1; }
   /* the 303 */
   if (PtInRect(&rkBOn, pt)) { rUseB = !rUseB; if (rRun) bRun = rUseB; return 1; }

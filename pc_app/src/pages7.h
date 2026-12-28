@@ -208,7 +208,7 @@ static void mkDraw(HDC d) {
   static const int CX[6] = {0, 170, 470, 540, 640, 720};
   xpBtn(d, &mkAddR, "Add WAVs...", 0); xpBtn(d, &mkClrR, "Clear", 0);
   for (i = 0; i < 3; i++) xpBtn(d, &mkModeR[i], MKMODE[i], mkMode == i ? 2 : 0);
-  xpBtn(d, &mkMakeR, "MAKE ISO...", nMk ? 0 : 1);
+  xpBtn(d, &mkMakeR, nMk ? "MAKE ISO..." : "Add WAVs first", nMk ? 0 : 1);
   SelectObject(d, fUi); SetBkMode(d, TRANSPARENT); SetTextColor(d, RGB(0x50, 0x50, 0x50));
   SetRect(&r, 24, mkAddR.bottom + 4, mkMakeR.left - 12, mkAddR.bottom + 26);
   DrawTextA(d, mkMode == 0 ? "One program: each sample on its own keys around its KEY (wheel over KEY to change it); same KEY = velocity layers." :
@@ -265,7 +265,7 @@ static void mkAdd(HWND h) {
 }
 static void mkMake(HWND h) {
   char path[MAX_PATH], dir[MAX_PATH], vol[16], m[MAX_PATH + 200]; OPENFILENAMEA of; const char* why; const char* b;
-  if (!nMk) { setStatus("Add WAV files first."); return; }
+  if (!nMk) { setStatus("Add WAV files first: drop them on the window or click Add WAVs..."); return; }
   exeDir(dir, sizeof dir, "isos"); CreateDirectoryA(dir, NULL);
   { char nm[13]; strcpy(nm, mk[0].name); if (mk[0].pair) nm[strlen(nm) - 2] = 0; sprintf(path, "%s.iso", nm); }
   memset(&of, 0, sizeof of); of.lStructSize = sizeof of; of.hwndOwner = h; of.lpstrFilter = "Akai CD image (.iso)\0*.iso\0"; of.lpstrFile = path; of.nMaxFile = sizeof path;

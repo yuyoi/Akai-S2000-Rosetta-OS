@@ -19,7 +19,7 @@
 #include "scsi_pc.h"
 #include "font5x8.h"
 
-#define VERSION "0.64"
+#define VERSION "0.65"
 #define WM_FRESH (WM_APP + 1)
 
 /* ---------- what the worker and the window share ---------- */
@@ -642,7 +642,7 @@ static void showPage(int p) {
   if (p == 7) setStatus("The S2000's 32 voices, read over SCSI: play something.");
   if (p == 5) setStatus("Click a NOTE to cycle note / tie / rest, drag it up or down for the pitch. Right-click = rest.");
   if (p == 6) setStatus("Click the steps. The beat keeps going when you change page.");
-  if (p == 13) setStatus("RACK: PLAY starts the 303 and the drums together on one clock. SYNC: follow a MIDI clock (SLAVE) or send yours (CLOCK OUT).");
+  if (p == 13) setStatus("RACK: PLAY starts the 303 and the drums together on one clock. SYNC: follow a MIDI clock (SLAVE) or send yours (CLOCK OUT). SAVE RACK keeps it all in a file.");
   if (p == 3) setStatus("Pick an animal or a thing, then click the circle. PLAY starts them.");
   if (p == 2 && kItem >= 0) setStatus("Drag from an output to an input. Click a plugged input to pull its cable. Save patch keeps it in a file.");
   if (p == 1 || p == 2 || p == 4 || p == 11) { knobsOn = 1; if (!kStarted) kNeedStart = 1; SetEvent(qWake); }
@@ -783,7 +783,7 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     case WM_KEYUP: { int n; if (pageNo == 8) { if (pdKey(wp, 0, 0)) InvalidateRect(h, NULL, FALSE); return 0; } n = keyNote(wp); if (n >= 0) { if (pageNo == 11) jNote(n, 0); else if (pageNo == 2) aNote(n, 0); else note(n, 0); } return 0; }
     case WM_DROPFILES: if (pageNo == 12) mkDrop((HDROP)wp); else isoDrop((HDROP)wp); InvalidateRect(h, NULL, FALSE); return 0;
     case WM_KILLFOCUS: allOff(); padsAllOff(); return 0;
-    case WM_DESTROY: allOff(); spStop(); bRun = 0; dRun = 0; Sleep(300); PostQuitMessage(0); return 0;   /* the clocks let go: note-offs, CC 121 */
+    case WM_DESTROY: rkAutoSave(); allOff(); spStop(); rRun = 0; bRun = 0; dRun = 0; Sleep(300); PostQuitMessage(0); return 0;   /* the clocks let go: note-offs, CC 121 */
   }
   return DefWindowProcA(h, m, wp, lp);
 }
@@ -826,7 +826,7 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prev, LPSTR cmd, int show) {
   DragAcceptFiles(win, TRUE);
   ShowWindow(win, show); UpdateWindow(win);
   SetTimer(win, 1, 200, NULL); SetTimer(win, 2, 50, NULL);
-  CreateThread(NULL, 0, spaceThread, NULL, 0, NULL); p3Init();
+  CreateThread(NULL, 0, spaceThread, NULL, 0, NULL); p3Init(); rkAutoLoad();
   CreateThread(NULL, 0, worker, NULL, 0, NULL);
   while (GetMessageA(&msg, NULL, 0, 0) > 0) { TranslateMessage(&msg); DispatchMessageA(&msg); }
   timeEndPeriod(1);
