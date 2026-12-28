@@ -173,7 +173,7 @@ static void fxWork(void) {
 /* ================================ ANALOG: SAVE / LOAD a patch ================================ */
 /* A patch = every knob, cable and amount of the ANALOG page, as a text file in "patches" next to the .exe:
    one line "K VALUE" per page key (20..43 knobs, 44..57 amounts, 58..71 which output feeds each input). */
-static RECT aSaveR, aLoadR;
+static RECT aSaveR, aLoadR, aUndo1R, aHoldR;
 static void exeDir(char* to, int room, const char* sub) {
   char* p; GetModuleFileNameA(NULL, to, (DWORD)room); p = strrchr(to, '\\'); if (p) p[1] = 0; else to[0] = 0;
   if (sub) { strncat(to, sub, (size_t)room - strlen(to) - 1); CreateDirectoryA(to, NULL); }

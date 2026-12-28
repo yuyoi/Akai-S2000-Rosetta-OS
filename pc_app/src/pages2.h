@@ -55,7 +55,26 @@ static void makeView(void) {
   int i; EnterCriticalSection(&cs); view = now; LeaveCriticalSection(&cs);
   for (i = 0; i < NK; i++) if (wSet[i] || wFly[i]) { vtmp.n = vtmp.msgs = 0; changeKey(&vtmp, &view, 0, i, wV[i], kgSel); }
 }
-static void setWant(int key, int v) { wV[key] = v; InterlockedExchange(&wSet[key], 1); SetEvent(qWake); }
+/* UNDO (OG): each change keeps the value it replaced. One knob turned in one go is one step; changes made in the same
+   moment (a cable = source + amount, a loaded patch) come back together. Per program: a pick elsewhere drops the rest. */
+static int curVal(int k) { makeView(); if (wSet[k] || wFly[k]) return wV[k]; return k < 20 ? valOf(&view, k) : k < 44 ? apv(&view, k - 20) : k < 58 ? aAmtOf(&view, k - 44) : aSrcOf(&view, k - 58); }
+#define UNDO_N 400
+static struct { short k, v, item; DWORD t; } uStk[UNDO_N]; static int uN = 0, uLastK = -1, uMute = 0; static DWORD uAt = 0;
+static void setWant(int key, int v) {
+  if (!uMute && kItem >= 0) { DWORD now = GetTickCount();
+    if (key != uLastK || now - uAt > 800) { if (uN == UNDO_N) { memmove(uStk, uStk + 1, sizeof uStk[0] * (UNDO_N - 1)); uN--; }
+      uStk[uN].k = (short)key; uStk[uN].v = (short)curVal(key); uStk[uN].item = (short)kItem; uStk[uN].t = now; uN++; }
+    uLastK = key; uAt = now; }
+  wV[key] = v; InterlockedExchange(&wSet[key], 1); SetEvent(qWake);
+}
+static int undoLast(void) {                                    /* -> 1 if something went back */
+  DWORD t; int any = 0;
+  while (uN && uStk[uN - 1].item != kItem) uN--;
+  if (!uN) return 0;
+  t = uStk[uN - 1].t; uMute = 1;
+  while (uN && uStk[uN - 1].item == kItem && t - uStk[uN - 1].t < 60) { uN--; setWant(uStk[uN].k, uStk[uN].v); any = 1; }
+  uMute = 0; uLastK = -1; return any;
+}
 
 typedef struct { const char* t; const char* sub; int nk, k[5], ni, in[3], no, out[10]; int w; } AMod;
 static const AMod AMD[9] = {

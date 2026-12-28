@@ -197,11 +197,16 @@ static void isoDraw(HDC d) {
 }
 static int isoRowAt(int c, POINT pt) { if (!PtInRect(&isoCol[c], pt)) return -1; return (pt.y - isoCol[c].top - 2) / ROWH; }
 static void isoTickProgSamples(AVol* v, int pi) {            /* a program brings the samples its keygroups name, if they are in this volume */
-  int len, k, z, j; uint8_t* b = aiRead(&img[selImg], selVol, pi, &len); char nm[13];
+  /* Every 12-byte run of Akai letters in the program is checked against the volume's sample names, so it works the same
+     for S1000 programs (150-byte keygroups) and S3000 ones (192-byte header and keygroups), whatever the zone layout. */
+  int len, k, i, j; uint8_t* b = aiRead(&img[selImg], selVol, pi, &len); char nm[13];
   if (!b) return;
-  if (b[0] == 1) for (k = 150; k + 150 <= len && b[k] == 2; k += 150)
-    for (z = 0; z < 4; z++) { akName(b + k + 34 + 24 * z, nm); if (!nm[0]) continue;
-      for (j = 0; j < v->nf; j++) if (isSample(v->f[j].type) && !strcmp(v->f[j].name, nm)) tick[j] = 1; }
+  for (k = 0; k + 12 <= len; k++) {
+    for (i = 0; i < 12 && b[k + i] < 41; i++) ;
+    if (i < 12 || b[k] == 10) continue;                     /* not all Akai letters, or starts with a space */
+    akName(b + k, nm); if (!nm[0]) continue;
+    for (j = 0; j < v->nf; j++) if (isSample(v->f[j].type) && !strcmp(v->f[j].name, nm)) tick[j] = 1;
+  }
   free(b);
 }
 static void isoSendStart(void);

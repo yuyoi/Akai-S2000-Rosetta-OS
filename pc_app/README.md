@@ -72,6 +72,12 @@ And the colour panel's pages, drawn by the app itself (tabs along the top), all 
   MULTISAMPLE (each sample on its keys around its KEY, the same KEY = velocity layers), DRUM KIT (C1 up, played to the end)
   or ONE EACH (a program per sample). MAKE ISO saves it in the isos folder and puts it on ISOS, ready to SEND or burn.
   One volume: 126 files and 60 MB at most.
+- **Fixes in 0.63**: ticking a program on ISOS ticks its samples on S3000 discs too (only S1000 did). Picking a program in
+  the list (ANALOG, KNOBS, MODS, JUNO) now also selects it on the S2000, and the list follows when the S2000's own screen
+  picks another; JUNO's wave buttons picked the program one up. ANALOG: Undo (the last change; a cable or a loaded patch
+  comes back as one step) and HOLD (a key rings until you press it again). 303 and DRUMS: a LEVEL knob. The S2000's MIDI box
+  over SCSI holds 48 bytes: when it fills, the app now waits for room instead of dropping a message, so no note-off gets
+  lost and holds a voice (likely why the drums and bass glitched more over time; not proven on a real S2000 yet).
 
 ISOS sends a sample as a MIDI Sample Dump (40 words a packet, each one ACKed), then Akai SysEx for its name, root, tune and
 loops, and a program as Akai's whole-program and keygroup messages. Tested against the emulated S2000 end to end (the real

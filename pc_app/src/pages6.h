@@ -323,8 +323,8 @@ static int jDown(POINT pt, int right) {
   for (i = 0; i < jN; i++) { RECT r = jTrack[i]; r.left -= 14; r.right += 14; r.top -= 8; r.bottom += 8;
     if (PtInRect(&r, pt)) { if (right) return 1; jDrag = i; jAt(i, pt.y); return 1; } }
   for (i = 0; i < 6; i++) if (PtInRect(&jWave[i], pt)) { int pi = jProgIdx(JWAVE[i]); if (pi < 0) { setStatus("That RS program isn't in the S2000's memory (Rosetta loads them at boot)."); return 1; }
-      SendMessageA(cbProg, CB_SETCURSEL, pi, 0); kOpen = pi; SetEvent(qWake);
-      m3(0xC0 | chan, progNo[pi] & 127, progNo[pi] & 127);        /* 3 bytes a message over SCSI: the third plays as the same program change again */
+      SendMessageA(cbProg, CB_SETCURSEL, pi, 0); kOpen = pi; SetEvent(qWake); pickAt = GetTickCount();
+      m3(0xC0 | chan, (progNo[pi] - 1) & 127, (progNo[pi] - 1) & 127);   /* MIDI program n = the S2000's number n + 1; 3 bytes a message over SCSI: the third plays as the same program change again */
       return 1; }
   for (i = 0; i < 3; i++) if (PtInRect(&jRange[i], pt)) { allOff(); octave = 3 + i; return 1; }
   if (jJup) return 0;
