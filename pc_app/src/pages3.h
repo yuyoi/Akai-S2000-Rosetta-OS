@@ -9,7 +9,12 @@ static int64_t usNow(void) {
   QueryPerformanceCounter(&c);
   return (int64_t)(c.QuadPart / f.QuadPart) * 1000000 + (int64_t)(c.QuadPart % f.QuadPart) * 1000000 / f.QuadPart;
 }
+#ifdef RACKTEST
+static FILE* mlog;                                  /* test builds only: every MIDI message with its time */
+static void m3(int a, int b, int c) { if (mlog) { fprintf(mlog, "%lld M %02x %02x %02x\n", (long long)usNow(), a, b, c); fflush(mlog); } push(EV_MIDI, (uint8_t)a, (uint8_t)b, (uint8_t)c); }
+#else
 static void m3(int a, int b, int c) { push(EV_MIDI, (uint8_t)a, (uint8_t)b, (uint8_t)c); }
+#endif
 static const char* NN[13] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B", "C'"};
 static void knobDrag(double* v, int dy, double lo, double hi, double per) { *v += dy * per; if (*v < lo) *v = lo; if (*v > hi) *v = hi; }
 
@@ -106,25 +111,33 @@ static int bNote(const BS* s) { return clampi(36 + s->p + 12 * s->o + bTune(), 0
 
 static int bHeld = -1, bOffN = -1, bOn = 0, bLastCh = 0, bSent[4]; static uint32_t bK; static int64_t bGrid, bOffT, bCcT;
 static void bRestOn(int ch) { int j; if (bHeld >= 0) m3(0x80 | ch, bHeld, 0); bHeld = -1; m3(0xB0 | ch, 65, 0); m3(0xB0 | ch, 121, 0); m3(0xB0 | ch, 123, 0); for (j = 0; j < 4; j++) bSent[j] = -1; }   /* 123 = all notes off: a lost note-off can't hold a voice */
-static void bassTick(int64_t t) {
-  static const int CCN[4] = {74, 71, 12, 75};
-  int j;
-  if (!bRun) { if (bOn) { bRestOn(bLastCh); bOn = 0; bOffN = -1; bStepNow = -1; PostMessage(win, WM_FRESH, 0, 0); } return; }
-  if (!bOn) { bOn = 1; bK = 0; bGrid = t + 3000; bLastCh = bCh; for (j = 0; j < 4; j++) bSent[j] = -1; bCcT = 0; }
-  if (t - bCcT >= 25000) { bCcT = t; for (j = 0; j < 4; j++) { int v = (int)(bk[j + 1] * 127 + .5); if (v != bSent[j]) { bSent[j] = v; m3(0xB0 | bLastCh, CCN[j], v); } } }
-  if (bOffN >= 0 && t >= bOffT) { if (bHeld == bOffN) { m3(0x80 | bLastCh, bHeld, 0); bHeld = -1; } bOffN = -1; }
-  if (t >= bGrid) {
-    int ch = bCh, len = bLen, i, n = -1, h; BS s, nx; int64_t dur = 15000000LL / bBpm();
-    if (t - bGrid > 200000) bGrid = t;                       /* the PC slept: no burst of old steps */
+static volatile int rRun = 0;                     /* the RACK page's clock (pages8.h) drives the 303 and the drums while it runs */
+static void bBegin(int64_t t) { int j; bOn = 1; bK = 0; bGrid = t + 3000; bLastCh = bCh; for (j = 0; j < 4; j++) bSent[j] = -1; bCcT = 0; }
+static void bStep(uint32_t k, int64_t at, int64_t dur) {    /* one 16th: step k of the pattern, due at 'at' */
+  {
+    int ch = bCh, len = bLen, i, n = -1, h; BS s, nx;
     if (ch != bLastCh) { bRestOn(bLastCh); bOffN = -1; bLastCh = ch; }
-    i = (int)(bK % (uint32_t)len); s = bp[bPat][i]; nx = bp[bPat][(i + 1) % len]; h = s.s || (nx.on == 2 && len > 1);
+    i = (int)(k % (uint32_t)len); s = bp[bPat][i]; nx = bp[bPat][(i + 1) % len]; h = s.s || (nx.on == 2 && len > 1);
     if (s.on == 2 && bHeld >= 0) n = h ? -1 : bHeld;                                   /* a tie: nothing new, it rings on */
     else if (s.on != 1) { if (bHeld >= 0) { m3(0x80 | ch, bHeld, 0); bHeld = -1; } }
     else { int note = bNote(&s), vel = lvlVel(s.a ? 90 + (int)(37 * bk[5] + .5) : 84, bk[7]), old = bHeld;
       if (old != note) { bHeld = note; m3(0xB0 | ch, 65, old < 0 ? 0 : 127); m3(0x90 | ch, note, vel); if (old >= 0) m3(0x80 | ch, old, 0); }
       n = h ? -1 : note; }
-    if (n >= 0) { bOffN = n; bOffT = bGrid + dur * 55 / 100; }
-    bStepNow = i; bK++; bGrid += dur; if (pageNo == 5) PostMessage(win, WM_FRESH, 0, 0);
+    if (n >= 0) { bOffN = n; bOffT = at + dur * 55 / 100; }
+    bStepNow = i; if (pageNo == 5 || pageNo == 13) PostMessage(win, WM_FRESH, 0, 0);
+  }
+}
+static void bassTick(int64_t t) {
+  static const int CCN[4] = {74, 71, 12, 75};
+  int j;
+  if (!bRun) { if (bOn) { bRestOn(bLastCh); bOn = 0; bOffN = -1; bStepNow = -1; PostMessage(win, WM_FRESH, 0, 0); } return; }
+  if (!bOn) bBegin(t);
+  if (t - bCcT >= 25000) { bCcT = t; for (j = 0; j < 4; j++) { int v = (int)(bk[j + 1] * 127 + .5); if (v != bSent[j]) { bSent[j] = v; m3(0xB0 | bLastCh, CCN[j], v); } } }
+  if (bOffN >= 0 && t >= bOffT) { if (bHeld == bOffN) { m3(0x80 | bLastCh, bHeld, 0); bHeld = -1; } bOffN = -1; }
+  if (!rRun && t >= bGrid) {
+    int64_t dur = 15000000LL / bBpm();
+    if (t - bGrid > 200000) bGrid = t;                       /* the PC slept (or the rack had it): no burst of old steps */
+    bStep(bK, bGrid, dur); bK++; bGrid += dur;
   }
 }
 
@@ -142,16 +155,10 @@ static void dDemo(void) {
   dv[0][10] = 7; dv[1][4] = dv[1][12] = 12; dv[2][12] = 7; dv[4][14] = 12;
 }
 static int dVel(int k) { return k <= 0 ? 0 : k == 15 ? 127 : k * 8 + 7; }
-static void drumTick(int64_t t) {
-  static int on = 0, nOff = 0; static uint32_t k; static int64_t grid; static struct { int n, ch; int64_t t; } off[16];
-  int i, j; int64_t dur, when;
-  if (!dRun) { if (on) { for (i = 0; i < nOff; i++) m3(0x80 | off[i].ch, off[i].n, 0); nOff = 0; on = 0; dStepNow = -1; PostMessage(win, WM_FRESH, 0, 0); } return; }
-  if (!on) { on = 1; k = 0; grid = t + 3000; }
-  dur = (int64_t)(15000000.0 / dBpm);
-  when = grid + ((k & 1) ? dur * (int64_t)(dSw * 2 - 100) / 100 : 0);              /* swing 50 = straight, 66 = triplets */
-  for (i = 0; i < nOff;) if (t >= off[i].t) { m3(0x80 | off[i].ch, off[i].n, 0); off[i] = off[--nOff]; } else i++;
-  if (t < when) return;
-  if (t - when > 200000) { grid = t; when = t; }
+static int dOn = 0, nOff = 0; static uint32_t dK; static int64_t dGrid; static struct { int n, ch; int64_t t; } off[16];
+static void dBegin(int64_t t) { dOn = 1; dK = 0; dGrid = t + 3000; }
+static void dStep(uint32_t k, int64_t when, int64_t dur) {
+  int i, j;
   { int ch = dCh; int64_t gate = dur / 2 < 80000 ? dur / 2 : 80000;
     for (i = 0; i < 8; i++) {
       int v = dVel(dv[i][k % 16]); if (!v || dMute[i]) continue; v = lvlVel(v, dLvl);
@@ -159,9 +166,22 @@ static void drumTick(int64_t t) {
       m3(0x90 | ch, KITNO[i], v);
       if (nOff < 16) { off[nOff].n = KITNO[i]; off[nOff].ch = ch; off[nOff].t = when + gate; nOff++; }
     } }
-  dStepNow = (int)(k % 16); k++; grid += dur; if (pageNo == 6) PostMessage(win, WM_FRESH, 0, 0);
+  dStepNow = (int)(k % 16); if (pageNo == 6 || pageNo == 13) PostMessage(win, WM_FRESH, 0, 0);
 }
-static DWORD WINAPI clockThread(LPVOID u) { (void)u; for (;;) { int64_t t = usNow(); bassTick(t); drumTick(t); Sleep(1); } return 0; }
+static void drumTick(int64_t t) {
+  int i; int64_t dur, when;
+  if (!dRun) { if (dOn) { for (i = 0; i < nOff; i++) m3(0x80 | off[i].ch, off[i].n, 0); nOff = 0; dOn = 0; dStepNow = -1; PostMessage(win, WM_FRESH, 0, 0); } return; }
+  if (!dOn) dBegin(t);
+  for (i = 0; i < nOff;) if (t >= off[i].t) { m3(0x80 | off[i].ch, off[i].n, 0); off[i] = off[--nOff]; } else i++;
+  if (rRun) return;
+  dur = (int64_t)(15000000.0 / dBpm);
+  when = dGrid + ((dK & 1) ? dur * (int64_t)(dSw * 2 - 100) / 100 : 0);            /* swing 50 = straight, 66 = triplets */
+  if (t < when) return;
+  if (t - when > 200000) { dGrid = t; when = t; }
+  dStep(dK, when, dur); dK++; dGrid += dur;
+}
+static void rackTick(int64_t t);
+static DWORD WINAPI clockThread(LPVOID u) { (void)u; for (;;) { int64_t t = usNow(); bassTick(t); drumTick(t); rackTick(t); Sleep(1); } return 0; }
 
 /* ---- 303 page ---- */
 static RECT bKnG, bGridG, bPlay, bNew, bClr, bPatR[4], bChR, bLenR, bCell[4][16]; static POINT bKnP[8]; static int bColL;
@@ -363,15 +383,17 @@ static void scDraw(HDC d) {
 }
 
 /* ================================ the four pages ================================ */
-static void p3Layout(int w, int h) { if (pageNo == 4) mLayout(w, h); if (pageNo == 5) bLayout(w, h); if (pageNo == 6) dLayout(w, h); if (pageNo == 7) scLayout(w, h); }
-static void p3Draw(HDC d) { if (pageNo == 4) { xpBtn(d, &undoR, "Undo all", 0); mDraw(d); } if (pageNo == 5) bDraw(d); if (pageNo == 6) dDraw(d); if (pageNo == 7) scDraw(d); }
-static int p3Down(POINT pt, int right) { return pageNo == 4 ? mDown(pt, right) : pageNo == 5 ? bDown(pt, right) : pageNo == 6 ? dDown(pt, right) : 0; }
+static void rkLayout(int w, int h); static void rkDraw(HDC d); static int rkDown(POINT pt, int right); static int rkMove(POINT pt); static void rkUp(void); static int rkWheel(POINT pt, int s);
+static void p3Layout(int w, int h) { if (pageNo == 13) rkLayout(w, h); if (pageNo == 4) mLayout(w, h); if (pageNo == 5) bLayout(w, h); if (pageNo == 6) dLayout(w, h); if (pageNo == 7) scLayout(w, h); }
+static void p3Draw(HDC d) { if (pageNo == 4) { xpBtn(d, &undoR, "Undo all", 0); mDraw(d); } if (pageNo == 5) bDraw(d); if (pageNo == 6) dDraw(d); if (pageNo == 7) scDraw(d); if (pageNo == 13) rkDraw(d); }
+static int p3Down(POINT pt, int right) { return pageNo == 13 ? rkDown(pt, right) : pageNo == 4 ? mDown(pt, right) : pageNo == 5 ? bDown(pt, right) : pageNo == 6 ? dDown(pt, right) : 0; }
 static int p3Move(POINT pt) {
   if (pageNo == 4 && mDrag >= 0) { mSetX(mDrag, pt.x); return 1; }
   if (pageNo == 5 && (bDragK >= 0 || bDragN >= 0)) { bMove(pt); return 1; }
   if (pageNo == 6 && dDragK >= 0) { dMove(pt); return 1; }
+  if (pageNo == 13) return rkMove(pt);
   return 0;
 }
-static void p3Up(void) { mDrag = -1; bUp(); dDragK = -1; }
-static int p3Wheel(POINT pt, int s) { return pageNo == 4 ? mWheel(pt, s) : pageNo == 5 ? bWheel(pt, s) : pageNo == 6 ? dWheel(pt, s) : 0; }
+static void p3Up(void) { mDrag = -1; if (pageNo == 13) rkUp(); else bUp(); dDragK = -1; }
+static int p3Wheel(POINT pt, int s) { return pageNo == 13 ? rkWheel(pt, s) : pageNo == 4 ? mWheel(pt, s) : pageNo == 5 ? bWheel(pt, s) : pageNo == 6 ? dWheel(pt, s) : 0; }
 static void p3Init(void) { int i; for (i = 0; i < 4; i++) bRead(i, FIRST[i]); dDemo(); CreateThread(NULL, 0, clockThread, NULL, 0, NULL); }
