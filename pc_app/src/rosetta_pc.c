@@ -19,7 +19,7 @@
 #include "scsi_pc.h"
 #include "font5x8.h"
 
-#define VERSION "0.62"
+#define VERSION "0.63"
 #define WM_FRESH (WM_APP + 1)
 
 /* ---------- what the worker and the window share ---------- */
@@ -310,7 +310,8 @@ static DWORD WINAPI worker(LPVOID unused) {
       if (e.t == EV_MIDI) {
         uint8_t c[3] = {e.a, e.b, e.c}, o[5] = {0, 0, 0, 0, 0}; Ev n; int tries;
         if (peekEv(&n) && n.t == EV_MIDI && late(&n) == late(&e)) { pop(&n); o[0] = n.a; o[1] = n.b; o[2] = n.c; }
-        for (tries = 0; used > 42 && tries < 20; tries++) { readGlass(); Sleep(2); }   /* a full mailbox drops without a word */
+        for (tries = 0; used > 42 && tries < 150; tries++) { readGlass(); Sleep(2); }  /* a full mailbox drops without a word: wait for room */
+        if (used > 42) { static int drops = 0; char m[160]; sprintf(m, "The S2000's MIDI box stayed full: %d message(s) may be lost (fewer tracks or a slower tempo helps)", ++drops); setStatus(m); }
         for (tries = 0; tries < 6 && !remote(0x13, c, o); tries++) Sleep(1);
         used += 6;
       } else if (e.t == EV_KEY) {
@@ -360,6 +361,8 @@ static void note(int n, int on) {
   InvalidateRect(win, &pianoR, FALSE);
 }
 static void allOff(void) { int n; for (n = 0; n < 128; n++) if (heldNote[n]) note(n, 0); }
+static int aHold = 0;                                               /* ANALOG's HOLD (OG): a key rings until it is pressed again */
+static void aNote(int n, int on) { if (!aHold) { note(n, on); return; } if (on) note(n, !heldNote[n]); }
 
 /* ---------- Windows XP look (Luna): face, blue-edged rounded buttons, group boxes ---------- */
 static void fillR(HDC d, const RECT* r, COLORREF c) { HBRUSH b = CreateSolidBrush(c); FillRect(d, r, b); DeleteObject(b); }
@@ -386,6 +389,7 @@ static void xpGroup(HDC d, const RECT* r, const char* t) {
   SetRect(&tr, r->left + 8, r->top, r->left + 14 + z.cx, r->top + 15); fillR(d, &tr, BG);
   SetBkMode(d, TRANSPARENT); SetTextColor(d, RGB(0x00, 0x46, 0xD5)); tr.left += 3; DrawTextA(d, t, -1, &tr, DT_LEFT | DT_SINGLELINE);
 }
+static DWORD pickAt = 0;                                  /* when a program was last picked here: the LCD may still show the old one */
 #include "pages2.h"
 
 static int pageNo = 0;                                  /* 0 = the panel, 1 = KNOBS, 2 = ANALOG, 3 = SPACE, 4 = MODS, 5 = 303, 6 = DRUMS, 7 = SCOPE, 8 = PADS, 9 = XY, 10 = ISOS */
@@ -400,6 +404,25 @@ static int tabW = 88;
 #include "pages5.h"
 #include "pages6.h"
 #include "pages7.h"
+/* The S2000's own screen picks a program (its play page shows the name, then the number at the right end): the list
+   follows, so ANALOG, KNOBS, MODS and JUNO always edit what plays. Not for 2 s after a pick here. */
+static void lcdFollow(void) {
+  char t[17], nm[13], pn[13]; int e, b, num = 0, i, k, hit = -1, seen;
+  if (!cbProg || GetTickCount() - pickAt < 2000) return;
+  EnterCriticalSection(&cs); memcpy(t, glass.text, 16); seen = glass.seen; LeaveCriticalSection(&cs); t[16] = 0;
+  if (!seen) return;
+  for (e = 15; e >= 0 && t[e] == ' '; e--) ;
+  for (b = e; b >= 0 && t[b] >= '0' && t[b] <= '9'; b--) ;
+  if (b == e || e - b > 3 || b < 12) return;                     /* no number at the right end: not the play page */
+  for (i = b + 1; i <= e; i++) num = num * 10 + t[i] - '0';
+  memcpy(nm, t, 12); nm[12] = 0; for (i = 11; i >= 0 && nm[i] == ' '; i--) nm[i] = 0;
+  if (!nm[0]) return;
+  EnterCriticalSection(&cs);
+  for (i = 0; i < nProg && hit < 0; i++) { if (progNo[i] != num) continue; memcpy(pn, progName[i], 12); pn[12] = 0; for (k = 11; k >= 0 && (pn[k] == ' ' || !pn[k]); k--) pn[k] = 0; if (!strcmp(pn, nm)) hit = i; }
+  LeaveCriticalSection(&cs);
+  if (hit < 0 || hit == kItem || hit == (int)SendMessageA(cbProg, CB_GETCURSEL, 0, 0)) return;
+  SendMessageA(cbProg, CB_SETCURSEL, hit, 0); kOpen = hit; SetEvent(qWake);
+}
 
 static void layout(int w, int h) {
   int x, y, i, bw, top = 44;
@@ -409,7 +432,7 @@ static void layout(int w, int h) {
     if (cbProg) { MoveWindow(cbProg, 24, top + 10, 340, 400, TRUE); MoveWindow(cbKg, 376, top + 10, 230, 400, TRUE); }
     SetRect(&undoR, w - 24 - 130, top + 8, w - 24, top + 36);
   }
-  if (pageNo == 2) { SetRect(&pianoR, 24, h - 112, w - 24, h - 38); aLayout(w, h); SetRect(&aLoadR, undoR.left - 8 - 110, top + 8, undoR.left - 8, top + 36); SetRect(&aSaveR, aLoadR.left - 8 - 110, top + 8, aLoadR.left - 8, top + 36); return; }
+  if (pageNo == 2) { SetRect(&pianoR, 24, h - 112, w - 24, h - 38); aLayout(w, h); SetRect(&aLoadR, undoR.left - 8 - 110, top + 8, undoR.left - 8, top + 36); SetRect(&aSaveR, aLoadR.left - 8 - 110, top + 8, aLoadR.left - 8, top + 36); SetRect(&aUndo1R, aSaveR.left - 8 - 70, top + 8, aSaveR.left - 8, top + 36); SetRect(&aHoldR, aUndo1R.left - 8 - 70, top + 8, aUndo1R.left - 8, top + 36); return; }
   SetRect(&rsR, 0, 0, 0, 0);
   if (pageNo == 11) { SetRect(&pianoR, 24, h - 146, w - 24, h - 38); jLayout(w, h); return; }
   if (pageNo == 8) { SetRect(&pianoR, 0, 0, 0, 0); pdLayout(w, h); SetRect(&rsR, pdChR.right + 16, pdChR.top, pdChR.right + 16 + 150, pdChR.bottom); return; }
@@ -570,7 +593,7 @@ static void paint(HDC out, int w, int h) {
   HDC d = CreateCompatibleDC(out); HBITMAP bm = CreateCompatibleBitmap(out, w, h), ob = (HBITMAP)SelectObject(d, bm); int i; RECT r; char s[220], t[40];
   SetRect(&r, 0, 0, w, h); fillR(d, &r, BG);
   if (pageNo == 1) drawKnobs(d, w, h);
-  else if (pageNo == 2) { xpBtn(d, &undoR, "Undo all", 0); xpBtn(d, &aSaveR, "Save patch", 0); xpBtn(d, &aLoadR, "Load patch", 0); aDraw(d, w, h); }
+  else if (pageNo == 2) { xpBtn(d, &undoR, "Undo all", 0); xpBtn(d, &aUndo1R, "Undo", 0); xpBtn(d, &aHoldR, "HOLD", aHold ? 2 : 0); xpBtn(d, &aSaveR, "Save patch", 0); xpBtn(d, &aLoadR, "Load patch", 0); aDraw(d, w, h); }
   else if (pageNo == 8) { pdDraw(d); rsDraw(d); }
   else if (pageNo == 9) xyDraw(d);
   else if (pageNo == 10) isoDraw(d);
@@ -639,7 +662,7 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
     case WM_SIZE: W = LOWORD(lp); H = HIWORD(lp); layout(W, H); InvalidateRect(h, NULL, FALSE); return 0;
     case WM_ERASEBKGND: return 1;
     case WM_PAINT: { PAINTSTRUCT ps; HDC d = BeginPaint(h, &ps); paint(d, W, H); EndPaint(h, &ps); return 0; }
-    case WM_FRESH: InvalidateRect(h, NULL, FALSE); return 0;
+    case WM_FRESH: lcdFollow(); InvalidateRect(h, NULL, FALSE); return 0;
     case WM_TIMER: if (wp == 2) { if (pageNo == 3 || pageNo == 7) InvalidateRect(h, NULL, FALSE); return 0; }
       if (pageNo == 0) InvalidateRect(h, &lcdR, FALSE);                /* the blinking cursor */
       if (rsOn && (pageNo == 0 || pageNo == 8)) InvalidateRect(h, &rsR, FALSE);
@@ -657,7 +680,8 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
       SendMessageA(cbKg, CB_SETCURSEL, 0, 0); kgSel = -1; EnableWindow(cbKg, n > 1); InvalidateRect(h, NULL, FALSE); return 0;
     }
     case WM_COMMAND:
-      if (HIWORD(wp) == CBN_SELCHANGE && (HWND)lp == cbProg) { kOpen = (LONG)SendMessageA(cbProg, CB_GETCURSEL, 0, 0); SetEvent(qWake); SetFocus(h); }
+      if (HIWORD(wp) == CBN_SELCHANGE && (HWND)lp == cbProg) { int pi = (int)SendMessageA(cbProg, CB_GETCURSEL, 0, 0); kOpen = pi; SetEvent(qWake); SetFocus(h);
+        if (pi >= 0 && pi < nProg) { pickAt = GetTickCount(); m3(0xC0 | chan, (progNo[pi] - 1) & 127, (progNo[pi] - 1) & 127); } }   /* the S2000 plays what is picked (OG); MIDI program n = number n + 1 */
       if (HIWORD(wp) == CBN_SELCHANGE && (HWND)lp == cbKg) { kgSel = (int)SendMessageA(cbKg, CB_GETCURSEL, 0, 0) - 1; InvalidateRect(h, NULL, FALSE); SetFocus(h); }
       if (HIWORD(wp) == CBN_CLOSEUP) SetFocus(h);
       return 0;
@@ -682,11 +706,13 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
         return 0;
       }
       if (pageNo == 2) {
-        if (PtInRect(&undoR, pt)) { InterlockedExchange(&kUndo, 1); SetEvent(qWake); return 0; }
+        if (PtInRect(&undoR, pt)) { uN = 0; InterlockedExchange(&kUndo, 1); SetEvent(qWake); return 0; }
+        if (PtInRect(&aUndo1R, pt)) { setStatus(undoLast() ? "Undone: the last change." : "Nothing to undo on this program."); InvalidateRect(h, NULL, FALSE); return 0; }
+        if (PtInRect(&aHoldR, pt)) { aHold = !aHold; if (!aHold) allOff(); setStatus(aHold ? "HOLD: a key rings until you press it again." : "HOLD off."); InvalidateRect(h, NULL, FALSE); return 0; }
         if (PtInRect(&aSaveR, pt)) { ReleaseCapture(); aSave(h); InvalidateRect(h, NULL, FALSE); return 0; }
         if (PtInRect(&aLoadR, pt)) { ReleaseCapture(); aLoad(h); InvalidateRect(h, NULL, FALSE); return 0; }
         if (aDown(pt)) { InvalidateRect(h, NULL, FALSE); return 0; }
-        if ((mouseNote = noteAt(x, y)) >= 0) note(mouseNote, 1);
+        if ((mouseNote = noteAt(x, y)) >= 0) { aNote(mouseNote, 1); if (aHold) mouseNote = -1; InvalidateRect(h, NULL, FALSE); }
         return 0;
       }
       if (pageNo == 3) { spDown(pt, 0); InvalidateRect(h, NULL, FALSE); return 0; }
@@ -723,7 +749,7 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
       return 0;
     case WM_LBUTTONUP: case WM_CAPTURECHANGED:
       if (mouseBtn >= 0) { btns[mouseBtn].down = 0; push(EV_KEY, (uint8_t)btns[mouseBtn].key, 0, 0); InvalidateRect(h, &btns[mouseBtn].r, FALSE); mouseBtn = -1; }
-      if (mouseNote >= 0) { if (pageNo == 11) jNote(mouseNote, 0); else note(mouseNote, 0); mouseNote = -1; }
+      if (mouseNote >= 0) { if (pageNo == 11) jNote(mouseNote, 0); else if (pageNo == 2) aNote(mouseNote, 0); else note(mouseNote, 0); mouseNote = -1; }
       if (m == WM_LBUTTONUP && pageNo == 2) { POINT pt; pt.x = (short)LOWORD(lp); pt.y = (short)HIWORD(lp); aUp(pt); InvalidateRect(h, NULL, FALSE); }
       if (m == WM_CAPTURECHANGED) { aDragKey = -1; cDrag = 0; }
       spUp(); if (pageNo >= 4 && pageNo <= 7) { p3Up(); InvalidateRect(h, NULL, FALSE); }
@@ -750,9 +776,9 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
       if (pageNo == 0 && (wp == VK_UP || wp == VK_DOWN)) { int s = wp == VK_UP ? 1 : -1; push(EV_WHEEL, (uint8_t)(int8_t)s, 0, 0); wheelAngle -= s; InvalidateRect(h, &wheelR, FALSE); return 0; }
       if (wp == VK_OEM_COMMA || wp == VK_LEFT) { allOff(); if (octave > 1) octave--; InvalidateRect(h, NULL, FALSE); return 0; }
       if (wp == VK_OEM_PERIOD || wp == VK_RIGHT) { allOff(); if (octave < 7) octave++; InvalidateRect(h, NULL, FALSE); return 0; }
-      if (!(lp & 0x40000000)) { int n = keyNote(wp); if (n >= 0) { if (pageNo == 11) jNote(n, 1); else note(n, 1); } }
+      if (!(lp & 0x40000000)) { int n = keyNote(wp); if (n >= 0) { if (pageNo == 11) jNote(n, 1); else if (pageNo == 2) { aNote(n, 1); InvalidateRect(h, NULL, FALSE); } else note(n, 1); } }
       return 0;
-    case WM_KEYUP: { int n; if (pageNo == 8) { if (pdKey(wp, 0, 0)) InvalidateRect(h, NULL, FALSE); return 0; } n = keyNote(wp); if (n >= 0) { if (pageNo == 11) jNote(n, 0); else note(n, 0); } return 0; }
+    case WM_KEYUP: { int n; if (pageNo == 8) { if (pdKey(wp, 0, 0)) InvalidateRect(h, NULL, FALSE); return 0; } n = keyNote(wp); if (n >= 0) { if (pageNo == 11) jNote(n, 0); else if (pageNo == 2) aNote(n, 0); else note(n, 0); } return 0; }
     case WM_DROPFILES: if (pageNo == 12) mkDrop((HDROP)wp); else isoDrop((HDROP)wp); InvalidateRect(h, NULL, FALSE); return 0;
     case WM_KILLFOCUS: allOff(); padsAllOff(); return 0;
     case WM_DESTROY: allOff(); spStop(); bRun = 0; dRun = 0; Sleep(300); PostQuitMessage(0); return 0;   /* the clocks let go: note-offs, CC 121 */

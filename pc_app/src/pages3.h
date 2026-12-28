@@ -84,8 +84,9 @@ static int mWheel(POINT pt, int s) { int i; for (i = 0; i < 14; i++) if (PtInRec
    The knobs: CC 74 cutoff, 71 resonance, 12 env mod, 75 decay on the notes that sound (Rosetta 0.39C); TUNE moves the notes. */
 typedef struct { int on, p, o, a, s; } BS;
 static BS bp[4][16]; static int bPat = 0, bLen = 16, bCh = 0;
-static double bk[7] = {.5, .38, .7, .55, .4, .6, .5};
-static const char* BKN[7] = {"TUNE", "CUTOFF", "RESO", "ENV MOD", "DECAY", "ACCENT", "TEMPO"};
+static double bk[8] = {.5, .38, .7, .55, .4, .6, .5, 1};   /* the 8th = LEVEL: scales the notes' velocity (OG) */
+static const char* BKN[8] = {"TUNE", "CUTOFF", "RESO", "ENV MOD", "DECAY", "ACCENT", "TEMPO", "LEVEL"};
+static int lvlVel(int v, double l) { v = (int)(v * l + .5); return v < 1 ? 1 : v > 127 ? 127 : v; }   /* 0 would be a note-off */
 static volatile int bRun = 0, bStepNow = -1;
 static const char* FIRST[4] = {"0a ~ 12s 0 - 3 0as 10d 0 - 0ua 0 7s 5 3a ~", "0 - 0u 0a - 0s 7 - 0a 10 - 0us 0 - 3a 1",
                                "0a ~ ~ 3 5 - 0ua - 7as 10 ~ - 0 3s 5 0ua", "5a - 5 5us 5 - 8a 5 3s 5 - 12 5a 1s 0 -"};
@@ -104,7 +105,7 @@ static int bTune(void) { return (int)floor(bk[0] * 24 - 12 + .5); }
 static int bNote(const BS* s) { return clampi(36 + s->p + 12 * s->o + bTune(), 0, 127); }
 
 static int bHeld = -1, bOffN = -1, bOn = 0, bLastCh = 0, bSent[4]; static uint32_t bK; static int64_t bGrid, bOffT, bCcT;
-static void bRestOn(int ch) { int j; if (bHeld >= 0) m3(0x80 | ch, bHeld, 0); bHeld = -1; m3(0xB0 | ch, 65, 0); m3(0xB0 | ch, 121, 0); for (j = 0; j < 4; j++) bSent[j] = -1; }
+static void bRestOn(int ch) { int j; if (bHeld >= 0) m3(0x80 | ch, bHeld, 0); bHeld = -1; m3(0xB0 | ch, 65, 0); m3(0xB0 | ch, 121, 0); m3(0xB0 | ch, 123, 0); for (j = 0; j < 4; j++) bSent[j] = -1; }   /* 123 = all notes off: a lost note-off can't hold a voice */
 static void bassTick(int64_t t) {
   static const int CCN[4] = {74, 71, 12, 75};
   int j;
@@ -119,7 +120,7 @@ static void bassTick(int64_t t) {
     i = (int)(bK % (uint32_t)len); s = bp[bPat][i]; nx = bp[bPat][(i + 1) % len]; h = s.s || (nx.on == 2 && len > 1);
     if (s.on == 2 && bHeld >= 0) n = h ? -1 : bHeld;                                   /* a tie: nothing new, it rings on */
     else if (s.on != 1) { if (bHeld >= 0) { m3(0x80 | ch, bHeld, 0); bHeld = -1; } }
-    else { int note = bNote(&s), vel = s.a ? 90 + (int)(37 * bk[5] + .5) : 84, old = bHeld;
+    else { int note = bNote(&s), vel = lvlVel(s.a ? 90 + (int)(37 * bk[5] + .5) : 84, bk[7]), old = bHeld;
       if (old != note) { bHeld = note; m3(0xB0 | ch, 65, old < 0 ? 0 : 127); m3(0x90 | ch, note, vel); if (old >= 0) m3(0x80 | ch, old, 0); }
       n = h ? -1 : note; }
     if (n >= 0) { bOffN = n; bOffT = bGrid + dur * 55 / 100; }
@@ -132,7 +133,7 @@ static const char* KITN[8] = {"KICK", "SNARE", "CLAP", "CLOSED HAT", "OPEN HAT",
 static const int KITNO[8] = {36, 38, 39, 42, 46, 41, 45, 49};
 static const COLORREF KITC[8] = {RGB(0xe8, 0x32, 0x3c), RGB(0xf2, 0x8c, 0x1c), RGB(0xe0, 0xb0, 0x10), RGB(0x27, 0xa6, 0x5a),
                                  RGB(0x1f, 0xb3, 0xc4), RGB(0x2f, 0x7d, 0xe1), RGB(0x6b, 0x4f, 0xd6), RGB(0xd9, 0x46, 0x8f)};
-static int dv[8][16], dMute[8], dCh = 9;          /* channel 10: Rosetta 0.52+ plays RS DRUMS there next to the selected program (OG 12-27) */ static double dBpm = 120, dSw = 50;
+static int dv[8][16], dMute[8], dCh = 9;          /* channel 10: Rosetta 0.52+ plays RS DRUMS there next to the selected program (OG 12-27) */ static double dBpm = 120, dSw = 50, dLvl = 1;
 static volatile int dRun = 0, dStepNow = -1;
 static void dDemo(void) {
   int i; memset(dv, 0, sizeof dv);
@@ -153,7 +154,7 @@ static void drumTick(int64_t t) {
   if (t - when > 200000) { grid = t; when = t; }
   { int ch = dCh; int64_t gate = dur / 2 < 80000 ? dur / 2 : 80000;
     for (i = 0; i < 8; i++) {
-      int v = dVel(dv[i][k % 16]); if (!v || dMute[i]) continue;
+      int v = dVel(dv[i][k % 16]); if (!v || dMute[i]) continue; v = lvlVel(v, dLvl);
       for (j = 0; j < nOff; j++) if (off[j].n == KITNO[i] && off[j].ch == ch) { m3(0x80 | ch, KITNO[i], 0); off[j] = off[--nOff]; break; }   /* the same drum again: let go first */
       m3(0x90 | ch, KITNO[i], v);
       if (nOff < 16) { off[nOff].n = KITNO[i]; off[nOff].ch = ch; off[nOff].t = when + gate; nOff++; }
@@ -163,12 +164,12 @@ static void drumTick(int64_t t) {
 static DWORD WINAPI clockThread(LPVOID u) { (void)u; for (;;) { int64_t t = usNow(); bassTick(t); drumTick(t); Sleep(1); } return 0; }
 
 /* ---- 303 page ---- */
-static RECT bKnG, bGridG, bPlay, bNew, bClr, bPatR[4], bChR, bLenR, bCell[4][16]; static POINT bKnP[7]; static int bColL;
+static RECT bKnG, bGridG, bPlay, bNew, bClr, bPatR[4], bChR, bLenR, bCell[4][16]; static POINT bKnP[8]; static int bColL;
 static int bDragK = -1, bDragN = -1, bDragY = 0, bFrom = 0, bMoved = 0;
 static void bLayout(int w, int h) {
   int j, r, x0, top = 44 + 12, cw, y; (void)h;
-  SetRect(&bKnG, 24, top, 24 + 7 * 88 + 16, top + 128);
-  for (j = 0; j < 7; j++) { bKnP[j].x = 24 + 8 + 44 + j * 88; bKnP[j].y = top + 66; }
+  SetRect(&bKnG, 24, top, 24 + 8 * 80 + 16, top + 128);
+  for (j = 0; j < 8; j++) { bKnP[j].x = 24 + 8 + 40 + j * 80; bKnP[j].y = top + 66; }
   x0 = bKnG.right + 16;
   SetRect(&bPlay, x0, top + 14, x0 + 110, top + 54); SetRect(&bNew, x0 + 120, top + 14, x0 + 230, top + 54); SetRect(&bClr, x0 + 240, top + 14, x0 + 350, top + 54);
   for (j = 0; j < 4; j++) SetRect(&bPatR[j], x0 + j * 58, top + 76, x0 + j * 58 + 52, top + 110);
@@ -183,10 +184,10 @@ static void bLayout(int w, int h) {
 static void bDraw(HDC d) {
   int j, r, run = bRun; char t[32]; RECT q; static const char* RN[4] = {"NOTE", "OCTAVE", "ACCENT", "SLIDE"};
   xpGroup(d, &bKnG, "BASS LINE");
-  for (j = 0; j < 7; j++) {
+  for (j = 0; j < 8; j++) {
     textAt(d, bKnP[j].x, bKnP[j].y - 46, BKN[j], RGB(0, 0, 0), fUiB);
     xpKnob(d, bKnP[j].x, bKnP[j].y, 24, bk[j], bDragK == j);
-    if (j == 0) sprintf(t, bTune() > 0 ? "+%d" : "%d", bTune()); else if (j == 6) sprintf(t, "%d BPM", bBpm()); else sprintf(t, "%d", (int)(bk[j] * 100 + .5));
+    if (j == 0) sprintf(t, bTune() > 0 ? "+%d" : "%d", bTune()); else if (j == 6) sprintf(t, "%d BPM", bBpm()); else if (j == 7) sprintf(t, "%d%%", (int)(bk[7] * 100 + .5)); else sprintf(t, "%d", (int)(bk[j] * 100 + .5));
     textAt(d, bKnP[j].x, bKnP[j].y + 32, t, RGB(0x30, 0x30, 0x30), fUi);
   }
   xpBtn(d, &bPlay, run ? "STOP" : "PLAY", run ? 2 : 0); xpBtn(d, &bNew, "NEW RIFF", 0); xpBtn(d, &bClr, "CLEAR", 0);
@@ -217,12 +218,12 @@ static void bNewRiff(void) {
 }
 static int bDown(POINT pt, int right) {
   int j, r;
-  for (j = 0; j < 7; j++) if (nearP(pt, bKnP[j], 28)) { bDragK = j; bDragY = pt.y; return 1; }
+  for (j = 0; j < 8; j++) if (nearP(pt, bKnP[j], 28)) { bDragK = j; bDragY = pt.y; return 1; }
   if (PtInRect(&bPlay, pt)) { bRun = !bRun; setStatus(bRun ? "The 303 plays on the S2000 (CH box). Pick an RS sound there: slides need Rosetta 0.39C+." : "Stopped."); return 1; }
   if (PtInRect(&bNew, pt)) { bNewRiff(); return 1; }
   if (PtInRect(&bClr, pt)) { memset(bp[bPat], 0, sizeof bp[bPat]); return 1; }
   for (j = 0; j < 4; j++) if (PtInRect(&bPatR[j], pt)) { bPat = j; return 1; }
-  if (PtInRect(&bChR, pt)) { bCh = (bCh + (right ? 15 : 1)) & 15; return 1; }
+  if (PtInRect(&bChR, pt)) { char m[120]; bCh = (bCh + (right ? 15 : 1)) & 15; sprintf(m, bCh ? "CH %d: only a program set to MIDI channel %d (or OMNI) plays it. The RS programs listen on CH 1, CH 10 = RS DRUMS." : "CH 1: the RS programs play here.", bCh + 1, bCh + 1); setStatus(m); return 1; }
   if (PtInRect(&bLenR, pt)) { bLen = right ? (bLen > 1 ? bLen - 1 : 16) : (bLen < 16 ? bLen + 1 : 1); return 1; }
   for (r = 0; r < 4; r++) for (j = 0; j < bLen; j++) if (PtInRect(&bCell[r][j], pt)) {
     BS* s = &bp[bPat][j];
@@ -240,16 +241,16 @@ static void bMove(POINT pt) {
 }
 static void bUp(void) { if (bDragN >= 0 && !bMoved) { BS* s = &bp[bPat][bDragN]; s->on = s->on == 0 ? 1 : s->on == 1 ? 2 : 0; } bDragN = -1; bDragK = -1; }
 static int bWheel(POINT pt, int s) {
-  int j; for (j = 0; j < 7; j++) if (nearP(pt, bKnP[j], 28)) { knobDrag(&bk[j], s, 0, 1, .02); return 1; }
+  int j; for (j = 0; j < 8; j++) if (nearP(pt, bKnP[j], 28)) { knobDrag(&bk[j], s, 0, 1, .02); return 1; }
   for (j = 0; j < bLen; j++) if (PtInRect(&bCell[0][j], pt)) { BS* b = &bp[bPat][j]; b->p = clampi(b->p + s, 0, 12); b->on = 1; return 1; }
   return 0;
 }
 
 /* ---- DRUMS page ---- */
-static RECT dKnG, dGridG, dPlay, dClr, dDemoR, dChR, dName[8], dCell[8][16]; static POINT dKnP[2]; static int dDragK = -1, dDragY;
+static RECT dKnG, dGridG, dPlay, dClr, dDemoR, dChR, dName[8], dCell[8][16]; static POINT dKnP[3]; static int dDragK = -1, dDragY;
 static void dLayout(int w, int h) {
   int top = 44 + 12, r, j, x0, cw, rh;
-  SetRect(&dKnG, 24, top, 24 + 2 * 100 + 16, top + 128); dKnP[0].x = 24 + 8 + 50; dKnP[1].x = 24 + 8 + 150; dKnP[0].y = dKnP[1].y = top + 66;
+  SetRect(&dKnG, 24, top, 24 + 3 * 100 + 16, top + 128); dKnP[0].x = 24 + 8 + 50; dKnP[1].x = 24 + 8 + 150; dKnP[2].x = 24 + 8 + 250; dKnP[0].y = dKnP[1].y = dKnP[2].y = top + 66;
   x0 = dKnG.right + 16;
   SetRect(&dPlay, x0, top + 14, x0 + 110, top + 54); SetRect(&dClr, x0 + 120, top + 14, x0 + 230, top + 54); SetRect(&dDemoR, x0 + 240, top + 14, x0 + 350, top + 54);
   SetRect(&dChR, x0, top + 76, x0 + 110, top + 110);
@@ -268,6 +269,8 @@ static void dDraw(HDC d) {
   sprintf(t, "%.1f BPM", dBpm); textAt(d, dKnP[0].x, dKnP[0].y + 32, t, RGB(0x30, 0x30, 0x30), fUi);
   textAt(d, dKnP[1].x, dKnP[1].y - 46, "SWING", RGB(0, 0, 0), fUiB); xpKnob(d, dKnP[1].x, dKnP[1].y, 24, (dSw - 50) / 25, dDragK == 1);
   sprintf(t, "%d%%", (int)(dSw + .5)); textAt(d, dKnP[1].x, dKnP[1].y + 32, t, RGB(0x30, 0x30, 0x30), fUi);
+  textAt(d, dKnP[2].x, dKnP[2].y - 46, "LEVEL", RGB(0, 0, 0), fUiB); xpKnob(d, dKnP[2].x, dKnP[2].y, 24, dLvl, dDragK == 2);
+  sprintf(t, "%d%%", (int)(dLvl * 100 + .5)); textAt(d, dKnP[2].x, dKnP[2].y + 32, t, RGB(0x30, 0x30, 0x30), fUi);
   xpBtn(d, &dPlay, run ? "STOP" : "PLAY", run ? 2 : 0); xpBtn(d, &dClr, "CLEAR", 0); xpBtn(d, &dDemoR, "DEMO BEAT", 0);
   sprintf(t, "CH %d", dCh + 1); xpBtn(d, &dChR, t, 0);
   xpGroup(d, &dGridG, "PATTERN  (click = on/off, right-click = accent / soft, click a name = mute)");
@@ -283,7 +286,7 @@ static void dDraw(HDC d) {
 }
 static int dDown(POINT pt, int right) {
   int r, j;
-  for (j = 0; j < 2; j++) if (nearP(pt, dKnP[j], 28)) { dDragK = j; dDragY = pt.y; return 1; }
+  for (j = 0; j < 3; j++) if (nearP(pt, dKnP[j], 28)) { dDragK = j; dDragY = pt.y; return 1; }
   if (PtInRect(&dPlay, pt)) { dRun = !dRun; setStatus(dRun ? "The drums play on the S2000 (CH box): a kit with KICK on C1 (36), SNARE on D1 (38)..." : "Stopped."); return 1; }
   if (PtInRect(&dClr, pt)) { memset(dv, 0, sizeof dv); return 1; }
   if (PtInRect(&dDemoR, pt)) { dDemo(); return 1; }
@@ -295,8 +298,8 @@ static int dDown(POINT pt, int right) {
   }
   return 0;
 }
-static void dMove(POINT pt) { if (dDragK == 0) knobDrag(&dBpm, dDragY - pt.y, 40, 300, .5); if (dDragK == 1) knobDrag(&dSw, dDragY - pt.y, 50, 75, .2); if (dDragK >= 0) dDragY = pt.y; }
-static int dWheel(POINT pt, int s) { if (nearP(pt, dKnP[0], 28)) { knobDrag(&dBpm, s, 40, 300, 1); return 1; } if (nearP(pt, dKnP[1], 28)) { knobDrag(&dSw, s, 50, 75, 1); return 1; } return 0; }
+static void dMove(POINT pt) { if (dDragK == 0) knobDrag(&dBpm, dDragY - pt.y, 40, 300, .5); if (dDragK == 1) knobDrag(&dSw, dDragY - pt.y, 50, 75, .2); if (dDragK == 2) knobDrag(&dLvl, dDragY - pt.y, 0, 1, 1.0 / 170); if (dDragK >= 0) dDragY = pt.y; }
+static int dWheel(POINT pt, int s) { if (nearP(pt, dKnP[0], 28)) { knobDrag(&dBpm, s, 40, 300, 1); return 1; } if (nearP(pt, dKnP[1], 28)) { knobDrag(&dSw, s, 50, 75, 1); return 1; } if (nearP(pt, dKnP[2], 28)) { knobDrag(&dLvl, s, 0, 1, .02); return 1; } return 0; }
 
 /* ================================ SCOPE ================================ */
 /* The S2000's 32 voices (stage, loudness, channel, key) read from its memory over SCSI about 10 times a second, as the colour

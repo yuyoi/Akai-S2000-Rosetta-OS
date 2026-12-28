@@ -1,7 +1,7 @@
 """A fake colour panel for testing Rosetta PC without a SCSI card: serves the panel's /akai relay page on 127.0.0.1:80 and
 answers each SCSI command from the emulated S2000. MIDI over SCSI (09h on/off, 0Ch in -> the OS's MIDI-in ring, 0Dh count,
 0Eh fetch <- what the OS sends out of its UART), Rosetta's INQUIRY pages 0/3 (screen text + version, faked from the LCD),
-Akai's remote command 20h (accepted, ignored). Then:
+Akai's remote command 20h (13h = MIDI: played into the OS, the rest ignored). Then:
   rosetta_pc_32.exe --relay 127.0.0.1 --rawrelay --isos
   py -3.11 -I tools/lab/fakepanel.py build/X.img"""
 import os, sys, threading, re, time
@@ -47,8 +47,11 @@ def scsi(cdb, data):
             n = cdb[2] << 16 | cdb[3] << 8 | cdb[4]; b = bytes(out[:n]); del out[:n]
             if b: log.write("OUT " + b.hex() + "\n"); log.flush()
             return 0, b
-        if op == 0x20:                                    # Akai remote; 13h = two MIDI messages (cdb 2-4, data 0-2): logged, not played
-            if cdb[1] == 0x13: log.write("%.3f MIDI " % time.time() + bytes(cdb[2:5]).hex() + " " + bytes(data[:3]).hex() + "\n"); log.flush()
+        if op == 0x20:                                    # Akai remote; 13h = two MIDI messages (cdb 2-4, data 0-2): logged and played
+            if cdb[1] == 0x13:
+                log.write("%.3f MIDI " % time.time() + bytes(cdb[2:5]).hex() + " " + bytes(data[:3]).hex() + "\n"); log.flush()
+                for m in (bytes(cdb[2:5]), bytes(data[:3])):
+                    if m[0] & 0x80: ui.emu.midi_in(m)
             ui.ticks(1); return 0, b""
         if op == 0x00: return 0, b""
         return 1, b""
