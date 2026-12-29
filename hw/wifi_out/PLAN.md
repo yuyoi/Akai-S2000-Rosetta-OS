@@ -2,6 +2,8 @@
 
 > 💡 **Idea by JunksSmithWizard (yuyoi), 2026-12-28. NOT TESTED YET.** Nothing is built or measured:
 > this page is the plan. Same idea as the Wi-Fi output on the SP-808 Rosetta work.
+>
+> **12-29: JunksSmithWizard's SP-808 Wi-Fi output WORKS on one ESP alone, no RP chip.** That is the proof this box needs no RP either. The S2000 side itself is still untested.
 
 ## Where the audio is
 The IB-208P outputs board gets the 8 outs as one digital stream on P13 (main board, 34-pin ribbon, see ../ib208_clone/README.md):
@@ -23,7 +25,8 @@ The 4 DACs are PCM69A (18-bit). Only voices whose program sends them to an indiv
 - Still unknown: the bit clock speed (at least 4 x 18 x 44.1 kHz = 3.2 MHz; 4 x 24 or 4 x 32 slots would be 4.2 or 5.6 MHz) and which word clock edge feeds which out. The firmware measures both (see "The firmware tells what it sees").
 
 ## The box
-- **ESP32-S3 straight on P13** (JunksSmithWizard's pick, 12-28). The RP2040 stays the backup if the S3 can't keep up.
+- **One ESP32-S3 straight on P13, nothing else** (JunksSmithWizard's pick, 12-28). His SP-808 Wi-Fi output already runs this way on one ESP (tested 12-29), so no RP chip is needed.
+- **Last resort only**: if LISTEN shows the ESP dropping frames on the S2000, an RP2350 (Pico 2) or RP2040 captures P13 with PIO and hands the words to the ESP. Not planned, not needed so far.
 - **Capture**: the S3's LCD_CAM in camera mode, clocked BY the S2000: PCLK = 8BTCK (pin 18), D0 = LOUT (19), D1 = ROUT (20), D2 = I01WCK (22), D3 = I23WCK (23), D4-D7 tied to GND. DMA stores one byte per bit clock with all 4 lines in it, then the code finds each word clock's falling edge and reads the 18 bits before it. This works whatever the slot layout turns out to be, so no standard I2S format is needed.
 - **5 V to 3.3 V: resistor dividers if needed** (JunksSmithWizard's pick). The ESP32-S3's pins are not 5 V tolerant, and P13 is 5 V logic. One divider per line, 5 lines: **1 k from P13, 2 k to GND, the ESP pin at the middle** (5 V -> 3.33 V). That draws 1.7 mA from each line and keeps edges fast (~7 ns with 10 pF), plenty for a few MHz. GND: P13 pin 15 or 17 to the ESP's GND. A 74LVC245 on 3.3 V does the same job if the dividers turn out marginal.
 - **OPDETN (16)**: the S2000 may only send the stream when it sees an IB-208P (pin low). If the stream is silent without the board, tie 16 to GND.
