@@ -272,6 +272,16 @@ qat:    push ax
 play:   mov ax, [cs:box_in]
         cmp ax, [cs:box_out]
         je .r
+        mov al, [0x73DA]            ; 0.53: a whole box at once made the S2000 start the last notes of a burst
+        mov ah, al                  ; 0.2-0.55 s late (hw 12-29); 1 ms apart was on time. So: up to 4 at once,
+        sub al, [cs:ptick]          ; then one per 2 OS ticks (0.511 ms each). ptick = when the next may go
+        cmp al, 0xFE
+        jae .r                      ; 1-2 ticks early: not yet
+        cmp al, 6
+        jbe .go
+        sub ah, 6                   ; quiet for a while (or the counter went round): a budget of 4, no more
+        mov [cs:ptick], ah
+.go:    add byte [cs:ptick], 2
         cmp byte [0x7DF2], 0        ; the OS is inside its own MIDI input
         jne .r
         test byte [0x7BD3], 6       ; MIDI IN is in the middle of a SysEx
@@ -320,11 +330,11 @@ play:   mov ax, [cs:box_in]
         pop word [0x7BD3]
         pop es
         popa
-        jmp near play               ; the next one, until it is empty
+        jmp near play               ; the next one, if the budget allows
 .r:     retf
 
 ; ---- MIDI IN while MIDI over SCSI is on (DS = 0 in both)
-KQN     equ 200                     ; bytes: 64 ms of a full MIDI cable
+KQN     equ 176                     ; bytes: 56 ms of a full MIDI cable (0.53: was 200, room for the pacing)
 ; interrupt: al = a byte from the plug. ZF = 1: the OS takes it as always, 0: we have it
 keep:   test byte [0x7576], 1
         jz .r
@@ -406,6 +416,7 @@ switch: cmp al, [0x7576]
         or al, al
         retf
 
+ptick:  db 0
 kn:     dw 0
 ks:     times 5 db 0
 kq      equ $                       ; after us: the boot dragon's stack, free once the OS runs
