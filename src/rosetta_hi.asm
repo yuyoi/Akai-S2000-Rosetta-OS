@@ -161,6 +161,81 @@ apply:  pushf                 ; 0.34 fix (12-18): no interrupts while the OS cod
 .r:     popf
         ret
 
+; every hook back to its stock bytes (only where it still holds ours), for SAVE OS below
+unapply:
+        pushf
+        cli
+        mov si, patches
+.p:     mov ax, [cs:si]
+        or ax, ax
+        jz .r
+        mov es, ax
+        mov di, [cs:si + 2]
+        mov cl, [cs:si + 4]
+        xor ch, ch
+        add si, 5             ; si = the stock bytes, si + cx = ours
+        push si
+        push di
+        push cx
+        mov bx, si
+        add bx, cx
+.cmp:   mov al, [cs:bx]
+        cmp al, [es:di]
+        jne .skip
+        inc bx
+        inc di
+        loop .cmp
+        pop cx
+        pop di
+        pop si
+        push si
+        push cx
+.cp:    mov al, [cs:si]
+        mov [es:di], al
+        inc si
+        inc di
+        loop .cp
+        pop cx
+        pop si
+        jmp .nx
+.skip:  pop cx
+        pop di
+        pop si
+.nx:    add si, cx
+        add si, cx
+        jmp .p
+.r:     popf
+        ret
+
+; 0FE4:998E, the start of SAVE OS (save type "System"), from its 5-byte `mov byte [8690],0`. The OS in RAM carries
+; our hooks, so an OS saved like that jumped into 4000 at the next boot before this code was loaded (emulator 12-29:
+; fetch at 4000:FFD9, every boot = the dragon and nothing else; Looney's "save summons a dragon"). So: take every
+; hook out, run the stock save, put them back.
+save_os:
+        add sp, 4             ; drop the far return (0FE4:9993): the rest of the save runs from here
+        mov byte [0x8690], 0  ; the stock instruction (DS = 0, as at the site)
+        pusha
+        push es
+        call unapply
+        pop es
+        popa
+        push cs
+        push word .back
+        push word RETF_0FE4   ; the save's near ret lands on a retf in 0FE4 -> .back
+        push word 0x0FE4
+        push word 0x9993
+        retf
+.back:  pushf
+        pusha
+        push es
+        call apply
+        pop es
+        popa
+        popf
+        push word 0x0FE4
+        push word 0x9A62      ; the save's own `ret` (CF as it left it): back to its caller
+        retf
+
 patches:
         dw 0x2345, 0x5377     ; a voice's dry L/R (reg 7 word 0, 2345:536C-5387): `ja 5384` -> 5380, where both the stock gate's
         db 1                  ; ways meet with ZF = 1 for "stereo mix off: no dry" ...
@@ -278,6 +353,11 @@ patches:
         db 0xE4, 0x50, 0x90, 0x90, 0x90
         db 0x9A
         dw 0x0058, HI_SEG
+        dw 0x0FE4, 0x998E     ; SAVE OS: mov byte [8690],0  ->  save_os (the saved OS without our hooks)
+        db 5
+        db 0xC6, 0x06, 0x90, 0x86, 0x00
+        db 0x9A
+        dw save_os, HI_SEG
         dw 0
 
 ; ---------------------------------------------------------------------------------------------

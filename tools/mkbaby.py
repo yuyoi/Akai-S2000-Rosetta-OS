@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 OS_BLOCK, OS_SIZE = 17, 0x40000
-VERSION = "0.52"
+VERSION = "0.53"
 LINE = "C"                            # the colour screen's own line (git branch colour, from 0.34); "" = the normal one
 NAME = VERSION + LINE                 # 0.37C
 SHORT = NAME.replace(".", "") if LINE else NAME          # where there is room for 12 characters only
@@ -32,7 +32,7 @@ LOAD_SEG = 0x3E02                     # hi-code loader (src/rosetta_load.asm) in
 LOAD_SPAN = 0x1E0                     # up to the dragon (0x3E200)
 LCD_WAIT = 0x1CA                      # LOAD_SEG: busy wait with a time limit (src/rosetta_load.asm), so no LCD is needed
 PANEL_SEG = 0x3E48                    # the colour panel's side (src/rosetta_panel.asm) at linear 0x3E480: after the dragon's code
-PANEL_SPAN = 0x438                    # code (0x438 = the real room: 0.49J); the 200 bytes after it are a buffer once the OS runs, and all of it stays
+PANEL_SPAN = 0x450                    # code (0x438 till 0.52; 0.53: +24 from KQN 200 -> 176); the KQN bytes after it are a buffer once the OS runs, and all of it stays
 #                                         under the boot dragon's stack (it starts at 0x3EA00; the dragon runs first)
 VERSION_W = "0x%02d%02d" % tuple(int(x) for x in VERSION.split("."))
 # stock LCD access: in al,62h / test al,80h / jnz back (forever) / push ax / pop ax / ...
@@ -333,7 +333,7 @@ def main():
     lo = lin(PANEL_SEG, 0)
     assert len(blob) <= lo - lin(DRAGON_SEG, 0), "the dragon runs into the panel code"
     pn = nasm_blob(os.path.dirname(os.path.abspath(prefix)), "rosetta_panel.asm", [*SEGS, f"-DVERSION_W={VERSION_W}", f"-DLINE_CH={ord(LINE or chr(0))}"])
-    assert len(pn) <= PANEL_SPAN and lo + len(pn) + 200 + 128 <= lin(MENU_SEG, 0), len(pn)
+    assert len(pn) <= PANEL_SPAN and lo + len(pn) + 176 + 128 <= lin(MENU_SEG, 0), len(pn)   # 176 = KQN in rosetta_panel.asm
     osb[lo:lo + len(pn)] = pn
     print(f"  {lo:#07x}  panel blob {len(pn)} B (PANEL_SEG {PANEL_SEG:04x}:0000)")
     lo = lin(DRAGON_SEG, 0)
