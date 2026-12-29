@@ -272,9 +272,9 @@ qat:    push ax
 play:   mov ax, [cs:box_in]
         cmp ax, [cs:box_out]
         je .r
-        mov al, [0x73DA]            ; 0.53: a whole box at once made the S2000 start the last notes of a burst
-        mov ah, al                  ; 0.2-0.55 s late (hw 12-29); 1 ms apart was on time. So: up to 4 at once,
-        sub al, [cs:ptick]          ; then one per 2 OS ticks (0.511 ms each). ptick = when the next may go
+        mov al, [0x73DA]            ; 0.53: up to 4 at once, then one per 2 OS ticks (0.511 ms each), like a MIDI
+        mov ah, al                  ; cable. ptick = when the next may go. (The late notes of 8 at once on hw 12-29
+        sub al, [cs:ptick]          ; were the test program's 6-note polyphony, voices 20-31, not this; kept anyway)
         cmp al, 0xFE
         jae .r                      ; 1-2 ticks early: not yet
         cmp al, 6
