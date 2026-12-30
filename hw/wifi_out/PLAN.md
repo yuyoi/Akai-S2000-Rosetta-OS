@@ -18,6 +18,8 @@ The IB-208P outputs board gets the 8 outs as one digital stream on P13 (main boa
 
 The 4 DACs are PCM69A (18-bit). Only voices whose program sends them to an individual out are in this stream; the main stereo mix is not.
 
+Effects on the main mix belong in the EB16 slot (J13), not here: see [ESP DSP](../esp_dsp/README.md) (a theoretical concept).
+
 ## What the chip spec says (PCM69A datasheet, Burr-Brown)
 - Each word is **18 bits, two's complement, MSB first**. Bits shift in on the **rising edge of the bit clock**, and the DAC takes the last 18 bits on the **falling edge of its word clock**.
 - All 4 DACs share the bit clock and the two data lines; only the word clock differs (I01, inverted I01, I23, inverted I23). So in one sample period each data line carries **4 words, one per DAC**, and each DAC grabs its own when its word clock falls. The other DAC of a pair takes its word at the opposite edge.
