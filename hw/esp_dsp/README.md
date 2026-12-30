@@ -65,14 +65,15 @@ through (a bypass).
 3. Only then: pass the audio straight through (F = U) and check the S2000 sounds the same. Effects come after that.
 
 ## Circuit (theory, through-hole)
-One ESP32-S3 N16R8 DevKitC-1 and a small perfboard. Not 1,700 dividers: **4**.
+One ESP32-S3 N16R8 DevKitC-1 and a small perfboard: 4 dividers (4 x 1k + 4 x 2k) and 2 x 47R. No chips.
 
 - **In, 5 V -> 3.3 V:** a 1k from the Akai line, a 2k to GND, the ESP pin in the middle (3.33 V).
   - J13 13 F0OUT -> GPIO 4. J13 12 F1OUT -> GPIO 5. J13 37 USYNC -> GPIO 6. P13 18 8BTCK -> GPIO 7.
-- **Out, 3.3 V -> 5 V:** one 74HCT125 (DIP-14) on the Akai's +5 V, then 47R into the Akai.
-  - GPIO 15 -> pin 2 (1A), pin 3 (1Y) -> J13 39 U0IN. GPIO 16 -> pin 12 (4A), pin 11 (4Y) -> J13 38 U1IN.
-  - GPIO 17 -> pins 1 and 13 (1OE, 4OE), with a 10k up to the ESP's 3V3: the outputs stay OFF while the ESP boots.
-  - Pins 4, 10 (2OE, 3OE) -> +5 V. Pins 5, 9 (2A, 3A) -> GND. Pins 6, 8 empty. Pin 14 +5 V, pin 7 GND, 100nF across.
+- **Out: no level shifter.** GPIO 15 -> 47R -> J13 39 U0IN. GPIO 16 -> 47R -> J13 38 U1IN.
+  The manual's pin table shows U0IN/U1IN go straight into the voice chip (L7A1045 pins 108/109), but gives no
+  thresholds. A 5 V CMOS input is only promised to see a high from 3.5 V; most switch near 2.5 V, so 3.3 V will very
+  likely do, with a small margin. It can't hurt the chip. While the ESP boots its pins float, the same as an empty
+  slot. **Plan B**, only if the pass-through test crackles: a 74HCT125 on +5 V between GPIO 15/16 and the 47Rs.
 - **Power:** J13 2 (+5 V) -> ESP 5V, J13 3 (GND) -> ESP GND, 470uF at the ESP. Wi-Fi peaks are ~0.5 A: check the
   Akai's 5 V can spare it (an EB16 draws a few hundred mA too).
 - Both I2S units of the S3 as slaves on the same bit clock and USYNC: I2S0 = F0 in / U0 out, I2S1 = F1 in / U1 out.
@@ -84,7 +85,7 @@ One ESP32-S3 N16R8 DevKitC-1 and a small perfboard. Not 1,700 dividers: **4**.
 | MCK (FX chip pin "FS768M") | 768 fs = 33.87 MHz |
 | 8BTCK, if it is MCK / 8 | 96 fs = 4.23 MHz, bit 236 ns |
 | 1k/2k divider into ~10 pF | 3.33 V high (ESP needs 2.48), 1.7 mA, tau 6.7 ns: 4.23 MHz is fine (17 tau per half bit). At 33.9 MHz only 89 %: MCK would need 330/680 |
-| HCT125 out | its input sees 3.3 V as high (needs 2.0), ~20 ns delay of a 118 ns half bit |
+| Out, straight | 3.3 V high into a 5 V input: promised high is 3.5 V, typical switch point ~2.5 V |
 | ESP time | 240 MHz / 44.1 kHz = 5,442 cycles per sample frame on the free core |
 | Delay memory | ~2.3 s mono in SRAM (float), ~91 s mono in the 8 MB PSRAM (16-bit) |
 | Latency | 32-sample DMA blocks: in 0.73 + out 0.73 + work = ~2.2 ms, fixed |
