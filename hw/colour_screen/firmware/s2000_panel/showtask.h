@@ -9,8 +9,15 @@
 #if __has_include("dragon_pics.h")                                    // the error screen: DRAGON WAS HERE (her pictures, private, like her_clip.h)
 #include "dragon_error.h"
 #define HAVE_DRAGON 1
+#if __has_include("wild_pics.h")                                      // the joke one, for /oops
+#include "dragon_wild.h"
+#define HAVE_WILD 1
+#endif
 #else
 #define HAVE_DRAGON 0
+#endif
+#ifndef HAVE_WILD
+#define HAVE_WILD 0
 #endif
 
 extern Screen tft;
@@ -21,14 +28,21 @@ volatile bool want = false, busy = false, boot = true, still = false;      // bo
 volatile bool dance = false; char line[17] = "                ";                // dance = that screen instead, line = the S2000's first line
  volatile int fps10 = 0, drawUs = 0; bool ok = false, quick = false;
 const char* volatile oops = nullptr;                                  // the reason, in words: the error screen instead (led::why)
+volatile bool wild = false;                                           // with oops: the joke one (/oops), nothing is wrong
 
 static TaskHandle_t helper = nullptr, mainTask = nullptr; static volatile int helpStrip; static uint16_t* volatile helpTo;
 static inline void swap(uint16_t* p, int h) { uint32_t* w = (uint32_t*)p; for (int i = 0; i < show::W * h / 2; i++) { uint32_t v = w[i]; w[i] = (v & 0x00FF00FF) << 8 | (v >> 8 & 0x00FF00FF); } }
 static inline int rows(int s) { return min(show::SH, show::H - s * show::SH); }
-static const char* volatile errWhy = nullptr; static volatile uint32_t errMs = 0;      // this picture's, the same for both cores
+static const char* volatile errWhy = nullptr; static volatile uint32_t errMs = 0; static volatile bool errWild = false;      // this picture's, the same for both cores
 static inline void strip(int s, uint16_t* p, bool core0) {
 #if HAVE_DRAGON
-  if (errWhy) { dragonerr::strip(s * show::SH, rows(s), p, errMs, errWhy); swap(p, rows(s)); return; }
+  if (errWhy) {
+#if HAVE_WILD
+    if (errWild) dragonerr::strip2(s * show::SH, rows(s), p, errMs, errWhy); else
+#endif
+    dragonerr::strip(s * show::SH, rows(s), p, errMs, errWhy);
+    swap(p, rows(s)); return;
+  }
 #endif
   if (core0) show::core0::strip(s, p); else show::core1::strip(s, p);
   swap(p, rows(s));
@@ -62,12 +76,12 @@ void run(void*) {
     if (still && !boot && !show::news && !dance && !why) { busy = false; delay(20); continue; }
     busy = true; if (!want) continue;
     uint32_t now = millis();
-    if (why && !errWhy) errFrom = now;                                // the error begins: its animation from the start
+    if (why && (!errWhy || wild != errWild)) errFrom = now;                                // the error begins: its animation from the start
     if (!why && errWhy) { errWhy = nullptr; in = false; }             // over: the page again, standing still
     if (boot || !in) { t0 = now - (boot ? 0 : (uint32_t)(show::LEN * 1000) + 1); from = now; n = 0; in = true; boot = false; }
     bool d = dance; if (d != danced) { danced = d; from = now; n = 0; if (d) { show::noteOut = show::noteIn; show::hush = true; } else if (!boot) t0 = now - (uint32_t)(show::LEN * 1000) - 1; }
     uint32_t a = micros(), wait = 0;
-    if (why) { errWhy = why; errMs = now - errFrom; still = false; }  // keeps moving as long as it lasts
+    if (why) { errWild = wild; errWhy = why; errMs = now - errFrom; still = false; }  // keeps moving as long as it lasts
     else {
       show::news = false; still = !d && now - t0 > show::LEN * 1000;        // this picture is the last one for now
       if (d) show::dance(now, line); else show::frame((now - t0) / 1000.f);

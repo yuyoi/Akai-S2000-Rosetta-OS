@@ -464,12 +464,12 @@ void loop() {
   if (showed != shows()) { showed = shows(); showtask::dance = showed == 2; String s = "show " + String(showed); ws.tell(s); }
   // Something is wrong (led::why, or /oops): DRAGON WAS HERE and the reason, over the S2000's text, the home page and her dance.
   // Not over the boot screen, an update, or a view picked with the button (FIT, COLOURS, INFO, SCOPE: for looking into it).
-  bool test = oopsTest && millis() - oopsTest < 20000; const char* bad = HEADLESS ? nullptr : test ? "the Akai is fine. you just like this, huh?" : led::why();      // /oops: a joke, nothing is wrong
+  bool test = oopsTest && millis() - oopsTest < 20000; const char* bad = HEADLESS ? nullptr : test ? "The Akai is fine. You just like this, huh?" : led::why();      // /oops: a joke, nothing is wrong
   bool oops = bad && (view == LIVE || view == HOME || view == DANCE || (view == SHOW && showtask::still));
   static bool wasOops = false; if (wasOops && !oops) redraw = true; wasOops = oops;
   bool play = (view == SHOW || view == DANCE || view == HOME || oops) && fwupdate::kb < 0;
 #if !HEADLESS
-  showtask::oops = oops ? bad : nullptr;
+  showtask::wild = test; showtask::oops = oops ? bad : nullptr;
   akai::wantFx = view == HOME; if (view == HOME) homeFill();
   if (view == DANCE) {
     static uint32_t wrote = 0; wavebox::mem = scsi::disk.mem; for (int i = 0; i < 16; i++) showtask::line[i] = lcd.at(i, 0);
