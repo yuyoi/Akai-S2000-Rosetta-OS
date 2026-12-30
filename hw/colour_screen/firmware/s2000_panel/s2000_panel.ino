@@ -34,10 +34,11 @@ static String jsErr;   // what old browsers told /jserr
 #include "wires.h"
 #if HEADLESS
 #include "noshow.h"
-#include "led.h"
 #else
 #include "showtask.h"
 #endif
+#include "led.h"                                     // the light (headless), or what picks the error screen
+static uint32_t oopsTest = 0;                        // /oops: the error screen for 20 s, to see it
 
 #if ARDUINO_RUNNING_CORE != 0
 #error "Build with LoopCore=0 (use build.ps1)"
@@ -352,9 +353,8 @@ void setup() {
   scsi::begin(); store::begin(); seq::begin(); bass::begin();                     // early: the Akai calls its drives while it starts
   pinMode(PIN_BUTTON, INPUT_PULLUP);
   selfTest();
-#if HEADLESS
   led::begin();
-#else
+#if !HEADLESS
   Serial.printf("screen init: %s\n", tft.init() ? "sent" : "FAILED");
   tft.setRotation(TFT_ROTATION); tft.setBrightness(255);
 #endif
@@ -408,10 +408,12 @@ void setup() {
   http.on("/boot", [] { show1(SHOW); showtask::boot = true; http.send(200, "text/plain", "playing the boot screen\n"); });
   home::begin();
   ws.start(); ws.onEvent(onWs);
-#if HEADLESS
-  led::wifi = apUp; midi::heard = [](uint8_t, uint8_t v) { if (v) led::note = millis() | 1; };
+  led::wifi = apUp;
   http.on("/led", [] { http.send(200, "text/plain", led::words() + "\n"); });
+#if HEADLESS
+  midi::heard = [](uint8_t, uint8_t v) { if (v) led::note = millis() | 1; };
 #else
+  http.on("/oops", [] { oopsTest = millis() | 1; http.send(200, "text/plain", HAVE_DRAGON ? "the error screen for 20 s\n" : "this build has no error screen (no dragon_pics.h)\n"); });
   midi::heard = [](uint8_t n, uint8_t v) { if (showtask::dance) show::note(n, v); homeKeys[n % 24] = v ? 1 + v / 4 : 0; };
   show::colours = theme::glow; showtask::begin();
 #endif
@@ -421,9 +423,7 @@ void setup() {
 }
 
 void loop() {
-#if HEADLESS
   led::poll();
-#endif
   bool rs; uint8_t d;
   while (lcdtap::next(rs, d)) {
     if (demo) { demo = false; lcd.reset(); view = LIVE; redraw = true; }
@@ -462,8 +462,14 @@ void loop() {
     }
   }
   if (showed != shows()) { showed = shows(); showtask::dance = showed == 2; String s = "show " + String(showed); ws.tell(s); }
-  bool play = (view == SHOW || view == DANCE || view == HOME) && fwupdate::kb < 0;
+  // Something is wrong (led::why, or /oops): DRAGON WAS HERE and the reason, over the S2000's text, the home page and her dance.
+  // Not over the boot screen, an update, or a view picked with the button (FIT, COLOURS, INFO, SCOPE: for looking into it).
+  bool test = oopsTest && millis() - oopsTest < 20000; const char* bad = HEADLESS ? nullptr : test ? "the Akai is fine. you just like this, huh?" : led::why();      // /oops: a joke, nothing is wrong
+  bool oops = bad && (view == LIVE || view == HOME || view == DANCE || (view == SHOW && showtask::still));
+  static bool wasOops = false; if (wasOops && !oops) redraw = true; wasOops = oops;
+  bool play = (view == SHOW || view == DANCE || view == HOME || oops) && fwupdate::kb < 0;
 #if !HEADLESS
+  showtask::oops = oops ? bad : nullptr;
   akai::wantFx = view == HOME; if (view == HOME) homeFill();
   if (view == DANCE) {
     static uint32_t wrote = 0; wavebox::mem = scsi::disk.mem; for (int i = 0; i < 16; i++) showtask::line[i] = lcd.at(i, 0);
@@ -479,7 +485,7 @@ void loop() {
   }
 
   static uint32_t lit = 0;
-  if (!HEADLESS && kbShown < 0 && view == LIVE && (redraw || millis() - lit >= 8)) { lit = millis(); drawLive(); }      // all the letters 30 times a second
+  if (!HEADLESS && kbShown < 0 && view == LIVE && !oops && (redraw || millis() - lit >= 8)) { lit = millis(); drawLive(); }      // all the letters 30 times a second
   if (kbShown < 0 && (millis() - drawn >= 20 || redraw)) {            // 50 times a second at most
     drawn = millis();
     bool news = lcd.dirty || lcd.blink; lcd.dirty = false;

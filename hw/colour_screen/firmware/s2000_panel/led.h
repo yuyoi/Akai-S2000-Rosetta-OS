@@ -3,6 +3,7 @@
 //   connected              green   steady; every note from the phone switches it off for a moment
 //   something is wrong     red     fast blink (the link was there and is gone, no Rosetta on the Akai, no Wi-Fi, a crash or low voltage at the start: first minute)
 // At power-on: red, green, blue, a third of a second each = the light itself works. http://.../led says it in words.
+// With the colour screen there is no light (its pins are the screen's): why() only picks the error screen there.
 #pragma once
 #include "config.h"
 #include "akai.h"
@@ -23,12 +24,13 @@ static What what() { return why() ? BAD : akai::state == akai::READY ? GOOD : WA
 static void show(bool r, bool g, bool b, bool plain) { put(PIN_LED_R, r); put(PIN_LED_G, g); put(PIN_LED_B, b); put(PIN_LED_PLAIN, plain); }
 
 static void begin() {
-  for (int p : {PIN_LED_R, PIN_LED_G, PIN_LED_B, PIN_LED_PLAIN}) if (p >= 0) { pinMode(p, OUTPUT); put(p, false); }
+  if (HEADLESS) for (int p : {PIN_LED_R, PIN_LED_G, PIN_LED_B, PIN_LED_PLAIN}) if (p >= 0) { pinMode(p, OUTPUT); put(p, false); }
   auto r = esp_reset_reason(); badStart = r == ESP_RST_PANIC || r == ESP_RST_BROWNOUT || r == ESP_RST_TASK_WDT || r == ESP_RST_INT_WDT || r == ESP_RST_WDT;
 }
 static void poll() {                                                  // main loop
   uint32_t t = millis();
   if (akai::state != akai::AWAY) { linked = true; gone = 0; } else if (linked && !gone) gone = t | 1;
+  if (!HEADLESS) return;
   static uint32_t t0 = t; uint32_t a = t - t0;
   if (a < 1000) { show(a < 333, a >= 333 && a < 666, a >= 666, true); return; }
   What w = what(); bool slow = t % 1200 < 600, fast = t % 240 < 120, dark = note && t - note < 40;
