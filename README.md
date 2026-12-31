@@ -255,6 +255,8 @@ What worked for them:
 - A real floppy loads slowly: the dragon and "LOADING DISK..." take a while. A good boot then says
   `ROSETTA+ READY / SYNTH CC 20-25`.
 - **SAV writes to the floppy**, so the write-protect slider has to be closed (writable) to save knobs.
+  **⚠️ 0.25 - 0.53: put the Rosetta floppy back in before you turn SAV.** They write 1 KB onto whatever floppy is in the
+  drive, so a sounds floppy loses a bit of a sample. From 0.54 it only writes onto its own floppy and says `ERR` otherwise.
 
 Greaseweazle / KryoFlux should work too (they can write the `.hfe` directly) but haven't been reported yet.
 
@@ -268,21 +270,34 @@ stick to swap the instrument (more personalities are planned: docs/ideas.md).
 PERSONALITY=sampler python -I tools/mkbaby.py build/s2kos2.img template.hfe build/S2K_ROSETTA_SMP
 ```
 
-### Boot from a SCSI hard disk (0.31, untested on hardware)
+### Boot from SCSI: BlueSCSI, ZuluSCSI or a real drive 🧪 emulator only
 
-Requested by doktorhack and @conlannormington4659. Rosetta+ (the FX, SYNTH page, CCs) used to need the floppy:
-booted from a hard disk it said `ROSETTA+ FAILED`. From 0.31:
-1. Boot 0.31 from the Gotek / floppy once, as usual.
-2. SAVE → HDSK → pick the volume → type **System** (OPERATING SYSTEM) → GO. Rosetta's SAVE OS now writes 320 KB
-   (the stock 256 KB plus the Rosetta+ code), so the disk gets everything.
-3. Boot from the hard disk the same way you would with a stock OS saved there (no floppy in the drive). Rosetta looks for the floppy first, then
-   reads Rosetta+ from the first OS file in the current hard-disk volume (the stock OS's own file routine). A good
-   boot says `ROSETTA+ READY`.
+No floppy, no Gotek, no extra parts: Rosetta and its sounds in one disk image. Asked for by **doktorhack** and
+@conlannormington4659. Tested in the emulator with the S2000's own boot chip and a model of its SCSI chip, **not on a
+real S2000 yet**: please report what yours does.
 
-Notes: the OS file must be one saved by 0.31 or later (an older or stock OS file has no Rosetta+ part). The effect
-comes back as OFF after a hard-disk boot. The stock LOAD → OPERATING SYSTEM still loads only the first 256 KB, so
-it can't overrun memory with the bigger file. Emulator-tested only (the emulator has no SCSI chip, so the disk
-side was mocked): please report what your S2000 does.
+```bash
+python -I tools/mkhd.py build/S2K_ROSETTA.img       # -> "HD50_512 ROSETTA nnnC.hda", 60 MB
+```
+
+1. Copy it to the root of the SD card and keep the name (BlueSCSI: `HD5` = SCSI ID 5, `0` = LUN, `512` = block size).
+   The S2000 boots from **ID 5** only, so only one image on the card can have it.
+2. Take the floppy out and switch the S2000 on. `DRIVE NOT READY!` on the way is normal; it ends with `ROSETTA+ READY`.
+3. A hard disk's sounds don't load by themselves (stock behaviour): LOAD → HDSK → PAGE ▲ → GO → CLEAR.
+
+- **You have an image with your sounds already?** `mkhd.py S2K_ROSETTA.img --into MINE.hda` writes a copy of it with
+  Rosetta added, everything else untouched. `mkhd.py --check ANY.hda` says whether an image can boot, and why not.
+- **Your sounds on a second image:** rename it to `HD4...` and pick it with GLOBAL → PAGE ▲ twice → DISK+SCSI → HDISK ID.
+- **From the S2000 itself (0.53C or newer):** boot from the floppy once, then SAVE → HDSK → PAGE ▲ until **System** → GO →
+  SAVE. The other button there, WIPE, erases the whole volume, the OS too.
+- **SAV without a floppy:** turn SAV (it says `ERR`, that's fine: 0.54), then save the System as above. The knobs go along.
+
+If it says `ROSETTA+ FAILED / EXTRAS ARE OFF`, it's one of these:
+- the OS on the disk is **older than 0.31**: that one can't read its own extras from SCSI;
+- **0.31 - 0.53, copied from the floppy with a disk tool:** the file comes out 280 KB long and has to be 320 KB;
+- **0.31 - 0.53 with an ordinary floppy in the drive**, or an OS that was saved while HDISK ID wasn't 5.
+
+The last two are fixed in 0.54, and `mkhd.py` makes a right one from any version since 0.31.
 
 ### 90s sample CDs from an SD card (ZuluSCSI / BlueSCSI)
 
@@ -295,8 +310,6 @@ The S2000 loads Akai sample CDs over SCSI, and a SCSI emulator on an SD card sta
 - Your own WAVs: [Akai CD ISO Maker](https://github.com/yuyoi/AKAI-CD-ISO-MAKER) builds S1000/S3000 CD images
   from WAV / SFZ / SF2. Mac + PiSCSI users: Hucky's [S2000 Bridge](https://michaelsanois.github.io/s2000-bridge/)
   slices on the Mac and sends programs straight into the S2000 (works with Rosetta's recording and FX).
-
-Rosetta itself still boots from the floppy (Gotek or a real disk); booting it from SCSI is planned.
 
 ## Build your own features (the extra 64 KB)
 
@@ -337,8 +350,10 @@ The menu code (`src/rosetta_menu.asm` and friends, 5.6 KB) is full, so new featu
 Notes for anyone hacking an S2000 / S3000-family sampler (L7A1045 voice chip, V53 CPU). Details in
 [docs/FINDINGS.md](docs/FINDINGS.md).
 
-- **The boot ROM loads only 256 KB of OS.** No room left for big features. Way round: a tiny loader in the OS
-  reads more code from the boot floppy into CPU RAM the OS never uses (0x40000-0x4FFFF), after boot.
+- **The boot ROM starts only 256 KB of OS.** No room left for big features. Way round: a tiny loader in the OS
+  reads more code from the boot floppy into CPU RAM the OS never uses (0x40000-0x4FFFF), after boot. From 0.54 it doesn't
+  even have to: the boot ROM does *load* a longer file, it just leaves the rest at 0x90000, and the boot dragon picks it up
+  there (doktorhack's push: "move the 64 KB inside the firmware"). The same way from floppy and from SCSI.
 - **There's no FX chip without the EB16 board**, but the voice chip has a delay engine (one 1.49 s line, 30 taps)
   that the stock OS barely uses. We mapped it from a PC: SysEx backdoor + noise burst + deconvolution.
 - **One delay line = no series allpasses.** The reverbs are multi-tap and sound metallic. Real smooth reverbs need
@@ -402,6 +417,10 @@ It boots, and the FX, menus, sampling and synth layer work on a real S2000. Expe
 - 0.50C: **Multi stays on** (thanks Looney Tuney): the home / back key is the stock SINGLE key, so every trip back to HOME switched Multi play off, and after EFFECTS and back a multi played one sample. Now only back on HOME itself leaves Multi, and HOME shows `MULTI` while it's on. The normal build's MULTI key (the SYNTH page) no longer switches Multi play on behind it. 🧪 emulator only so far.
 - 0.50C: **RS DRUMS**, program 10: the trailer's drum kit on the GM drum keys, for the DRUMS page. WAVs in `sounds/rs_drums/`.
 - 0.50C: the boot screen says 0.50C (every 0.49 test build said 0.49C).
+- 0.53C: **SAVE OS** (SAVE, type System) saves an OS that boots again. Before, the saved one crashed after the dragon. 🧪 emulator only.
+- 0.54C: **one OS file for floppy and SCSI** (thanks doktorhack): the extra code is part of the OS file and comes in with it, so there is no `LOADING DISK...` any more, and a copy made with a disk tool boots too. 🧪 emulator only.
+- 0.54C: **SAV only writes onto its own floppy**. Before, it wrote 1 KB onto any floppy that was in the drive, a sounds disk too, and said OK. With no floppy or a write-protected one it now says `ERR`. 🧪 emulator only.
+- Tool: **`tools/mkhd.py`** makes a bootable disk image for BlueSCSI / ZuluSCSI, or puts Rosetta into yours. 🧪 emulator only.
 - Tool: **`tools/hotswap.py`** puts a new build into a running S2000 over the panel's Wi-Fi in about a minute, no floppy. A power-off brings back the one on the disk. ✅ on hardware (1 unit), used for 0.38C to 0.49C. It only swaps Rosetta builds whose files you have.
 
 ### The colour screen + phone panel: 🧪 partially tested

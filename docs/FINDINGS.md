@@ -345,7 +345,7 @@ Noise loop on voice 25, its dry L/R (reg7 word0) = 0, one tap fn1 gain 0.4 -> L 
 
 ## Boot chip IC12 and starting without the LCD (2026-12-19)
 
-- IC12 = 32 KB, runs from F800:0000, copies itself to RAM at 0 and continues at 000D:01F4. LCD code at 0x20E-0x2C3: 9 endless busy polls. It loads the first 256 KB of the OS file to 5000:0000, then a stub at 8000:FF00 copies it to 0 and jumps to 0:0050. No checksum check was found.
+- IC12 = 32 KB, runs from F800:0000, copies itself to RAM at 0 and continues at 000D:01F4. LCD code at 0x20E-0x2C3: 9 endless busy polls. It loads the OS file to 5000:0000 (all of its whole 64 KB pieces, not only 256 KB as we thought until 0.54), then a stub at 8000:FF00 copies it to 0 and jumps to 0:0050. No checksum check was found.
 - Emulator (`tools/rom_emu.py`): stock chip + LCD boots to the home page; stock chip without the LCD hangs at 0x27A with 0 floppy reads, as on hardware.
 - `tools/bootrom.py` patches a dump of your own chip; 0.35 does the same for the OS's 66 polls. Patched chip + 0.35 without the LCD reaches the home page. Confirmed on hardware 2026-12-19: LCD unplugged, the Gotek ends at T:14 (blocks 280-286, the end of the hi code) and PLAY sounds.
 - The OS reads the LCD back in 3 places (0x10BEB, 0x10C0B, 0x23FAA), only to restore what a popup or meter covered, so a missing LCD does no harm there.
@@ -498,3 +498,26 @@ H = 1 / (1 - a1 z^-1 - a2 z^-2), a1 split over two taps (one tap stops below 1.0
 - 2345:16C5 = es = keygroup [7674]; 2345:16DB = es = sample header [7639]; 0FE4:22F3 = relink zones by name.
 - The 2-column x 8-row front panel matrix has 15 switches: KR7 x KC1 is free (service manual p63; OS keymap
   2D95:0030 has 00 there = r7c0 in the emulator). A footswitch jack can go there (LATER.md).
+
+## Booting from SCSI, and the 64 KB inside the OS file (0.54, emulator, 2026-12-31)
+From the boot chip's code, and from running the original chip in tools/rom_emu.py against tools/scsi_emu.py (a disk + the MB89352).
+- **Order of the boot chip:** floppy, flash ROM, then SCSI and the floppy in turn. SCSI = ID 5 only, 512 or 1024 byte blocks, first
+  partition, first volume, the first folder entry of type 63h with 0Ah in byte 15. No checksum.
+- **It loads the whole file**, size >> 16 pieces of 64 KB to 5000:0000 up, then a stub at 8000:FF00 copies the first 256 KB to 0 and
+  jumps to 0:0050. So the fifth piece of a 320 KB file is left at **9000:0000**. The OS uses 9000:0000-2001 soon after its
+  start; the boot dragon runs before that and moves the hi code to 4000:0000. It checks the first word ("RS") and the last word
+  before the knobs block (HI_MARK, another one per version), and wipes the first, so a quick power off / on can't show an old one.
+- 9000:0000-FFFF is real RAM (hardware, 1 unit, read over SysEx: steady power-up patterns, no mirror of 1000, 5000 or D000).
+- The file on the floppy has to be a full 320 KB for it (the chip rounds down): mkbaby.py pads it.
+- What went wrong before 0.54, each seen in the emulator with the words on the screen (`ROSETTA+ FAILED / EXTRAS ARE OFF`):
+  0.28 has no SCSI path at all (0.31 brought it). A disk tool copies the floppy's OS file as 280 KB, and the loader read 64 KB
+  at 256 KB = past the end. With an ordinary floppy in the drive the loader took that one's blocks and gave up. An OS saved
+  while HDISK ID = 4 looks for its own file on ID 4: **[75E8] = the disk ID is saved inside the OS**.
+- **The OS's own start-up load** (0FE4:83BC, [75B7] = device: 0 floppy, 1 hard disk, 2 flash) loads sounds from floppy and flash, but
+  from a hard disk it only looks for a newer OS (0FE4:84C0-84F1).
+- **Hard disk layout:** 8 KB clusters, at most 7680 (60 MB) per partition; volumes at 0CAh (16 bytes each), FAT at 70Ah (4000h system, 8000h
+  end of a folder, C000h end of a file), sum of the header at 0C6h, partition table at 4400h, "TAGS" at 4600h. A volume of type 3 has a
+  2-cluster folder (510 entries), type 1 has one (126). tools/mkhd.py writes the same bytes as the S2000's own FORMAT.
+- FORMAT measures the disk by reading back the DMA address (port C004h) after each transfer.
+- **SAV and the FDC (0.54):** the raw call 1F50:00BB doesn't care which floppy is in, so SAV reads block 273 first (RSHI + this
+  version). Its errors come back as FE / FF, the values the SAV field uses for "..." and idle: that's why it never said ERR.
