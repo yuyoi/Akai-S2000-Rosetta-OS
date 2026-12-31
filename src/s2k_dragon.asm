@@ -32,11 +32,31 @@ start:
         mov sp, STACK_TOP
 %ifdef LOAD_SEG
 %include "lo_syms.inc"
+        ; 0.54: the OS file is 320 KB on every disk, so the boot chip (it loads whole 64 KB pieces to 5000:0000 up) has
+        ; left the hi code at 9000:0000, from floppy and SCSI alike. Take it now, the OS uses that RAM in a moment.
+        ; The first and the last word have to be right, and the first is wiped: a quick power off / on can't show an old
+        ; one. bx = the loader's state 0 + status: 4 = it's in place, 0 = the loader reads it from disk as before.
+        xor bx, bx
+        push 0x9000
+        pop ds
+        cmp word [0], 'RS'
+        jne .nohi
+        cmp word [HI_MARKAT], HI_MARK
+        jne .nohi
+        push HI_SEG
+        pop es
+        xor si, si
+        xor di, di
+        mov cx, HI_LEN / 2
+        rep movsw
+        mov [0], cx
+        mov bh, 4
+.nohi:
         ; an OS saved from RAM (SAVE OS, e.g. to a SCSI disk) carries the hi loader's state = running:
         ; every boot starts it from "not tried" so the hi code is found and initialised again
         mov ax, LOAD_SEG
         mov ds, ax
-        mov word [3], 0       ; state + status (src/rosetta_load.asm)
+        mov [3], bx           ; state + status (src/rosetta_load.asm)
         mov byte [LCD_WAIT + 2], 0x90   ; look for the LCD again
         ; ...and the menu code's FX state: its name table pointer aims at the hi code's FX bank, which isn't
         ; back yet, so the first home-page draw read junk and a junk byte jammed the OS's LCD text stream

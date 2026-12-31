@@ -1016,5 +1016,6 @@ int0_os:                      ; INT 0 -> 2345:170B, as the OS sets it at boot (e
         pop es
         ret
 
-        align 1024, db 0
+        times 1022 - ($ - $$) % 1024 db 0
+        dw HI_MARK            ; the boot dragon's second check that all of this is in RAM (0.54, s2k_dragon.asm)
 kn_blk:   times 1024 db 0     ; the saved knobs: its own floppy block, loaded with the code (rosetta_knobs.asm)

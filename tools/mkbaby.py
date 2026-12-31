@@ -12,7 +12,7 @@ import subprocess
 import sys
 
 OS_BLOCK, OS_SIZE = 17, 0x40000
-VERSION = "0.53"
+VERSION = "0.54"
 LINE = "C"                            # the colour screen's own line (git branch colour, from 0.34); "" = the normal one
 NAME = VERSION + LINE                 # 0.37C
 SHORT = NAME.replace(".", "") if LINE else NAME          # where there is room for 12 characters only
@@ -125,8 +125,10 @@ def lo_syms(build_dir, mapf):
         f.write("\n".join(out) + "\n")
 
 
-def build_dragon(build_dir):
-    """Assemble src/s2k_dragon.asm with the banner; returns the blob."""
+def build_dragon(build_dir, hi):
+    """Assemble src/s2k_dragon.asm with the banner; returns the blob. hi = the hi code it looks for at 9000:0000."""
+    at = len(hi) - 1024 - 2
+    assert struct.unpack_from("<H", hi, at)[0] == HI_MARK
     assert all(len(s) == 16 for s in BANNER), BANNER
     inc = os.path.join(build_dir, "dragon_banner.inc")
     with open(inc, "w") as f:
@@ -136,6 +138,7 @@ def build_dragon(build_dir):
     # speed: one delay step ~29 ms per DLY_OUTER unit on hw (0.04: DLY_OUTER=1 flew in ~1.5 s, "way too fast")
     defs = [f"-D{k}={os.environ[k]}" for k in ("DLY_OUTER", "HOLD_STEPS") if os.environ.get(k)]
     defs += [f"-DLOAD_SEG={LOAD_SEG:#x}", f"-DMENU_SEG={MENU_SEG:#x}", f"-DLCD_WAIT={LCD_WAIT:#x}", f"-DPANEL_SEG={PANEL_SEG:#x}"]   # reset the hi loader's state at every boot (SCSI-saved OS)
+    defs += [f"-DHI_SEG={HI_SEG:#x}", f"-DHI_LEN={len(hi):#x}", f"-DHI_MARKAT={at:#x}", f"-DHI_MARK={HI_MARK:#x}"]
     subprocess.run([NASM, "-f", "bin", "-o", out, *defs,
                     "-i", os.path.join(ROOT, "src") + sep, "-i", os.path.join(ROOT, "art") + sep,
                     "-i", build_dir + sep, os.path.join(ROOT, "src", "s2k_dragon.asm")], check=True)
@@ -240,8 +243,11 @@ PATCHES = [
 # in the code, and on hw it still held power-up junk after boot). The boot ROM loads only the first 256 KB of
 # the OS file (0.18 test), so the hi code goes on the floppy right after it (chained into the OS file) and
 # src/rosetta_load.asm reads it in on the first main-loop tick.
+# 0.54: the OS file is padded to 320 KB, so the boot chip (whole 64 KB pieces) loads the hi code itself, to 9000:0000,
+# and the boot dragon takes it from there. A disk tool that copies the file to a hard disk gets all of it, too.
 HI_SEG = 0x4000
 HI_BLOCK = OS_BLOCK + OS_SIZE // 1024
+HI_MARK = int(VERSION_W, 16) ^ 0x5AA5   # the word before the knobs block (src/rosetta_hi.asm)
 
 
 def hi_tables(build_dir):
@@ -270,7 +276,7 @@ def build_hi(build_dir):
         f.write("[map symbols rosetta_hi.map]" + chr(10))
     if os.path.exists(os.path.join(build_dir, "rosetta_hi.map")):
         os.remove(os.path.join(build_dir, "rosetta_hi.map"))
-    blob = nasm_blob(build_dir, "rosetta_hi.asm", [f"-DHI_VERSION={vw}", f"-DHI_BLOCK={HI_BLOCK}", *SEGS, "-P", pre])
+    blob = nasm_blob(build_dir, "rosetta_hi.asm", [f"-DHI_VERSION={vw}", f"-DHI_BLOCK={HI_BLOCK}", f"-DHI_MARK={HI_MARK:#x}", *SEGS, "-P", pre])
     assert blob[:4] == b"RSHI" and len(blob) <= 0x4C00, "hi code must stay below 0x44C00 (live reverse history from 4000:4C00 since 0.49 KEY REC, src/rosetta_lrev.asm)"
     return blob + bytes(-len(blob) % 1024)
 
@@ -329,7 +335,8 @@ def main():
         print(f"  {n} LCD sites -> {PANEL_SEG:04x}:{entry:04x}")
     assert LCD_POLL[:6] not in osb[:JUNK_LO], "an LCD poll that can hang is left"
     menu = build_menu(os.path.dirname(os.path.abspath(prefix)))   # first: writes lo_syms.inc for the dragon
-    blob = build_dragon(os.path.dirname(os.path.abspath(prefix)))
+    hi = build_hi(os.path.dirname(os.path.abspath(prefix)))
+    blob = build_dragon(os.path.dirname(os.path.abspath(prefix)), hi)
     lo = lin(PANEL_SEG, 0)
     assert len(blob) <= lo - lin(DRAGON_SEG, 0), "the dragon runs into the panel code"
     pn = nasm_blob(os.path.dirname(os.path.abspath(prefix)), "rosetta_panel.asm", [*SEGS, f"-DVERSION_W={VERSION_W}", f"-DLINE_CH={ord(LINE or chr(0))}"])
@@ -342,13 +349,12 @@ def main():
     lo = lin(MENU_SEG, 0)
     osb[lo:lo + len(menu)] = menu
     print(f"  {lo:#07x}  menu blob {len(menu)} B (MENU_SEG {MENU_SEG:04x}:0000)")
-    hi = build_hi(os.path.dirname(os.path.abspath(prefix)))
     ld = build_loader(os.path.dirname(os.path.abspath(prefix)), len(hi) // 1024)
     lo = lin(LOAD_SEG, 0)
     osb[lo:lo + len(ld)] = ld
     print(f"  {lo:#07x}  loader blob {len(ld)} B (LOAD_SEG {LOAD_SEG:04x}:0000, {len(hi) // 1024} KB from block {HI_BLOCK})")
     disk[os_off:os_off + OS_SIZE] = osb
-    extend_os(disk, hi)
+    extend_os(disk, hi.ljust(0x10000, b"\0"))      # whole 64 KB: see HI_SEG
     if os.environ.get("TESTKIT", "1") == "1":       # CLICK / NOISE BURST / BEEP 1K on the boot floppy
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         import testkit

@@ -63,8 +63,11 @@ def package(old, new, knobs):
             i += 1
         rec.append((a, bytes(new[a:(i + 1) & ~1])))
     menu = new[MENU:HI].rstrip(b"\0")
-    if old[MENU:HI] != new[MENU:HI]:                    # the same menu code needn't travel (it made 0.49J too big for the room)
+    diff = sorted({i & ~1 for i in range(MENU, HI) if old[i] != new[i]})
+    if len(diff) > 16:                                  # the same menu code needn't travel (it made 0.49J too big for the room)
         rec.append((MENU, menu + bytes(len(menu) & 1)))
+    else:
+        rec += [(i, bytes(new[i:i + 2])) for i in diff]                                        # only its version number (0.54)
     rec.append((HI, bytes(hi)))
     data = b"".join(struct.pack("<HHH", len(d) // 2, a & 15, a >> 4) + d for a, d in rec) + b"\0\0"
     out = os.path.join(ROOT, "build", "hotswap.bin")

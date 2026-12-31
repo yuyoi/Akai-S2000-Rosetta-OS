@@ -46,7 +46,8 @@ kn_load:
         call rv_set
 .r:     ret
 
-; write the knobs to the floppy; kn_st = 0 OK, else an error (the OS call's al, or 1: the OS code isn't stock)
+; write the knobs to the floppy; kn_st = 0 OK, else an error (the OS call's al, 1: the OS code isn't stock, 2: not this
+; version's floppy). The RAM copy is filled in any case: SAVE, System to a hard disk takes the knobs along
 kn_save:
         mov word [cs:kn_blk], 'RK'
         mov word [cs:kn_blk + 2], 'NB'
@@ -78,7 +79,25 @@ kn_save:
         cmp byte [cs:lr_act], 0   ; live reverse off for it: no fill runs while the OS waits on the FDC
         je .w                     ; (lr_run starts it again on the next tick)
         call lr_stop
-.w:     push ds
+.w:     mov ax, LABBUF            ; 0.54: only onto this version's own floppy (its first hi code block says so). It wrote
+        mov es, ax                ; onto whatever was in the drive before: one KB of somebody's samples gone
+        xor bp, bp
+        mov cx, 0x300 + HI_BLOCK / 20
+        mov dx, HI_BLOCK % 20 / 10 * 256 + HI_BLOCK % 10 + 1
+        mov bx, 1024
+        call 0x1F50:0x00BB
+        or al, al
+        jnz .e
+        mov bx, LABBUF
+        mov es, bx
+        mov al, 2
+        cmp word [es:0], 'RS'
+        jne .e
+        cmp word [es:2], 'HI'
+        jne .e
+        cmp word [es:4], HI_VERSION     ; (another version can have something else in this block)
+        jne .e
+        push ds
         mov ax, 0x1F50
         mov ds, ax
         mov al, 1
@@ -112,6 +131,7 @@ kn_save:
         mov byte [RD_MODE], 4     ; a read again
         mov word [RD_BLK], 0x6628
 .x:     pop ds
+.e:     and al, 0x7F              ; the OS call's errors are FE / FF, which mean "..." and idle here (0.54: no ERR before)
         mov [cs:kn_st], al
         ret
 
