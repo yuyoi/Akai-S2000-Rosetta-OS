@@ -74,7 +74,8 @@ there's space to build much more. Nothing touches ROM or flash: boot your stock 
 > reverse engineering: NEC V53 disassembly, a whole-OS emulator, and the hidden delay engine measured over MIDI.
 > JSW ran every build on a real S2000, built the measurement rig, and made the calls by ear.
 > Same family as the [GP-16 Rosetta OS](https://github.com/yuyoi/super-Gp-16-Rosetta-OS), which the boot dragon comes from.
-> Questions, hardware reports and ideas: **[Discord](https://discord.gg/R3CQkFdRtf)**.
+> Questions, hardware reports and ideas: **[Discord](https://discord.gg/R3CQkFdRtf)**. Want to help testing? The
+> **[testing guide](https://yuyoi.github.io/Akai-S2000-Rosetta-OS/testing.html)** says what to press and what should happen, part by part.
 
 ## Demo
 
@@ -447,6 +448,23 @@ It boots, and the FX, menus, sampling and synth layer work on a real S2000. Expe
   - **A DRY key** was silent with LO-FI, 8 BIT, CRUSH and DECIM.
   - **In stereo** a tap on REC had to be twice as quick as in mono, and KEY REC ended a take after half the silence.
   - HOME shows the effect's new name at once when it is picked over MIDI.
+  - **DEL and EDIT on the S2000 hit another program** than the one on its screen when a phone page or Rosetta PC had just read that
+    one. The wheel on an edit page did too, and samples the same way. Akai's own OS does this with any editor. Builds up to 0.53C still do:
+    close the page before you DEL or EDIT on the S2000.
+- Phone pages, fixed along with 0.54C (all 🧪 browser + emulated S2000 only):
+  - **303**: SLIDE ran backwards, its top was the shortest slide. A riff on the S2000 plays on while you open another page, like the
+    drums do; RUN on the 303 page stops it. Its knobs stay when another phone closes its page.
+  - **SOUNDS**: a kit too big for the S2000's memory made the page wait 3 minutes. Now it says so at once. It also says when it is
+    safe to switch off, and a power cut no longer leaves a broken kit in the list.
+  - **KNOBS, ANALOG, JUNO, MOD MATRIX, 303**: when a program was deleted or loaded on the S2000 while the page was open, the
+    next turn went into another program. Now the page finds the right one again, or says that it is gone.
+  - **JUNO**: the ENV slider works on every program, and UNDO ALL also takes back the chorus, DRIFT, DETUNE and the LFO.
+  - **MOD MATRIX**: ENV 2 into the filter works on programs from S1000 disks too. The page fits a narrow phone.
+  - **SPACE**: GIVE BACK gives every sound its own number again, also when the list has changed, and names the ones that are
+    gone. However you leave the page, the pads sound in the middle again, at full volume and in tune.
+  - After a crash or a low voltage start the colour screen shows the S2000's text at once, not after a minute.
+- **Rosetta PC 0.66**: a SEND from ISOS could overwrite another program in memory, mostly RS DRUMS. That and more than 40 smaller
+  things are fixed: [the list](pc_app/README.md). 🧪 emulated S2000 only.
 - Tool: **`tools/mkhd.py`** makes a bootable disk image for BlueSCSI / ZuluSCSI, or puts Rosetta into yours. 🧪 emulator only.
 - Tool: **`tools/hotswap.py`** puts a new build into a running S2000 over the panel's Wi-Fi in about a minute, no floppy. A power-off brings back the one on the disk. ✅ on hardware (1 unit), used for 0.38C to 0.49C. It only swaps Rosetta builds whose files you have. Press HOME once after it.
 
@@ -471,7 +489,7 @@ One prototype exists. Firmware: `hw/colour_screen/firmware/s2000_panel`, wiring:
 | **Scopes** (`/scope` + a SCOPE screen and screen saver on the panel, OG SYSTEMs + Looney Tuney): all voices on top, 16 / 8 / 2 / 1 MIDI channels below. Notes and loudness come from the S2000's voices, the wave shapes are drawn (no audio input) | 🧪 the S2000's voice table read over Wi-Fi on hardware; not yet watched with notes playing |
 | Panel: live text, pads, buttons, wheel, menus, 8 colour themes, updates over Wi-Fi | ✅ on hardware (1 unit) |
 | Starting with the old LCD unplugged | ✅ on hardware; needs a patched boot chip (`tools/bootrom.py`, from a dump of **your own** chip). Otherwise leave the LCD plugged in |
-| Panel as a SCSI hard disk: 4 MB, kept without power | ✅ on hardware (1 unit): loads, and saves from the S2000 that read back bit for bit |
+| Panel as a SCSI hard disk: 4 MB, kept without power | ✅ on hardware (1 unit): loads, and saves from the S2000 that read back bit for bit. New, tested on a PC only: a power cut while it is being kept leaves the old drive or the new one, never a mix |
 | **Sounds from the phone** (`/sounds`): pick WAV / MP3 / M4A files, they become a kit or a keyboard sound, and the S2000 loads them by itself. 621 KB took 12 s | ✅ on hardware (1 unit) |
 | **Faster SCSI**: about 530 KB/s while data moves, about 370 KB/s with the S2000's own pauses (was 277 / 205) | ✅ on hardware (1 unit) |
 | **HOLD** on the pads: a pad rings on until the next hit | 🧪 on the panel (1 unit); its notes checked on a PC |
