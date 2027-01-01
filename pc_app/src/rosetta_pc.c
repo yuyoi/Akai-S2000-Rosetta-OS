@@ -73,6 +73,8 @@ static void setStatus(const char* s) {
   if (win) PostMessage(win, WM_FRESH, 0, 0);
 }
 static void logLine(const char* s) { setStatus(s); }
+static volatile DWORD isoTold = 0;                            /* when somebody was told something: the progress of SEND and Receive leaves that on the status line for 8 seconds */
+static void mkTell(const char* s) { isoTold = timeGetTime(); setStatus(s); }
 
 /* ---------- the S2000's side (src/rosetta_panel.asm) ---------- */
 static int page(uint8_t p, uint8_t in[36]) {          /* INQUIRY with CDB byte 1 = 12h: Rosetta's pages */
@@ -157,11 +159,10 @@ static void linkNow(int on) {
    happens here; through a relay it goes to the panel's own /sx, which does it next to the cable. ---------- */
 #define SX_OUT 16384
 static uint8_t sxBack[SX_OUT];
-static int sxCmd(uint8_t op, uint8_t a, uint32_t n, const uint8_t* out, uint8_t* to, int room, int* got, int tries) {
-  uint8_t cdb[6] = {op, 0, (uint8_t)(op == 9 ? a : n >> 16), (uint8_t)(n >> 8), (uint8_t)n, 0};
+static int sxRaw(const uint8_t* cdb, const uint8_t* out, int nOut, uint8_t* to, int room, int* got, int tries) {
   int k = 0; DWORD t = timeGetTime();
   while (k < tries && (k++ < 3 || timeGetTime() - t < 1000)) {        /* busy: it says no at once. Switched off: every try takes 0.25 s, so not all of them */
-    int g = 0, r = scsi_cmd(&link, cdb, 6, out, out ? (int)n : 0, out ? NULL : to, out ? 0 : room, &g);
+    int g = 0, r = scsi_cmd(&link, cdb, 6, out, nOut, out ? NULL : to, out ? 0 : room, &g);
     if (got) *got = g;
     if (r == 0) return 1;
     if (out && r > 0) return 0;                           /* it may have them already: never twice */
@@ -169,10 +170,14 @@ static int sxCmd(uint8_t op, uint8_t a, uint32_t n, const uint8_t* out, uint8_t*
   }
   return 0;
 }
+static int sxCmd(uint8_t op, uint8_t a, uint32_t n, const uint8_t* out, uint8_t* to, int room, int* got, int tries) {
+  uint8_t cdb[6] = {op, 0, (uint8_t)(op == 9 ? a : n >> 16), (uint8_t)(n >> 8), (uint8_t)n, 0};
+  return sxRaw(cdb, out, out ? (int)n : 0, to, room, got, tries);
+}
 /* While it is on the S2000's MIDI IN plug is dead. sxOver: it may still be on, the S2000 was busy when it had to go off, or the app was
    stopped in the middle the last time: the worker switches it off */
-static int sxOver = 1;
-static int sxTurn(int on) { int ok = sxCmd(9, (uint8_t)on, 0, NULL, NULL, 0, NULL, on ? 25 : 60); sxOver = on || !ok; return ok; }
+static int sxOver = 1; static uint32_t sxBlocks = 0;      /* 100h: samples that are asked for come in blocks (isorecv.h) */
+static int sxTurn(int on) { int ok = sxCmd(9, (uint8_t)on, on ? sxBlocks : 0, NULL, NULL, 0, NULL, on ? 25 : 60); sxOver = on || !ok; return ok; }
 static int sxFetch(int* have, int* ends) {
   uint8_t c[3]; int g, n, i;
   if (!sxCmd(0x0D, 0, 0, NULL, c, 3, &g, 25) || g != 3) return 0;
@@ -188,7 +193,7 @@ static const char* sxNative(const uint8_t* in, int n, int* have) {          /* o
   if (!sxTurn(1)) { sxTurn(0); return "The S2000 doesn't answer"; }
   on = timeGetTime();
   while (!why && i < n && !leaving) {
-    int e = i; int g; DWORD t, heard;
+    int e = i; int g; DWORD heard;
     if (!quiet) midiPump();
     if (!quiet && timeGetTime() - on >= 15) { if (!sxTurn(0) || !sxTurn(1)) { why = "Lost it halfway"; break; } on = timeGetTime(); }   /* MIDI IN breathes */
     while (e < n && in[e] != 0xF7) e++;
@@ -196,11 +201,10 @@ static const char* sxNative(const uint8_t* in, int n, int* have) {          /* o
     if (!sxCmd(0x0C, 0, (uint32_t)(e + 1 - i), in + i, NULL, 0, &g, 25)) { why = "Lost it halfway"; break; }
     quiet = in[i + 1] == 0x7D && in[i + 2] == 0x53 && in[i + 3] == 3;
     i = e + 1; if (quiet) continue; want++;
-    for (t = heard = timeGetTime(); ends < want;) {
+    for (heard = timeGetTime(); ends < want;) {
       int had = *have;
       if (!sxFetch(have, &ends)) { why = "Lost it halfway"; break; }
-      if (ends < want && timeGetTime() - t > 400) { why = "No answer to a message"; break; }
-      if (*have != had) heard = timeGetTime(); else if (timeGetTime() - heard > 50) midiPump();      /* no answer on its way: what plays goes on */
+      if (*have != had) heard = timeGetTime(); else if (ends < want && timeGetTime() - heard > 400) { why = "No answer to a message"; break; } else if (timeGetTime() - heard > 50) midiPump();      /* no answer on its way: what plays goes on */
     }
   }
   sxTurn(0); return why;
@@ -246,7 +250,7 @@ typedef struct { int at[1024], len[1024], n; } Ans;
 static int fits(const uint8_t* y, const uint8_t* x) {
   if (y[1] == 0x7D) return x[1] == 0x7D && x[3] == (y[3] | 0x40) && (y[3] != 4 || !memcmp(x + 4, y + 4, 8));       /* the lab's: 04 names the address */
   if (x[3] == 0x16) return y[3] == 0x28 || y[3] == 0x2A || x[5];                 /* done, or an error */
-  return x[3] == y[3] + 1 && (y[3] == 2 || !memcmp(x + 5, y + 5, 7));            /* a piece names its program, keygroup and place */
+  return x[3] == y[3] + 1 && (y[3] == 2 || y[3] == 4 || !memcmp(x + 5, y + 5, 7));      /* 2, 4: the names. A piece names its program, keygroup and place */
 }
 static const char* ask(const Out* o, Ans* a) {
   int have = 0, i, k = 0, m = -1; const char* why = relayHost[0] && !rawRelay ? sxRelay(o->b, o->n, &have) : sxNative(o->b, o->n, &have);
@@ -290,17 +294,19 @@ static volatile LONG kNeedStart = 0, kOpen = -1; static volatile DWORD kListAt =
 static int kWait(void) { int i = kOpen; return i >= 0 && i != kItem; }               /* another program is on its way: the page still shows the old one */
 #define WM_PROGS (WM_APP + 2)
 #define WM_KGS (WM_APP + 3)
+#define WM_RECV (WM_APP + 4)
 static int sgn(int v, const Field* f) { return f->lo < 0 && v > 127 ? v - 256 : v; }
 static int lim(int v, const Field* f) { return v < f->lo ? f->lo : v > f->hi ? f->hi : v; }
 static int valOf(const Snd* s, int i) { const Field* f = &F[i]; return sgn(f->where == 'h' ? s->h[f->off] : s->k[kgSel < 0 ? 0 : kgSel][f->off], f); }
 
 static volatile int slItem = -1; static uint8_t slOwn[3], slId[14];     /* the program that has the 303's SLIDE bytes now, its own, and its name, number and channel (slideWork, pages4.h) */
 static void akName(const uint8_t* b, char* to);            /* pages5.h */
+static const char NOSX[] = "The S2000 is there, but SysEx gets no answer. On the S2000, GLOBAL has a page called MIDI Sysex Chan: set it to 1.";
 /* the list of programs. The same as before: nothing happens. Another one: the window takes it over */
 static const char* kStart(void) {
   static Out o; static Ans a; const char* why; int i, n;
   memset(&o, 0, sizeof o); mHead(&o, 2); ob(&o, 0xF7);
-  if ((why = ask(&o, &a))) return strstr(why, "No answer") ? "The S2000 is there, but SysEx gets no answer. On the S2000, GLOBAL has a page called MIDI Sysex Chan: set it to 1." : why;
+  if ((why = ask(&o, &a))) return strstr(why, "No answer") ? NOSX : why;
   { const uint8_t* m = sxBack + a.at[0]; n = m[5] | m[6] << 7; if (n > 128) n = 128;
     if (a.len[0] < 8 + 12 * n) return "The answer was cut short";
     for (i = 0; i < n; i++) akName(m + 7 + 12 * i, newName[i]); }
@@ -426,7 +432,7 @@ static void knobsWork(void) {
   else if (first) kTell(pageText(pageNo));
 }
 
-static volatile int scopeOn = 0, isoBusy; static void voxWork(void); static void fxWork(void); static void isoWork(void); static void rsWork(void); static void slideWork(void);
+static volatile int scopeOn = 0, isoBusy, rcBusy; static void voxWork(void); static void fxWork(void); static void isoWork(void); static void recvWork(void); static void rsWork(void); static void slideWork(void);
 static DWORD WINAPI worker(LPVOID unused) {
   DWORD last = 0; (void)unused;
   while (!leaving) {
@@ -448,7 +454,7 @@ static DWORD WINAPI worker(LPVOID unused) {
     if (!bad) {                                              /* no answer to the last look: only look, else what plays keeps us from noticing that it is gone */
       midiPump();
       if (knobsOn) knobsWork();
-      { int b = isoBusy; fxWork(); isoWork(); rsWork(); slideWork(); if (b && !isoBusy) kNeedStart = 1; }        /* a SEND may have brought programs */
+      { int b = isoBusy; fxWork(); isoWork(); recvWork(); rsWork(); slideWork(); if (b && !isoBusy) kNeedStart = 1; }        /* a SEND may have brought programs */
       voxWork();
     }
     if (GetTickCount() - last >= 30) {
@@ -834,7 +840,7 @@ static void keyPlay(int n, int on) { if (pageNo == 11) jNote(n, on); else if (pa
 /* The window closes, or Windows logs off: the rack goes to its file and everything that plays lets go: note-offs, CC 121, the 303's SLIDE bytes */
 static void closing(void) {
   int i; if (leaving) return;
-  rkAutoSave(); isoStop = 1; jArp = 0; allOff(); padsAllOff(); spStop(); rRun = 0; bRun = 0; dRun = 0; slMiss = 0;
+  rkAutoSave(); isoStop = rcStop = 1; jArp = 0; allOff(); padsAllOff(); spStop(); rRun = 0; bRun = 0; dRun = 0; slMiss = 0;
   for (i = 0; i < 30 || (nSpq && i < 60) || (i < 200 && linked && (qTail != qHead || slItem >= 0)); i++) Sleep(10);       /* SPACE's longest note ends after 0.42 s; 2 s at most for what still waits */
   leaving = 1; SetEvent(qWake);
   for (; i < 250 && linked && leaving < 2; i++) Sleep(10);      /* a SysEx exchange must not break off: the S2000's MIDI IN would stay dead */
@@ -882,6 +888,7 @@ static LRESULT CALLBACK proc(HWND h, UINT m, WPARAM wp, LPARAM lp) {
       for (k = 0; n > 1 && k < n; k++) { sprintf(t, "Only keygroup %d", k + 1); SendMessageA(cbKg, CB_ADDSTRING, 0, (LPARAM)t); }
       SendMessageA(cbKg, CB_SETCURSEL, 0, 0); kgSel = -1; if (kItem >= 0 && !jVcaOf[kItem]) jGuess(); EnableWindow(cbKg, n > 1); InvalidateRect(h, NULL, FALSE); return 0;
     }
+    case WM_RECV: rcTaken((int)wp); InvalidateRect(h, NULL, FALSE); return 0;      /* what was received is here */
     case WM_COMMAND:
       if (HIWORD(wp) == CBN_SELCHANGE && (HWND)lp == cbProg) { int pi = (int)SendMessageA(cbProg, CB_GETCURSEL, 0, 0); uEnd(); kOpen = pi; SetEvent(qWake); SetFocus(h);
         if (pi >= 0 && pi < nProg) { pickAt = GetTickCount(); m3(0xC0 | chan, (progNo[pi] - 1) & 127, (progNo[pi] - 1) & 127); } }   /* the S2000 plays what is picked (OG); MIDI program n = number n + 1 */

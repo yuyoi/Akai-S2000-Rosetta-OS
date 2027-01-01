@@ -554,3 +554,44 @@ From the boot chip's code, and from running the original chip in tools/rom_emu.p
 - **Room:** the menu code has 2 B left (before 3FF00, see above), the hi code about 15 below kn_blk (4000:4800, 1 KB, saved by SAV). Free in kn_blk: +1E8h..1FFh, +39Fh, +3E0h..3FFh;
   a buffer there must be set before use, since an old stick's block is copied into a new version.
 - **Hot swap:** the new code waits at 4000:5000 (segment 4500h, the live reverse's memory, 44 KB); builds before 0.49 keep 4A00h.
+
+## Samples over SCSI in blocks, the OS's own way for an editor (emulator, 2027-01-01, Rosetta 0.54C and Akai's OS 2.0; NOT on hardware yet)
+Rosetta PC's "Receive from sampler" uses it (pc_app/src/isorecv.h). tools/lab/akaibus.py runs the OS's real SCSI handler and sample memory in the emulator.
+- `09 00 01 01 00 00` = MIDI over SCSI on, with blocks ([8213] = 1). `09 00 01 00 00 00` = on, without.
+- The request goes in with 0Ch, 18 bytes (Akai's RSPACK): `F0 47 00 0C 48`, sample number (2 x 7 bit, low first), first word (4 x 7 bit), how
+  many words (4 x 7 bit), `01 00 F7`. A number that isn't there gives Akai's `16`. The sample's length is not checked.
+- Then `0D 00 00 00 00 80` = 3 bytes, high first: how many bytes still wait. `0E 00 hh mm ll 80` = the next block of raw 16-bit words, low byte first,
+  an even count (4096 and 2048 tried). The count has 24 bits: ask for 8 M words at most in one go.
+- 09h off and on between two blocks doesn't disturb it, so notes go on. A new request takes the place of the old one. The screen says SENDING SYS EX /
+  ABORT until the last byte was fetched: a request for one word, fetched, brings the page back.
+- A 4096-byte block takes about 68 ticks (35 ms) in the emulator. The real speed is not known.
+- The other direction is there too, not used yet: the 0Dh message (ASPACK), then `0C 00 hh mm ll 80` carries the block into a sample that exists.
+- **Without blocks** the same request starts a dump in Sample Dump packets (`F0 7E 00 02 pk`, 40 words in 120 bytes, checksum). After each one the OS
+  waits for 7F / 7E / 7C / 7D = ACK / again / wait / cancel (0FE4:68E5: 400 ticks, 4000 after a header, 65535 after a "wait"), then it goes on by itself.
+- **No new request while such a dump waits.** The wait loop reads MIDI itself (68F9 calls 6040), so the new one runs inside the old one. A cancel ends
+  only the inner one. The outer one goes on with the other's variables ([7E04]-[7E10], [7E2A]), up to 65535 ticks (33 s) for one answer, and while
+  09h is off that loop doesn't look at SCSI (BAE4): it looks like a hang. So: cancel, wait until it is quiet, then ask.
+- **[8213] counts when a request runs, not when it was sent.** One that had to wait while 09h went off comes as a packet dump, to nobody. A cancel sent
+  right behind it ends it. Only one cancel counts for each time the ring is read, so put no second request in front of it. With nothing running a
+  cancel does nothing.
+- **The OS takes a request in the middle of its own long work.** Time stretch (0FE4:4B8E-4C40) looks at SCSI after each step (4C05 calls BB37), and its memory
+  routines call 0FE4:01C5 = 6040 (messages) plus the voices, unless [811B] or [8060] bit 0 is set. Tried on both: the block and the stretched sample both come
+  out right, word for word. Only the screen goes back to the page while the stretch is still running.
+- While a part waits, SENDING SYS EX is modal: no key works but ABORT. So nobody can start anything else on the S2000 between two blocks, only between two requests.
+  What ends it (tried on OS 2.0): the last byte fetched, ABORT, or a packet dump that comes after it. What doesn't: a cancel, 09h off, a request for 0 words
+  (then nothing waits, but the page stays). After ABORT and after a packet dump the old count still stands in 0Dh: it means nothing by itself.
+- A trap in Akai's own OS: when a question is open (`Delete 1 sample?` ABORT / GO) and a sample is sent or received over MIDI or SCSI, the page behind it is drawn
+  again when that is over (DEL / NAME), but the keys still answer the question: NAME deletes, without asking. On OS 2.0 it takes the sample that was just sent
+  or received. Messages that only read or change bytes leave the question on the screen. Every question in the OS has ABORT and GO (or CONT) in its second line,
+  so Rosetta PC looks at the screen before each sample and waits until it is answered (`upAsks`). Without Rosetta nothing can see the screen.
+- **It moved the sample the S2000 itself is editing** ([7639]) to the one that was asked for, and the page was drawn with that one: after a backup, DEL or
+  the wheel on an edit page hit the last sample that had gone out. Stock does it. 0.54 rewrites those 41 bytes in place (0FE4:7104): the number
+  is there only for the lookup. Putting it back after the command (as `sx_run` does for the others) is too late: a packet dump draws the page
+  before the command is over, so the page showed one name and DEL took another.
+- Sample header byte 134 (86h): the OS puts a 1 there when a sample replaces one of the same name. Found nothing that reads it.
+- While 09h is off and a dump goes to the MIDI OUT plug, a SCSI command waits up to 400 ticks for its turn.
+- When 09h goes off in the middle of an answer, the rest goes out of the MIDI OUT plug: ring 3B05:0000, [100h] = how many, [102h] = where; 2345:0A76
+  waits while it is full. An emulator must empty it (one byte in 0.32 ms), else that loop never ends.
+- **A sample that comes in as a Sample Dump gets a length rounded up to 16 words.** The words of the original stay as they were.
+- Addresses in the headers belong to one S2000 only: bytes 1-2 of a program's header and of each keygroup, 38h / 39h, 50h / 51h, 68h / 69h, 80h / 81h
+  of a keygroup, 16h-19h of a sample.

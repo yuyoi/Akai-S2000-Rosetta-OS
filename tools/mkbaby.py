@@ -189,6 +189,12 @@ PATCHES = [
     (lin(SEG_MAIN, 0x6B81), bytes.fromhex("8B362C7EFFE6"), bytes.fromhex("9A3300") + MENU_SEG.to_bytes(2, "little") + b"\x90"),
     (lin(SEG_MAIN, 0x6ED8), bytes.fromhex("A12C7EFFE0"), b"\xF9\xE9" + ((0x6B81 - 0x6EDC) & 0xFFFF).to_bytes(2, "little") + b"\x90"),
     (lin(SEG_MAIN, HOOK + 6), bytes(8), bytes.fromhex("FF162C7ECB") + bytes(3)),
+    # the same for 0Ch, "send a sample's sound" (RSPACK, Rosetta PC's Receive): the sample it is asked for becomes the one
+    # the S2000 edits ([7639]) only while its header is looked up, in place, in the same 41 bytes. It draws the page itself
+    # when the dump is over, so putting it back afterwards would be too late: the page would show the wrong name
+    (lin(SEG_MAIN, 0x7104),
+     bytes.fromhex("A23976 A25275 9ADB164523 BE137E 9AB1344523 8BF3 26034416 26135418 A3047E 8916067E B80000 8EC0"),
+     bytes.fromhex("A25275 86063976 9ADB164523 A23976 BE137E 9AB1344523 26034716 26135718 A3047E 8916067E 1E07 90")),
     # FX LFO: the main-loop wait's tick read (0FE4:000D lcall 2345:0A47) -> MENU_SEG:0015 (calls it, then
     # runs chorus/flanger slots once per tick)
     (lin(SEG_MAIN, 0x000D), bytes.fromhex("9A470A4523"), bytes.fromhex("9A1500") + MENU_SEG.to_bytes(2, "little")),

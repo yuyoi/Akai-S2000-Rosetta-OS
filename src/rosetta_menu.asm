@@ -164,7 +164,8 @@ sx_byte:
 ; page: DEL on a page that said RS SAW deleted the program a phone page had just looked at, EDIT opened that one, and
 ; the wheel turned its settings. So the pointers are put back after every command that only reads or changes bytes:
 ; 27h and up (parts of a program, keygroup, sample ... header) and 06h / 08h / 0Ah (read a whole one). The others add
-; or delete something: their pointers stay as Akai's code leaves them, the old ones could be gone by then.
+; or delete something: their pointers stay as Akai's code leaves them, the old ones could be gone by then. (0Ch, a sample's
+; sound, is put right in Akai's own code: mkbaby.py.)
 ; CF = 1 (0FE4:6ED8): the data of a write has come in, so the page is drawn again.
 SX_CALL   equ 0xF6B8          ; 0FE4:F6B8 pad: `call [7E2C]` (Akai's code for this command) + `retf` (mkbaby.py)
 sx_run: pushf

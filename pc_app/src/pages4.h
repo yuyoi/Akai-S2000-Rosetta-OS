@@ -293,7 +293,10 @@ static void rsDraw(HDC d) {
   SetBkMode(d, TRANSPARENT); SetTextColor(d, rsOn ? RGB(0xFF, 0xFF, 0xFF) : RGB(0xD2, 0x3B, 0x2E)); SelectObject(d, fUiB); r.left += 26;
   DrawTextA(d, t, -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
 }
-static int rsDown(POINT pt) { if (!PtInRect(&rsR, pt)) return 0; InterlockedExchange(&rsCmd, rsOn ? 2 : 1); SetEvent(qWake); return 1; }
+static int rsDown(POINT pt) {
+  if (!PtInRect(&rsR, pt)) return 0;
+  if (!rsOn && (isoBusy || rcBusy)) { mkTell(isoBusy ? "SEND is running: wait until it is done." : "The S2000's samples are coming in: wait until that is done."); return 1; }
+  InterlockedExchange(&rsCmd, rsOn ? 2 : 1); SetEvent(qWake); return 1; }
 /* ================================ the 303's SLIDE ================================ */
 /* The phone's 303 page gives its sound three program bytes (page_303.html, NEED): Mono Legato on (+48h), glide rate 40 (+6Eh, about 0.1 s an
    octave), the program's own glide off (+70h: CC 65 decides). Here the program that plays on the 303's channel gets them at PLAY. At STOP,

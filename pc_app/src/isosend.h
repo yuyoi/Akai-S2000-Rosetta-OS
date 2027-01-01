@@ -19,6 +19,8 @@ static void isoSendStart(void) {
   AVol* v = curVol(); int i;
   if (!linked) { setStatus("No S2000 yet: SEND needs it on the SCSI cable."); return; }
   if (relayHost[0] && !rawRelay) { setStatus("SEND works on a SCSI card only, not through the relay."); return; }
+  if (rcBusy) { mkTell("The S2000's samples are coming in: wait until that is done, or press STOP on MAKE ISO."); return; }
+  if (rsOn) { setStatus("RESAMPLE is recording: stop it first."); return; }
   upN = 0;
   if (selImg >= 0 && img[selImg].wav) { if (tick[0]) { upList[0].img = selImg; upList[0].vol = -1; upList[0].file = -1; upN = 1; } }
   else if (v) {                                             /* samples first: the programs name them */
@@ -52,7 +54,20 @@ static void upPump(void) {
 }
 static void upBreathe(void) {                              /* between two messages: notes, PANEL's screen follows, MIDI IN breathes */
   static DWORD seen; upPump(); if (timeGetTime() - seen >= 100) { seen = timeGetTime(); readGlass(); }
-  if (timeGetTime() - upOnAt >= 15) { sxTurn(0); sxTurn(1); upOnAt = timeGetTime(); }
+  if (timeGetTime() - upOnAt >= (relayHost[0] && !rawRelay ? 150u : 15u)) { sxTurn(0); sxTurn(1); upOnAt = timeGetTime(); }
+}
+/* A question stands on its screen (Delete 1 sample? ABORT / GO). A sample that comes or goes makes the S2000 draw the page behind it again, but its
+   keys still answer the question: the one under NAME deletes. Akai's own OS does that too, with any editor. So it gets answered first. Only
+   Rosetta shows us the screen */
+static void upAsks(volatile int* stop, DWORD* t0) {
+  char q[17], s[120]; int t, n; DWORD from = timeGetTime();
+  for (t = 0; !*stop && !leaving && readGlass() && osVer != -1; t++) {
+    memcpy(q, glass.text + 16, 16); q[16] = 0; if (!strstr(q, "ABORT") || (!strstr(q, "GO") && !strstr(q, "CONT"))) break;
+    memcpy(q, glass.text, 16); for (n = 16; n && q[n - 1] == ' '; n--) ; q[n] = 0;
+    sprintf(s, "The S2000 asks \"%s\". Answer that on it first, then this goes on.", q); if (t % 20 == 0) setStatus(s);
+    upBreathe(); Sleep(50);
+  }
+  if (t) *t0 += timeGetTime() - from;
 }
 static int upWrite(const uint8_t* m, int n) {
   int i, g;
@@ -285,7 +300,7 @@ static void isoWork(void) {
   if (!upOn()) why = "The S2000 doesn't answer";
   for (i = 0; i < upN && !why; i++) {
     UpItem* it = &upList[i]; int prog = it->vol >= 0 && isProg(img[it->img].v[it->vol].f[it->file].type);
-    if (isoStop) { why = "Stopped"; break; }
+    upAsks(&isoStop, &upT0); if (isoStop) { why = "Stopped"; break; }
     upProgress(it->vol < 0 ? img[it->img].label : img[it->img].v[it->vol].f[it->file].name, i);
     progs += prog; why = prog ? upProgram(it) : upSample(it, i);
     if (!why) { sent++; old += upSame; }

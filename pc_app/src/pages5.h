@@ -7,14 +7,15 @@
 /* ---------------- an Akai image ---------------- */
 #define A_CLUSTER 0x2000
 #define A_PSTEP 0x3C00000LL
+#define AMOST 510                                              /* files in a volume */
 typedef struct { char name[13]; int type, size, start, rate; } AFile;      /* rate: a sample's own, read when its volume comes on show */
-typedef struct { char name[13]; int part, start, nf, rated; AFile f[126]; } AVol;
+typedef struct { char name[13]; int part, start, nf, rated; AFile* f; } AVol;
 typedef struct { long long base; int nc; uint16_t* fat; } APart;
 typedef struct { FILETIME at; char path[MAX_PATH], label[64]; int wav, frames, rate, dropped, here, np, nv; APart p[16]; AVol* v; } AImg;   /* at: the file's time when it was read; dropped: it isn't in the isos folder */
 static const char AKC[] = "0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ#+-.";
 static void akName(const uint8_t* b, char* to) { int i; for (i = 0; i < 12; i++) to[i] = b[i] < 41 ? AKC[b[i]] : '?'; to[12] = 0; for (i = 11; i >= 0 && to[i] == ' '; i--) to[i] = 0; }
 static int rdAt(HANDLE f, long long at, void* to, int n) { LARGE_INTEGER p; DWORD got = 0; p.QuadPart = at; return SetFilePointerEx(f, p, NULL, FILE_BEGIN) && ReadFile(f, to, (DWORD)n, &got, NULL) && (int)got == n; }
-static void aiClose(AImg* m) { int i; for (i = 0; i < m->np; i++) free(m->p[i].fat); free(m->v); m->np = m->nv = 0; m->v = NULL; }
+static void aiClose(AImg* m) { int i; for (i = 0; i < m->np; i++) free(m->p[i].fat); for (i = 0; i < m->nv; i++) free(m->v[i].f); free(m->v); m->np = m->nv = 0; m->v = NULL; }
 /* A disc's file is open only while it is read, so MAKE ISO or another program can write it again. again = it is read from the
    start now; else it must still be the file that was listed (NULL if it was written since). */
 static HANDLE aiFile(AImg* m, int again) {
@@ -52,11 +53,13 @@ static const char* aiLook(AImg* m, HANDLE fh) {
       const uint8_t* e = head + 0xCA + 16 * k; int typ = e[12] | e[13] << 8, st = e[14] | e[15] << 8, z = 0, j;
       for (j = 0; j < 12; j++) z |= e[j];
       if (typ && st >= 3 && st < nc && z) {
-        AVol* v; uint8_t d[126 * 24];
+        AVol* v; uint8_t d[AMOST * 24]; int two = p->fat[st], most = e[12] == 1 ? 126 : 341;      /* an S1000 volume (type 1; byte 13 is its load number) has 126 places in one cluster, an S3000 one 510 in two; some tools give it only the first: 341 */
         m->v = (AVol*)realloc(m->v, sizeof(AVol) * (size_t)(m->nv + 1)); v = &m->v[m->nv]; memset(v, 0, sizeof *v);
         akName(e, v->name); v->part = i; v->start = st;
-        if (!rdAt(fh, p->base + (long long)st * A_CLUSTER, d, sizeof d)) continue;
-        for (j = 0; j < 126; j++) {
+        if (!rdAt(fh, p->base + (long long)st * A_CLUSTER, d, most * 24)) continue;
+        if (e[12] != 1 && two >= 3 && two < nc && rdAt(fh, p->base + (long long)st * A_CLUSTER, d, A_CLUSTER) && rdAt(fh, p->base + (long long)two * A_CLUSTER, d + A_CLUSTER, (int)sizeof d - A_CLUSTER)) most = AMOST;
+        if (!(v->f = (AFile*)calloc((size_t)most, sizeof(AFile)))) continue;
+        for (j = 0; j < most; j++) {
           const uint8_t* f = d + 24 * j; int fs = f[17] | f[18] << 8 | f[19] << 16, fc = f[20] | f[21] << 8, q, zz = 0;
           for (q = 0; q < 12; q++) zz |= f[q];
           if (!zz || !fs || fc < 4 || fc >= nc) continue;
@@ -115,14 +118,13 @@ static const char* wavLook(AImg* m) {
 static void showPage(int p);
 #define MAXIMG 256
 static AImg img[MAXIMG]; static int nImg = 0, selImg = -1, selVol = -1, isoTop[3], isoScanned = 0, isoMore = 0;     /* isoMore: in the isos folder, but the list is full */
-static uint8_t tick[126];                                     /* the volume on show: 1 = send it */
+static uint8_t tick[AMOST];                                     /* the volume on show: 1 = send it */
 static RECT isoCol[3], isoSendR, isoFolderR, isoAllR;
 static volatile int isoBusy = 0, isoStop = 0; static char isoMsg[200] = "";
 static const char* isoExt(const char* n) { const char* e = strrchr(n, '.'); return e ? e : ""; }
 static int isoKnown(const char* n) { const char* e = isoExt(n); return !_stricmp(e, ".iso") || !_stricmp(e, ".img") || !_stricmp(e, ".bin") || !_stricmp(e, ".nrg") || !_stricmp(e, ".tao") || !_stricmp(e, ".wav"); }
 static int isoFrom = -1;                                      /* the disc SEND reads from */
 static void isoPickImg(int i); static void isoClamp(void);
-static volatile DWORD isoTold = 0;                            /* when MAKE ISO said something: SEND's progress leaves that on the status line for 8 seconds */
 static void isoSay(const char* s) { strncpy(isoMsg, s, sizeof isoMsg - 1); isoMsg[sizeof isoMsg - 1] = 0; setStatus(isoMsg); }
 static int isoAdd(const char* path) {                         /* -> its row (the one it has, if it is on the list already), -1 = the list is full */
   int i; const char* b = strrchr(path, '\\');

@@ -79,7 +79,14 @@ And the colour panel's pages, drawn by the app itself (tabs along the top), all 
   it gets the next free key from C3 up. MULTISAMPLE (each sample on its keys around its KEY; up to 4 on the same KEY = velocity
   layers, a stereo file counts as two), DRUM KIT (C1 up, played to the end)
   or ONE EACH (a program per sample). MAKE ISO saves it in the isos folder and puts it on ISOS, ready to SEND or burn.
-  One volume: 126 files and 60 MB at most.
+  One volume: 126 files and 60 MB at most, one sample 3 minutes 10 seconds (16 MB).
+- **Receive from sampler** (new in 0.66, a button on MAKE ISO, asked for by Looney Tuney): the way back, S2000 to PC. It lists the
+  programs and samples in the S2000's memory, Akai's own OS 2.0 too. Tick what you want; a program ticks its samples. MAKE ISO puts
+  them on an Akai CD image as they are, with their loops, tune and keygroups (one S3000 volume: 510 files and 60 MB at most, one sample 16 MB). It
+  lands on ISOS: SEND puts it back, or the S2000 LOADs it from a CD or a SCSI disk emulator. PUT IN THE LIST brings the samples
+  into MAKE ISO's list instead (it holds 125), for a MULTISAMPLE, a DRUM KIT or ONE EACH. MULTIs and effects stay in the S2000. Nothing in
+  the S2000 changes, and notes play on meanwhile. On Akai's own OS and on a Rosetta before 0.54 its edit pages stand on another
+  program and sample afterwards: pick yours again before you edit or delete. 🧪 emulated S2000 only: nobody has tried it on a real one yet.
 - **SAVE RACK / LOAD RACK** (new in 0.65): one small text file (.rrack, in the rack folder next to the exe) keeps the whole rack: all 4 303 patterns, one set of 303 knobs, length and channel for all of them, the drum grid with its mutes, level and channel, tempo and swing. The app also saves the rack by itself, 10 seconds after a change and when it closes or Windows shuts down, and brings it back when it starts, so your patterns are still there next time, also after a crash. MAKE ISO: the button says "Add WAVs first" until there are WAVs.
 - **RACK** (new in 0.64, asked for by Looney Tuney and OG SYSTEMs, ReBirth style): the 303 and the DRUMS in one rack on ONE clock. PLAY starts both on step 1, one TEMPO and one SWING for both, so they never drift apart; each unit has its own ON, channel, level and its steps right there (EDIT jumps to its own page). **SYNC**: MASTER = the rack's own clock, and CLOCK OUT sends it (24 ppqn, START / STOP) to a MIDI out so other gear follows; SLAVE = follow a MIDI in (a DAW through loopMIDI, a drum machine): START, STOP, CONTINUE and song position, and it keeps the host's place while stopped, so PLAY joins in time. Tested with a simulated MIDI clock (steps land on the 16ths, swing and song position right); not yet with a real DAW or drum machine.
 - **Fixes in 0.63**: ticking a program on ISOS ticks its samples on S3000 discs too (only S1000 did). Picking a program in
@@ -93,7 +100,7 @@ And the colour panel's pages, drawn by the app itself (tabs along the top), all 
     written. Sent twice = replaced, not doubled. Too big for the memory, a cancel on the S2000 or a lost answer end with a text
     that says what is missing. Layers of a MULTISAMPLE all follow the keys.
     WAVs of 88.2, 96 and 192 kHz play at their own pitch (they were too low). It also works on an S2000 without Rosetta while
-    the RACK plays (it got stuck). ISOS lists 256 files (it was 64).
+    the RACK plays (it got stuck). ISOS lists all 510 files a volume can hold (it was 64).
   - Closing the app waits until the last notes are out, and always switches MIDI over SCSI off again. Before, closing it while a
     page was reading or SEND was running could leave the S2000's MIDI IN dead until it was switched off and on.
   - Undo on ANALOG takes back the last change made on KNOBS, ANALOG, MODS or JUNO, in the keygroup where it was made: one
@@ -117,6 +124,14 @@ there, and writes its name, root, tune and loops with Akai SysEx. A program goes
 the list (the S2000 sorts it by number) and gets its keygroups there. Notes you play meanwhile go out between two messages. Tested against the emulated S2000 end to end (the real
 .exe through `tools/lab/fakepanel.py`); **not run on a real S2000 yet**, so the speed over a real SCSI card is unknown.
 The emulator's whole run: 0.5 MB (one program, two 2.8 s samples) in 99 s.
+
+Receive reads the lists, headers and programs with Akai SysEx, and the sound the way the OS has for an editor on the SCSI cable:
+RSPACK, then raw blocks of 4 KB (2 KB through a colour panel). A block that got lost is asked for again, and the end of every sample
+is read a second time as a Sample Dump packet and compared. If the blocks don't work, it goes on in small packets by itself (slow)
+and says so. While the S2000 is busy with something of its own, Receive waits for it, 30 s at most. If the PC or the cable gives up in
+the middle, the S2000 stays on SENDING SYS EX: press ABORT on it. If the S2000 is asking something (`Delete 1 sample?`), Receive and SEND wait
+until you answer that on it. On Akai's own OS the app can't see the screen, so answer it before you start: after a sample came or went, the key
+under NAME still means GO there, and deletes. Details: [docs/FINDINGS.md](../docs/FINDINGS.md), "Samples over SCSI in blocks".
 
 The 303 and the drums keep time in the app and keep playing when you change page. Changes to a sound are not saved to disk:
 SAVE on the S2000 keeps them. `--knobs`, `--analog`, `--juno`, `--jupiter`, `--mods`, `--space`,
@@ -154,6 +169,7 @@ All of it is the Akai's own SCSI target, plus what Rosetta adds to it (src/roset
 For development without a SCSI card: `rosetta_pc_64.exe --relay PANEL_ADDRESS` sends the same SCSI commands through a Rosetta
 colour panel's `/akai` test page. With no S2000 at all: `py -3.11 -I tools/lab/fakepanel.py build/X.img` runs the emulated
 S2000 behind a fake `/akai` page on 127.0.0.1, then `rosetta_pc_32.exe --relay 127.0.0.1 --rawrelay` (SysEx as raw SCSI
-commands, the way a SCSI card does it).
+commands, the way a SCSI card does it). For Receive: `py -3.11 -I tools/lab/akaibus.py build/X.img --serve 127.0.0.7`, which runs the
+OS's own SCSI handler with a sample memory behind it, then `--relay 127.0.0.7 --rawrelay`.
 
 The 5x8 font comes from the Adafruit GFX Library's classic font (BSD license, notice in `src/font5x8.h`).
