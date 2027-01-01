@@ -62,10 +62,8 @@ rv_isrev:
         mov ax, MENU_SEG
         mov es, ax
         mov bl, [es:LO_fxon]
-        xor bh, bh
-        shl bx, 1
-        shl bx, 1
-        test byte [cs:rev_tab + bx], 1    ; (2 = CRUSH: not a REV type)
+        call rv_kind
+        test al, 1                ; (2 = CRUSH: not a REV type)
         ret
 
 ; si = this page's field al (0-3)
@@ -498,7 +496,7 @@ rv_l16: mov cx, 16                ; cs:si -> LCD data, si advanced
 
 rv_page:  db 0
 rv_cur:   db 0
-rv_buf:   times 32 db ' '
+rv_buf    equ kn_blk + 0x1C8      ; 32 B (drawn from scratch every time, so it can live in the knobs' block)
 rv_divn:  db "1/16   1/8    1/8 DOT1/4    1/4 DOT"
 %macro FLD 6                    ; pos, kind, var, min, max, label (4)
         db %1, %2

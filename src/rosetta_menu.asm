@@ -112,6 +112,7 @@ hiup:   push es
 send22: mov ax, [si+0x22]
         call fxsend
         out 0x84, ax
+lo_retf:                      ; (for the hi code's near calls into this segment)
         retf
 
 fxsend: cmp byte [cs:sndon], 0
@@ -126,7 +127,7 @@ fxsend: cmp byte [cs:sndon], 0
 ; Runs in the main loop (0FE4:6040), DS = 0, so chip/port access here is safe.
 SX_STOCK  equ 0x63CB          ; Akai SysEx handler 0FE4:63CB
 SX_STUB   equ 0xF6B2          ; 0FE4:F6B2 pad stub -> sx_byte
-SX_MAX    equ 360             ; biggest frame sent: a 96-byte poke = 203 (tools/s2kfx.py); panel 48, hotswap 64 (was 420, 0.49M needed the room)
+SX_MAX    equ 208             ; biggest frame sent: a 96-byte poke = 203 (tools/s2kfx.py); panel 48, hotswap 64 (was 420, then 360)
                               ; VERSION_W (reply to PING) comes from mkbaby.py
 
 sx_start:

@@ -16,7 +16,9 @@ kfx_send:
         jz .l
         mov [cs:klast], bl
         xor bh, bh
-.l:     mov bl, [cs:kfx + bx]
+.l:     cmp byte [cs:rsm_state], 1    ; RESAMPLE records the sends: every key's, the DRY ones too (0.54: they were missing in the take)
+        je .r
+        mov bl, [cs:kfx + bx]
         or bl, bl
         jz .r                     ; 0 = the page's WET
         dec bl
@@ -36,7 +38,7 @@ kfx_send:
 .r:     retf
 
 ; far, from the menu code's FX page (DS = 0): ah = 0 draw the KEY field into fxbuf line 2, ah = 2 step the
-; last key's value by al (signed)
+; last key's value by al (signed), ah = 1 the cursor moved or the page opened: SAVE KEYS may write again
 kfx_ui:
         push ax
         push bx
@@ -47,6 +49,8 @@ kfx_ui:
         push es
         mov bx, MENU_SEG
         mov es, bx
+        cmp ah, 1
+        je .new
         cmp byte [es:LO_fcur], 7                 ; the FX page field SAVE KEYS (rosetta_fx.asm F_KSAV)
         je .sav
         mov bl, [cs:klast]
@@ -126,8 +130,10 @@ kfx_ui:
         mov ax, 100
 .s2:    mov [cs:kfx + bx], al
         jmp .out
-.sav:   cmp ah, 2                 ; SAVE KEYS: any wheel step saves, then shows OK / ERR
+.sav:   cmp ah, 2                 ; SAVE KEYS: a wheel step saves, then shows OK / ERR
         jne .sd
+        cmp byte [cs:kn_st], 0    ; ... once (0.54: it wrote the floppy again for every click of the wheel)
+        je .out
         mov byte [cs:kn_st], 0xFE
         push si
         push bp
@@ -155,6 +161,8 @@ kfx_ui:
         jz .out
         mov word [es:di], 'ER'
         mov byte [es:di + 2], 'R'
+        jmp .out
+.new:   mov byte [cs:kn_st], 0xFF
 .out:   pop es
         pop di
         pop si

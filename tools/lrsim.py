@@ -1,7 +1,10 @@
 """Live reverse (src/rosetta_lrev.asm) in unicorn: the hi code's real lr_len / lr_fill, fed a simulated ADC ring and
 DMA pointers, every mode checked against numpy. Run it after any engine change, before hardware:
 
-  py -3.11 -I tools/lrsim.py            (needs a build: build/rosetta_hi.bin, .map, lo_syms.inc; unicorn, numpy)
+  py -3.11 -I tools/lrsim.py [BUILD FOLDER] [sweep]     (rosetta_hi.bin, .map, lo_syms.inc from build/ or the folder; unicorn, numpy)
+
+sweep = every BPM x DIV x OCT x some START / END / SWELL / FWD: says which ones play something else than the last chunk backwards, and
+which ones are not in time (a chunk is DIV long, or half of it when the history can't hold that: 0.54).
 
 Each pass the "ADC" writes 200-600 samples into the ring at 0:90D0, lr_fill runs, then "ch3" reads as many frames
 from our ring (it starts 512 frames behind our first write, like on hw). L must equal the input 512 frames late;
@@ -12,20 +15,24 @@ forwards from LR_FM + (read - written) history samples back. Half / quarter rate
 import os
 import re
 import struct
+import sys
+import threading
+import time
 
 import numpy as np
-from unicorn import UC_ARCH_X86, UC_HOOK_CODE, UC_HOOK_INSN, UC_MODE_16, Uc
+from unicorn import UC_ARCH_X86, UC_HOOK_INSN, UC_MODE_16, Uc
 from unicorn.x86_const import (UC_X86_INS_IN, UC_X86_INS_OUT, UC_X86_REG_CS, UC_X86_REG_DS, UC_X86_REG_EFLAGS,
                                UC_X86_REG_ES, UC_X86_REG_SP, UC_X86_REG_SS)
 
-B = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "build")
+HERE = os.path.dirname(os.path.abspath(__file__))
+B = next((a for a in sys.argv[1:] if os.path.isdir(a)), os.path.join(HERE, "..", "build"))
 hi = open(os.path.join(B, "rosetta_hi.bin"), "rb").read()
 hmap = open(os.path.join(B, "rosetta_hi.map")).read()
 lsyms = open(os.path.join(B, "lo_syms.inc")).read()
 
 
-def hs(n):
-    return int(re.search(r"^\s*([0-9A-F]+)\s+[0-9A-F]+\s+" + re.escape(n) + r"\s*$", hmap, re.M).group(1), 16)
+HSYM = {m[1]: int(m[0], 16) for m in re.findall(r"^\s*([0-9A-F]+)\s+[0-9A-F]+\s+(\S+)\s*$", hmap, re.M)}
+hs = HSYM.__getitem__
 
 
 def ls(n):
@@ -33,6 +40,8 @@ def ls(n):
 
 
 RING, HI, LO, D, SR = 0x90D0, 0x40000, 0x3EA00, 512, 44100
+HOFF = int(re.search(r"^LR_HOFF\s+equ\s+(\S+)", open(os.path.join(HERE, "..", "src", "rosetta_lrev.asm"), encoding="utf-8").read(), re.M).group(1), 0)
+REVERSE = 20                                                  # its place in the effects list
 mu = Uc(UC_ARCH_X86, UC_MODE_16)
 mu.mem_map(0, 0x100000)
 mu.mem_write(HI, hi)
@@ -54,16 +63,18 @@ def port_out(uc, port, size, value, ud):
 
 mu.hook_add(UC_HOOK_INSN, port_in, None, 1, 0, UC_X86_INS_IN)
 mu.hook_add(UC_HOOK_INSN, port_out, None, 1, 0, UC_X86_INS_OUT)
-steps = {"n": 0}
+began = [0.0]
 
 
-def count(uc, a, size, ud):
-    steps["n"] += 1
-    if steps["n"] > 3_000_000:
-        raise SystemExit("runaway")
+def watch():                                                  # (a hook on every instruction made this 20 x slower)
+    while True:
+        time.sleep(1)
+        if began[0] and time.time() - began[0] > 10:
+            print("runaway", flush=True)
+            os._exit(1)
 
 
-mu.hook_add(UC_HOOK_CODE, count)
+threading.Thread(target=watch, daemon=True).start()
 RET = len(hi) + 16
 
 
@@ -76,8 +87,9 @@ def call(label):
     mu.reg_write(UC_X86_REG_DS, 0)
     mu.reg_write(UC_X86_REG_ES, 0)
     mu.reg_write(UC_X86_REG_EFLAGS, 2)
-    steps["n"] = 0
+    began[0] = time.time()
     mu.emu_start(HI + hs(label), HI + RET)
+    began[0] = 0.0
 
 
 def w8(a, v):
@@ -92,16 +104,16 @@ def r16(a):
     return struct.unpack("<H", mu.mem_read(a, 2))[0]
 
 
-def run(sig, lenms=390, pfb=0, bpm=0, div=1, oct_=0, st=0, en=99, fwd=0, passes=400, seed=1):
+def run(sig, lenms=390, pfb=0, bpm=0, div=1, oct_=0, st=0, en=99, fwd=0, sw=0, passes=400, seed=1):
     """knobs as on the REV menu; returns (state, input, L, R) as ch3 read them"""
     rng = np.random.default_rng(seed)
-    w8(LO + ls("fxon"), 8)                                    # REVERSE
+    w8(LO + ls("fxon"), REVERSE)
     w16(LO + ls("pfb"), pfb)
-    for n, v in (("lr_bpm", bpm), ("lr_div", div), ("lr_oct", oct_), ("lr_st", st), ("lr_en", en), ("lr_fwd", fwd)):
+    for n, v in (("lr_bpm", bpm), ("lr_div", div), ("lr_oct", oct_), ("lr_st", st), ("lr_en", en), ("lr_fwd", fwd), ("lr_sw", sw)):
         w8(HI + hs(n), v)
     w16(HI + hs("lr_lenms"), lenms)
-    mu.mem_write(HI + 0x4000, bytes(0xC000))                 # = lr_start's state, minus the OS / chip calls
-    w16(HI + hs("lr_hw"), 0x4000)
+    mu.mem_write(HI + HOFF, bytes(0x10000 - HOFF))           # = lr_start's state, minus the OS / chip calls
+    w16(HI + hs("lr_hw"), HOFF)
     w16(HI + hs("lr_j"), 0xFFFF)
     w16(HI + hs("lr_wb"), 0xE000 + D * 4)
     w16(HI + hs("lr_last"), 0)
@@ -114,56 +126,83 @@ def run(sig, lenms=390, pfb=0, bpm=0, div=1, oct_=0, st=0, en=99, fwd=0, passes=
     w16(HI + hs("lr_cg"), 256)
     w16(HI + hs("lr_cgn"), 256)
     adc = ch3 = 0
-    L, R = [], []
+    ring, out = np.zeros(4096, "<i2"), []
+    call("lr_len")
+    if passes is None:                                        # enough for a few chunks
+        passes = min(2 + 5 * r16(HI + hs("lr_nq")) // 400, len(sig) // 600)
     for _ in range(passes):
         k = int(rng.integers(100, 300)) * 2
-        for _ in range(k):
-            w16(RING + 2 * (adc % 4096), int(sig[adc]))
-            adc += 1
+        ring[np.arange(adc, adc + k) % 4096] = sig[adc:adc + k]
+        mu.mem_write(RING, ring.tobytes())
+        adc += k
         dmau[2] = RING + 2 * (adc % 4096)
         dmau[3] = 0xE000 + 4 * (ch3 % 2048)
         call("lr_len")
         call("lr_fill")
-        for _ in range(k):
-            o = HI + 0xE000 + 4 * (ch3 % 2048)
-            L.append(struct.unpack("<h", mu.mem_read(o, 2))[0])
-            R.append(struct.unpack("<h", mu.mem_read(o + 2, 2))[0])
-            ch3 += 1
+        o = np.frombuffer(bytes(mu.mem_read(HI + 0xE000, 0x2000)), "<i2").reshape(-1, 2)
+        out.append(o[np.arange(ch3, ch3 + k) % 2048].astype(int))
+        ch3 += k
+    L, R = np.concatenate(out).T
     state = dict(n=r16(HI + hs("lr_n")), rl=mu.mem_read(HI + hs("lr_rl"), 1)[0], f=r16(HI + hs("lr_f")),
                  s=r16(HI + hs("lr_s")), e=struct.unpack("<b", bytes(mu.mem_read(HI + hs("lr_e"), 1)))[0])
     return state, np.array(sig[:adc]), np.array(L), np.array(R)
 
 
-def check(name, **kw):
-    t = np.arange(400000)
-    sig = (np.sin(2 * np.pi * 110 * t / SR) * 12000 + np.sin(2 * np.pi * 37 * t / SR) * 8000).astype(int)
-    stt, inp, L, R = run(sig, **kw)
+T = np.arange(600000)
+SIG = (np.sin(2 * np.pi * 110 * T / SR) * 12000 + np.sin(2 * np.pi * 37 * T / SR) * 8000).astype(int)
+
+
+def check(name, quiet=False, **kw):
+    stt, inp, L, R = run(SIG, **kw)
     n, f, sl = stt["n"], stt["f"], stt["s"]
     p0 = kw.get("st", 0) * n // 100 & ~1
     sp = 2.0 ** kw.get("oct_", 0)
-    errs = []
-    for c in range(2, len(inp) // n - 1):
-        for j in range(0, n, 11):
-            js = j % sl
-            if js < f + 32 or js > sl - f - 32 or n - j < f + 32:
-                continue
-            o = D + c * n + j
-            if o >= len(R):
-                break
-            if kw.get("fwd"):                                  # FWD: from (C - A)+ + LR_FM history samples back
-                rl = stt["rl"]
-                back = (max(int(n * sp) >> rl, n >> rl) - (n >> rl) + 2048) << rl
-                want = c * n - 1 - back + j * sp
-            else:
-                want = c * n - 1 - (p0 + js) * sp
-            errs.append(abs(R[o] - np.interp(want, np.arange(len(inp)), inp)))
-    errs = np.array(errs) if errs else np.zeros(1)
+    o = np.arange(D + 2 * n, min(D + (len(inp) // n - 1) * n, len(R)), 7)     # (from the third chunk on)
+    c, j = np.divmod(o - D, n)
+    js = j % sl
+    ok = (js >= f + 32) & (js <= sl - f - 32) & (n - j >= f + 32)             # not in a fade
+    if not ok.any():                                          # (all fade: SWELL 99) only what's near full level
+        ok = np.abs(js - f) < 40
+    c, j, js, o = c[ok], j[ok], js[ok], o[ok]
+    if kw.get("fwd"):                                         # FWD: from (C - A)+ + LR_FM history samples back
+        rl = stt["rl"]
+        back = (max(int(n * sp) >> rl, n >> rl) - (n >> rl) + 2048) << rl
+        want = c * n - 1 - back + j * sp
+    else:
+        want = c * n - 1 - (p0 + js) * sp
+    errs = np.abs(R[o] - np.interp(want, np.arange(len(inp)), inp)) if len(o) else np.zeros(1)
     lok = np.array_equal(L[D + 2000:D + 6000], inp[2000:6000])
+    if quiet:
+        return stt, float(np.median(errs)), float(np.percentile(errs, 95)), len(errs), lok
     print(f"{name:22s} chunk {n:5d} ({n / SR * 1000:4.0f} ms) slice {sl:5d} 44.1k>>{stt['rl']} e {stt['e']:2d} | "
           f"L ok {lok} | R err median {np.median(errs):5.1f} max {errs.max():5.0f}")
 
 
-if __name__ == "__main__":
+def sweep():
+    from itertools import product
+    bad = late = n = half = 0
+    mult = [mu.mem_read(HI + hs("lr_divm") + i, 1)[0] for i in range(5)]       # sixteenths of a 1/4
+    for bpm, div, oct_, (st, en, sw), fwd in product((40, 55, 70, 80, 92, 110, 128, 150, 174, 200, 255), range(5), (-1, 0, 1),
+                                                     ((0, 99, 0), (3, 75, 0), (0, 99, 60), (50, 59, 20), (90, 99, 99)), (0, 1)):
+        if fwd and st:
+            continue
+        s, med, p95, cnt, lok = check("", True, bpm=bpm, div=div, oct_=oct_, st=st, en=en, sw=sw, fwd=fwd, passes=None)
+        want = 60 / bpm / 16 * mult[div] * SR
+        n += 1
+        t = min((abs(s["n"] / (want / k) - 1), k) for k in (1, 2, 4, 8))
+        half += t[1] > 1
+        wrong = med > 700 or p95 > 2500 or not lok
+        bad += wrong
+        late += t[0] > 0.002
+        if wrong or t[0] > 0.002:
+            print(f"bpm {bpm:3d} div {div} oct {oct_:2d} start {st:2d} end {en:2d} swell {sw:2d} {'FWD' if fwd else 'REV'}: chunk {s['n']:5d} of {want:7.0f} "
+                  f"44.1k>>{s['rl']} | R err median {med:5.0f}, 95 % {p95:5.0f} of 20000 ({cnt} looked at){'' if lok else ' L WRONG'}")
+    print(f"{n} settings: {bad} play something else than the chunk before, {late} not in time, {half} shorter than asked (half, a quarter, an eighth)")
+
+
+if __name__ == "__main__" and "sweep" in sys.argv:
+    sweep()
+elif __name__ == "__main__":
     check("FREE 160 ms", lenms=160)
     check("FREE 390 ms (22k)", lenms=390)
     check("92 bpm 1/8", bpm=92, div=1)

@@ -112,7 +112,10 @@ kr_watch:
         jmp .p
 .qt:    mov ax, bp
         sub ax, [cs:kr_qs]
-        cmp ax, KR_QUIET
+        test byte [0x7500], 1     ; stereo: twice the bytes in the same time (0.54: it cut after 0.12 s)
+        jz .mo
+        shr ax, 1
+.mo:    cmp ax, KR_QUIET
         jb .p
         pop es
         popa
@@ -243,6 +246,58 @@ kr_zone:
         mov ax, [cs:kr_sseg]
         mov [es:ZN_AT + 0x16], ax
         ret
+
+; 0FE4:3907, ARM (was `mov byte [7581],1` + `call 38B6`, which deletes the sample that has the next take's name, [87A3]). The page with
+; that name is hidden behind SETUP since 0.16, and every sample the wheel stops on puts its own name there: look at a sample,
+; ARM, and it was gone. Now only the last take goes (ARM right after a take = another try, as always); when any other
+; sample has the name, the take gets a new one, "REC nnn" (0.54)
+arm_name:
+        mov byte [0x7581], 1
+        pusha
+        push es
+        cld
+.t:     test byte [0x7500], 1
+        jz .m
+        mov word [0x87AD], 0x1627     ; stereo: the OS ends the names with "-L" and "-R"
+.m:     mov si, 0x87A3
+        mov di, an_last
+        mov cx, 6
+        push cs
+        pop es
+        repe cmpsw
+        je .old
+        mov al, [KR_CURS]             ; (1E2C selects the sample it finds)
+        push ax
+        test byte [0x7500], 1
+        jz .mo
+        mov byte [0x87AE], 0x1C
+        call 0x2345:0x1E2C            ; CF = 1: a sample has the name at [87A3]
+        mov byte [0x87AE], 0x16
+        jc .has
+.mo:    call 0x2345:0x1E2C
+.has:   pop ax
+        mov [KR_CURS], al
+        jnc .new
+        call kr_mkname                ; the next number
+        inc word [cs:kr_cnt]
+        push ds
+        pop es
+        mov si, kr_pnm + 4
+        mov di, 0x87A3
+        call kr_put2
+        jmp .t
+.new:   mov si, 0x87A3                ; nobody has it: it's this take's
+        mov di, an_last
+        mov cx, 6
+        rep movsw
+        jmp .x
+.old:   push cs
+        push word .x
+        push word RETF_0FE4
+        jmp 0x0FE4:0x38B6
+.x:     pop es
+        popa
+        retf
 
 ; es:0 <- 192 bytes from 0:si (DS = 0)
 kr_blk: xor di, di
@@ -395,4 +450,4 @@ kr_qs:    dw 0
 kr_cnt:   dw 1
 kr_ltab:  db 13, 13|0x80, 14, 14|0x80, 15, 16, 16|0x80, 17, 17|0x80, 11, 11|0x80, 12   ; C C# D D# E F F# G G# A A# B
 kr_nm:    db 21, 28, 0, 0, 0, 10, 13, 10, 3, 10, 10, 10                           ; "KR000 C 3   "
-kr_pnm:   db 21, 15, 35, 10, 28, 15, 13, 10, 0, 0, 0, 10                          ; "KEY REC 000 "
+kr_pnm:   db 21, 15, 35, 10, 28, 15, 13, 10, 0, 0, 0, 10, 10, 10, 10, 10          ; "KEY REC 000 ", from the REC on: 12 for arm_name

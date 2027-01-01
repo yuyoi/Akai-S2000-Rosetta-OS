@@ -178,4 +178,4 @@ k_cc:   push ax
 .y:     pop ax
         stc
         ret
-k303:   times 16 * 4 db 64
+k303    equ kn_blk + 0x3A0      ; 16 channels x 4, hi_setup puts them all at 64 (free in the knobs' block)

@@ -107,5 +107,6 @@ def report():
         time.sleep(20)
         with lock: print("screen", ui.screen(), "in", stats["in"], "B,", stats["msgs"], "messages", flush=True)
 threading.Thread(target=report, daemon=True).start()
-print("fake panel up on 127.0.0.1:80", ui.screen(), flush=True)
-ThreadingHTTPServer(("127.0.0.1", 80), Hd).serve_forever()
+AT = os.environ.get("FAKEIP", "127.0.0.1")               # another 127.x.x.x: two of them at the same time
+print(f"fake panel up on {AT}:80", ui.screen(), flush=True)
+ThreadingHTTPServer((AT, 80), Hd).serve_forever()

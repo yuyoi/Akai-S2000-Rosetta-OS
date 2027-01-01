@@ -55,7 +55,7 @@ The SCSI bus rests at **2.85 V** (IC19, through the 110 ohm packs IB3 / IB4) and
   DB0-DB7 = 4 5 6 7 15 16 17 18, DBP = 8, GND (hole 1) = top right GND. ATN 2, BSY 42, ACK 41, RST 40, MSG 39, SEL 38, C/D 48, REQ 47, I/O 21,
   GND (hole 49) = the second right GND from the bottom. Check the joints on the panel's `/wires` page.
 - With P11 wired the ESP must have power whenever the Akai is on, or it drags the SCSI lines down.
-- The ESP calls the S2000 (ID 6) as ID 7 and asks for the text; it can also answer as a disk, ID 5 (not tested on hw).
+- The ESP calls the S2000 (ID 6) as ID 7 and asks for the text; it can also answer as a disk, ID 5 (works on hardware: the README's status table).
 - Measure before you connect the ESP: (1) multimeter on P11 pin 2, S2000 on: about 2.85 V. (2) the scope on it during a SCSI scan: never
   above ~3.3 V. (3) the ESP has to sink ~26 mA per line, its limit is ~28: with a SCSI drive that has its own
   terminator on the back it would be double, so ESP + terminated drive together is NOT OK until tested.

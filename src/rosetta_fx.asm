@@ -53,6 +53,7 @@ fx_entry:
         xor al, al
 .s:     call fx_settype
 .show:  mov byte [cs:onfx], 1
+        call ks_new
         xor al, al
         call fx_render
 .done:  pop es
@@ -82,21 +83,29 @@ fx_key: push ax
         ret
 .left:  mov al, [cs:fcur]
         dec al
-        jns .l2
+        jns .r2
         mov al, NFIELDS - 1
-.l2:    mov [cs:fcur], al
-        jmp fx_show
+        jmp .r2
 .right: mov al, [cs:fcur]
         inc al
         cmp al, NFIELDS
         jb .r2
         xor al, al
 .r2:    mov [cs:fcur], al
+        call ks_new
         jmp fx_show
 .dec:   mov ax, -1
         jmp fx_change
 .inc:   mov ax, 1
         jmp fx_change
+
+; the cursor moved or the page opened: SAVE KEYS (and the REV menu's SAV) may write again. It writes once and then says OK (0.54:
+; one turn of the wheel wrote the floppy a few times over)
+ks_new: mov ah, 1
+        call hiup
+        jne .r
+        call HI_SEG:0x0024
+.r:     ret
 
 ; wheel / inc-dec on the FX page: called from lfo_hook (main-loop wait), grabs the deltas atomically
 fx_poll:
@@ -312,6 +321,7 @@ mfx_key:
 .s:     call fx_settype
         jmp fx_show
 .show:  mov byte [cs:mfx], 1
+        call ks_new
         mov byte [PAGE], REC_ARM  ; the meter page has no fields for the wheel to change underneath
         jmp fx_show
 
@@ -361,6 +371,10 @@ fx_ext: push es
         cmp al, [cs:fxon]
         je .show
         call fx_settype
+        cmp word [MODE], 0        ; HOME (mode 0, page 0) has the effect's name on it: 0.54, it kept the old one
+        jne .show
+        call home_text
+        call 0x0FE4:REDRAW
         jmp .show
 .w:     cmp al, 1
         jne .t
@@ -742,10 +756,13 @@ fx_apply:
         or al, dh
         mov [cs:fxhave], al
         add si, P_TAPS
-        shl dl, 1                 ; bit 7: it has another effect's taps (REV HALL: the hall's)
-        jnc .own
+        mov ax, [cs:pfb]
+        shl dl, 1                 ; bit 7: it has another effect's taps (REV HALL: the hall's), and they stay as they are there: its F is
+        jnc .own                  ; the reversed chunks' own feedback (0.54: with F at 0 the first turn of TIME took the hall's tail away)
         mov si, [cs:si]
+        mov ax, 100
 .own:   shr dl, 1
+        mov [cs:tfb], ax
         or dl, dl                 ; (still taps too: only the hi code's presets have them)
         jz .md
         mov al, [cs:fresh]
@@ -768,7 +785,7 @@ fx_apply:
         cmp bl, 3
         jne .g
         and al, 0xFC
-        mov bx, [cs:pfb]
+        mov bx, [cs:tfb]
         call scales
         and al, 0xFC
         or al, 3
@@ -883,22 +900,25 @@ fx_tick:
 ; ---------------------------------------------------------------------------------------------
 fcur:     db 0                ; selected field
 kdirty:   db 0                ; a note-on since the KEY field was drawn (send84)
+fxclr:                        ; these 8 are 0 at every start (src/s2k_dragon.asm): SAVE System writes the RAM as it is, so with a
+                              ; moving effect on the saved disk jumped into the hi code before that was there (0.54)
 onfx:     db 0                ; FX page is showing (cleared by page0_hook on any mode entry)
 wasfx:    db 0                ; ... and was showing when this mode entry started
-keepph:   db 0
-wild:     db 0                ; WILD on the FX page: TIME / FB / RATE edits stutter (0.28 style)
+mfx:      db 0                ; MFX page showing over the REC meter
+sndon:    db 0                ; the voices' sends are WET's (wet_slew), not their programs'
 nmods:    db 0                ; moving taps running (pairs)
 fxbusy:   db 0                ; ... right after it: still taps on their way to a new TIME / FB
 fxpend:   db 0                ; 1 = the old effect fades out, 2 = it has (set by tap_run)
 fxhave:   db 0                ; the effect on now has taps
+keepph:   db 0
+wild:     db 0                ; WILD on the FX page: TIME / FB / RATE edits stutter (0.28 style)
 fresh:    db 0                ; fx_apply: 1 = start over, 0 = the same taps, new values
 lasttick: db 0
-sndon:    db 0                ; the voices' sends are WET's (wet_slew), not their programs'
 fxsendt:  db 128              ; WET as a send level, 0-128: where fxsendv is going
 pwet:     dw 99                ; 99 = send 80h, the same as stock (0.34)
 iwet:     dw 0                ; MFX IN (0-99): input into the FX, 0 = stock
 isendv:   dw 0                ; its reg7 word1 for the input monitor voices (hi code reads it)
-mfx:      db 0                ; MFX page showing over the REC meter
+tfb:      dw 0                ; what the still taps' feedback is scaled with: F, but for REV HALL
 ptime:    dw 100
 pfb:      dw 0                 ; boot preset OFF has no feedback (fbmax 0)
 prate:    dw 100

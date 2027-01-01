@@ -46,8 +46,8 @@ fx_page:
         call .rec
         mov cl, 9                 ; name, limit
         rep movsb
-        shl bx, 1
-        mov al, [rev_tab + bx]
+        shr bx, 1
+        call rv_kind
         and al, 1                 ; 1 = a REVERSE type (2 = CRUSH: plain knobs)
         stosb
         xor ax, ax

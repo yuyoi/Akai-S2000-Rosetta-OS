@@ -64,10 +64,12 @@ start:
         mov ax, MENU_SEG
         mov ds, ax
         mov word [LO_fxhdr], LO_fx_fb
-        mov byte [LO_fxon], 0
-        mov byte [LO_onfx], 0
-        mov byte [LO_wasfx], 0
-        mov byte [LO_mfx], 0
+        xor ax, ax
+        mov [LO_fxon], al
+        mov [LO_fxclr], ax        ; onfx, wasfx, mfx, sndon, nmods, fxbusy, fxpend, fxhave
+        mov [LO_fxclr + 2], ax
+        mov [LO_fxclr + 4], ax
+        mov [LO_fxclr + 6], ax
         mov ax, cs
 %endif
         mov ds, ax

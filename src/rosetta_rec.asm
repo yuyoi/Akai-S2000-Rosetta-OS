@@ -17,7 +17,11 @@ REC_SETUP equ 1               ; mode 4 page 1 = REC Length B/W
 rec_key:
         cmp byte [PAGE], REC_ARM
         jne .no
-        cmp al, 0x40                  ; left = SETUP
+        cmp al, 0x41                  ; right = ARM, but not the ABORT press that has just ended a take (rs_abort): in 1 of 5 the
+        jne .s                        ; key scan reported it after the take, and it armed again (0.54)
+        test byte [cs:eatrec], 0x10   ; (only that one: KEY REC arms itself again right after a take, kr_tick)
+        jnz rec_eat
+.s:     cmp al, 0x40                  ; left = SETUP
         jne .no
         mov byte [PAGE], REC_SETUP
         call redraw
@@ -126,11 +130,14 @@ rec_track:                            ; (stereo too since 0.51)
         jnz .up12
         cmp word [cs:dbytes + 2], 0   ; let go: after a hold = stop, after a tap = latch
         jne rec_stop
-        cmp word [cs:dbytes], TAP_BYTES
-        jae rec_stop
-        mov byte [cs:phase], 1
         mov ax, [cs:dbytes]
         mov [cs:tapat], ax
+        test byte [0x7500], 1         ; stereo: twice the bytes in the same time (0.54: a tap had to be under 0.14 s)
+        jz .mono
+        shr ax, 1
+.mono:  cmp ax, TAP_BYTES
+        jae rec_stop
+        mov byte [cs:phase], 1
 .r:     ret
 .up12:  cmp bl, 1                     ; tapped: latch once it has stayed up ~23 ms (no bounce)
         jne .r
@@ -206,12 +213,12 @@ rec_poll:
         cmp byte [cs:eatrec], 0
         je .t
         call 0x2345:0x0A47            ; al = tick
-        cmp byte [cs:eatrec], 1
-        jne .e2
+        test byte [cs:eatrec], 1
+        jz .e2
         mov [cs:eattick], al
-        mov byte [cs:eatrec], 2
+        inc byte [cs:eatrec]
 .e2:    sub al, [cs:eattick]
-        cmp al, 120                   ; ~0.3 s
+        cmp al, 120                   ; 61 ms
         jb .t
         mov byte [cs:eatrec], 0
 .t:     cmp byte [cs:recdone], 0
@@ -233,8 +240,8 @@ rec_poll:
         popa
 .r:     ret
 
-; key_hook: the REC press that stopped a latched take arrives after it (debounce): eat it once, if it
-; comes within ~0.3 s (rec_poll times that out). CF = 1: eat it.
+; key_hook: the REC press that stopped a latched take (or the ABORT press) arrives after it (debounce): eat it once, if it
+; comes within 61 ms (rec_poll times that out). CF = 1: eat it.
 rec_eat:
         cmp byte [cs:eatrec], 0
         je .no
@@ -252,7 +259,7 @@ hold:     db 0                ; the take was started with the REC key
 phase:    db 0
 dfirst:   db 0
 stopping: db 0
-eatrec:   db 0                ; 1 = set by a latched stop, 2 = timing out (from eattick)
+eatrec:   db 0                ; 1 = set by a latched stop, 2 = timing out (from eattick); + 10h = by rs_abort: eat ARM too
 eattick:  db 0
 dprev:    dw 0
 tapat:    dw 0

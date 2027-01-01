@@ -77,7 +77,7 @@ Rosetta OS for the Akai S2000 (same name as the GP-16 Rosetta OS). Patch-the-sto
 - 0.09: **SysEx lab backdoor** (F0 7D 53 cmd nibbles F7): OUTW/OUTB/POKE/PEEK/PING/FXPROG/INW, replies over MIDI out. PC side: tools/s2kfx.py (OCTA-CAPTURE ports only: the Focusrite belongs to the GP-16 session). HW: PING works.
 - 0.10: **8 FX presets on the delay engine** (OFF, ROOM, HALL, PLATE, ECHO, PINGPONG, CHORUS, FLANGER), EFFECTS steps through them. Bank = tools/fxbank.py + src/fx/*.json (reverbs designed offline with tools/fxdesign.py). Chorus/flanger: LFO slots updated once per tick (0.511 ms on hw) from the main-loop wait (0FE4:000D `lcall 2345:0A47` -> MENU_SEG:0015); each slot drives an even/odd tap pair with crossfaded gains = fractional delay without clicks. HW: "we got fx" (reverbs "metallic digital but cool", HALL "echoy").
 - 0.11: **EFFECTS page with controls** (src/rosetta_fx.asm). Page 0x0C shows `>HALL    >WET 50` / `>T100 >F100 >R100` (type, wet 0-99 = voice send level, TIME 25-200 % of all delays, FEEDBACK % of the feedback gains capped per preset so the loop sum stays < 0.97, LFO RATE 10-400 %). Soft keys 0x40/0x41 (r2c1/r5c1) move the cursor, 0x44/0x46 (r1c0/r5c0) = -1, 0x45/0x47 (r0c0/r4c0) = +1, the data wheel ([73A5], grabbed with xchg in the main-loop wait) and the inc/dec pair ([73AC]) change the value. The key hook sits on the dispatcher's event read (0FE4:0264 `mov al,[73D4]; test al,0C0h` -> MENU_SEG:0018) and consumes soft keys only on page 0x0C. The text goes to the page's RAM copy (2D95:1402/1415) and straight to the HD44780. First EFFECTS press shows the page, the next ones step the type (page0_hook remembers whether the FX page was up). Emulator: cursor/values/limits/types all pass; chorus/flanger LFO unchanged from 0.10.
-- Stock key quirk (not ours): 2345:07CD skips the matrix scan for 50 ticks (~100 ms) after a key change, compared on the byte tick counter that wraps every 0.52 s, so a short press ~0.5 s after the previous one can be eaten.
+- Stock key quirk (not ours): 2345:07CD skips the matrix scan for 50 ticks (25 ms) after a key change, compared on the byte tick counter that wraps every 131 ms (the tick is 0.511 ms): a press that falls in that window comes 25 ms late, and a very short one can be eaten.
 - PLAY = key r6c0. Stock PLAY only auditions on the sample/sampling pages (mode 4/5) and otherwise plays the selected program.
 - Stick rule (the user's request): a single image only, DSKA0000 = the build under test.
 - Mode codes: main 0, EFFECTS 6, SAVE 9, LOAD 0x0A. [0x84E0] = EB16 present. [0x762B] = mode, [0x762C] = page. Key → mode table at DS:05FD (0FE4:0396). Page lookup is 2345:0512 (BL = mode, BH = page). The page renderer is 2345:1040.
@@ -121,7 +121,7 @@ Per-voice registers: 0 start, 1 end + rate (4.12 fixed point vs 44.1k), 2 loop, 
 
 ## The chip's delay engine (register A) in the stock OS
 - 2345:6302 zeroes register A, functions 0–31. 2345:3294 reads function 0's buffer position (20 bits). 2345:8180 loads a 192 B preset (32 × {int8 level, u8 routing, u16 length, u16 x}) from 2D95:SI into the DS:6D00 shadow and programs it: word0 = level × 0x28F | routing, word1 = −(length−1).
-- Preset 0 @2D95:33A0 = off (restored at 0FE4:D4B5). **Preset 2 @2D95:3520 = recording** (4 taps of 64000 samples, loaded by 0FE4:53EB, which then syncs on the buffer position).
+- Preset 0 @2D95:33A0 = off (restored at 0FE4:D4B5). **Preset 2 @2D95:3520 = the DAT backup** (4 taps of 64000 samples, loaded by 0FE4:53EB, which then syncs on the buffer position; its callers 0FE4:5473 and 56B0 are Memory backup / Hard disk backup TRANSMITTING, not sampling).
 - **Preset 1 @2D95:3460 is never referenced: it looks like a REVERB** (7 negative-level diffusion taps plus taps at 200…5789+ samples, rising then falling). A candidate hidden effect.
 - To hear it, voices must send to the engine: reg7 word1 = send level (bits 15–8) | e (7–4) | dest 0xF. The stock OS writes [voice+0x84] (0 here). Unknowns: the delay buffer's base address in sample RAM (could overwrite the first sample) and the "e" bits.
 
@@ -330,6 +330,8 @@ Noise loop on voice 25, its dry L/R (reg7 word0) = 0, one tap fn1 gain 0.4 -> L 
   [12A] (velocity in it). `2345:5FA3` is ENV3 with the same layout ([10E], [AC].., out [12C]): not the filter.
 - Program header +48 = Mono Legato, +6E portamento rate, +6F type, +70 on. Overlapping notes with Mono Legato on keep the voice and ENV2 runs on. Portamento
   also glides between separate notes.
+- **A higher rate is SLOWER** (read and measured 2027-01-01): 2345:42AD makes 103 - rate (times the interval / 4 when +6F isn't 0), 2345:53CE moves the
+  pitch by ticks x that / 4 in 1/256 semitones. An octave takes 61 ms at rate 0, 68 at 10, 100 at 40, 0.22 s at 75, 0.48 s at 90, 1.57 s at 99.
 - **CC 65 (portamento on / off) is dead code in the stock OS**: 2B9D:02D6 sets bit 7 of the channel's flags [7BD7 + ch], and the note-on (2345:42A4 / 42F8)
   glides when it is set, but nothing jumps to 02D6. Rosetta 0.39 does.
 - Emulator: without tools/lab/livechip.py every note ends after ~0.15 s (the OS reads the voice's position and level back from the chip).
@@ -436,8 +438,8 @@ with an ESP32-S3 as initiator (ID 7, no ATN, no messages out); a call takes 1.5-
   (2345:2781 / 27F8 DMA wait), so the main loop, and with it MIDI note handling and the pan glide, doesn't run.
 - So resampling (S2000 out -> its own input) needs: notes kept/played during the take (MIDI pumped from rec_wait),
   voices 0, 10h, 15h, 17h kept away from MIDI notes (input writers + monitor), and the trigger latch bypassed.
-- 0FE4:53EB loads delay preset 2 ("recording") and 53D4 waits one full line period; which takes call it is not known yet
-  (if every take does, the Rosetta effect is off while recording).
+- 0FE4:53EB loads delay preset 2 and 53D4 waits one full line period, but no take calls it: it is the DAT backup's. So the
+  Rosetta effect stays on while recording.
 
 ## FILTER on the delay line (hw lab 2026-12-22, 0.49C, tools/lab/filtbus.py through the panel, model tools/fxfilter.py)
 Idea from the M-DC1 lane: feedback taps 1-2 samples long make the line itself a 2-pole resonant low-pass,
@@ -521,3 +523,20 @@ From the boot chip's code, and from running the original chip in tools/rom_emu.p
 - FORMAT measures the disk by reading back the DMA address (port C004h) after each transfer.
 - **SAV and the FDC (0.54):** the raw call 1F50:00BB doesn't care which floppy is in, so SAV reads block 273 first (RSHI + this
   version). Its errors come back as FE / FF, the values the SAV field uses for "..." and idle: that's why it never said ERR.
+
+## Bugs found while writing the testing guide (0.54, emulator, 2027-01-01)
+- **Silent after power-on:** the OS's start-up load fills the memory but picks nothing. The picked number [758A] stays 35 (HOME says 36),
+  HOME names the edited program [7635], and the list of programs that play ([74FB] first, [74FA] how many) is empty. pa_poll now
+  picks the number of the program HOME shows, as long as nobody picked one, nothing plays and it isn't Multi.
+- **ARM deletes a sample:** 0FE4:3907 calls 38B6, which deletes the sample with the next take's name [87A3]. Stock shows that name on the
+  page in front of ARM. We hid the page in 0.16, and every sample the wheel stops on puts its own name there. arm_name: only the
+  last take is replaced, any other name that is taken gives "REC nnn".
+- **A system saved with a moving effect on** had its LFO slots switched on and the delay lines' places filled in: the next boot hung in the
+  dragon. s2k_dragon.asm clears fxon and the run variables (`fxclr`, 8 in a row) before anything runs.
+- **The key scan reports a press up to 25 ms late** (the 50 ticks above): an ABORT that ended a take came in again after it and armed the
+  next one. rs_abort leaves a mark (eatrec + 10h) and rec_key eats that one press. Only that one: KEY REC arms itself right after a take.
+- **Live reverse:** a chunk of N needs N x (1 + END % x the octave's speed) of history (18944 samples at 44, 22 or 11 kHz). Too long now = half the length.
+- **SAV and SAVE KEYS** ran once per wheel event, and a click can be two events. `ks_new`: once, until the cursor moves or the page opens again.
+- **Room:** the menu code has 94 B left, the hi code about 15 below kn_blk (4000:4800, 1 KB, saved by SAV). Free in kn_blk: +1E8h..1FFh, +39Fh, +3E0h..3FFh;
+  a buffer there must be set before use, since an old stick's block is copied into a new version.
+- **Hot swap:** the new code waits at 4000:5000 (segment 4500h, the live reverse's memory, 44 KB); builds before 0.49 keep 4A00h.
