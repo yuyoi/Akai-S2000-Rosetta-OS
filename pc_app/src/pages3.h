@@ -100,9 +100,13 @@ static void bRead(int k, const char* txt) {                 /* "note octave acce
   memset(bp[k], 0, sizeof bp[k]);
   for (t = strtok(b, " "); t && i < 16; t = strtok(NULL, " "), i++) {
     BS* s = &bp[k][i];
-    if (t[0] == '~') { s->on = 2; s->s = t[1] == 's'; }
-    else if (t[0] >= '0' && t[0] <= '9') { char* e; s->on = 1; s->p = clampi((int)strtol(t, &e, 10), 0, 12);
-      for (; *e; e++) { if (*e == 'u') s->o = 1; else if (*e == 'd') s->o = -1; else if (*e == 'a') s->a = 1; else if (*e == 's') s->s = 1; } }
+    int on = t[0] == '~' ? 2 : t[0] == '-' ? 0 : 1; char* e = t + (on != 1);      /* a tie or a rest may have its lights and note behind it: ~s7ua, -s */
+    if (on == 1 && (*e < '0' || *e > '9')) continue;
+    for (s->on = on; *e; ) {
+      if (*e >= '0' && *e <= '9') { s->p = clampi((int)strtol(e, &e, 10), 0, 12); continue; }
+      if (*e == 'u') s->o = 1; else if (*e == 'd') s->o = -1; else if (*e == 'a') s->a = 1; else if (*e == 's') s->s = 1;
+      e++;
+    }
   }
 }
 static int bBpm(void) { return (int)(60 + bk[6] * 130 + .5); }
@@ -128,8 +132,9 @@ static void bStep(uint32_t k, int64_t at, int64_t dur) {    /* one 16th: step k 
   }
 }
 static void bassTick(int64_t t) {
-  static const int CCN[4] = {74, 71, 12, 75};
+  static const int CCN[4] = {74, 71, 12, 75}; static int link_ = 0;
   int j;
+  if (link_ != linkNo) { link_ = linkNo; for (j = 0; j < 4; j++) bSent[j] = -1; if (!bRun && bCcT) bOn = 1; }              /* an S2000 that was off has forgotten the knobs; one that was only busy may have missed our STOP */
   if (!bRun) { if (bOn) { bRestOn(bLastCh); bOn = 0; bOffN = -1; bStepNow = -1; PostMessage(win, WM_FRESH, 0, 0); } return; }
   if (!bOn) bBegin(t);
   if (t - bCcT >= 25000) { bCcT = t; for (j = 0; j < 4; j++) { int v = (int)(bk[j + 1] * 127 + .5); if (v != bSent[j]) { bSent[j] = v; m3(0xB0 | bLastCh, CCN[j], v); } } }
@@ -187,9 +192,9 @@ static DWORD WINAPI clockThread(LPVOID u) { (void)u; for (;;) { int64_t t = usNo
 static RECT bKnG, bGridG, bPlay, bNew, bClr, bPatR[4], bChR, bLenR, bCell[4][16]; static POINT bKnP[8]; static int bColL;
 static int bDragK = -1, bDragN = -1, bDragY = 0, bFrom = 0, bMoved = 0;
 static void bLayout(int w, int h) {
-  int j, r, x0, top = 44 + 12, cw, y; (void)h;
-  SetRect(&bKnG, 24, top, 24 + 8 * 80 + 16, top + 128);
-  for (j = 0; j < 8; j++) { bKnP[j].x = 24 + 8 + 40 + j * 80; bKnP[j].y = top + 66; }
+  int j, r, x0, top = 44 + 12, cw, y, kw = clampi((w - 430) / 8, 64, 80); (void)h;            /* the 8 knobs leave 350 for the buttons */
+  SetRect(&bKnG, 24, top, 24 + 8 * kw + 16, top + 128);
+  for (j = 0; j < 8; j++) { bKnP[j].x = 24 + 8 + kw / 2 + j * kw; bKnP[j].y = top + 66; }
   x0 = bKnG.right + 16;
   SetRect(&bPlay, x0, top + 14, x0 + 110, top + 54); SetRect(&bNew, x0 + 120, top + 14, x0 + 230, top + 54); SetRect(&bClr, x0 + 240, top + 14, x0 + 350, top + 54);
   for (j = 0; j < 4; j++) SetRect(&bPatR[j], x0 + j * 58, top + 76, x0 + j * 58 + 52, top + 110);
@@ -238,7 +243,7 @@ static void bNewRiff(void) {
 }
 static int bDown(POINT pt, int right) {
   int j, r;
-  for (j = 0; j < 8; j++) if (nearP(pt, bKnP[j], 28)) { bDragK = j; bDragY = pt.y; return 1; }
+  for (j = 0; j < 8; j++) if (!right && nearP(pt, bKnP[j], 28)) { bDragK = j; bDragY = pt.y; return 1; }
   if (PtInRect(&bPlay, pt)) { bRun = !bRun; setStatus(bRun ? "The 303 plays on the S2000 (CH box). Pick an RS sound there: slides need Rosetta 0.39C+." : "Stopped."); return 1; }
   if (PtInRect(&bNew, pt)) { bNewRiff(); return 1; }
   if (PtInRect(&bClr, pt)) { memset(bp[bPat], 0, sizeof bp[bPat]); return 1; }
@@ -306,7 +311,7 @@ static void dDraw(HDC d) {
 }
 static int dDown(POINT pt, int right) {
   int r, j;
-  for (j = 0; j < 3; j++) if (nearP(pt, dKnP[j], 28)) { dDragK = j; dDragY = pt.y; return 1; }
+  for (j = 0; j < 3; j++) if (!right && nearP(pt, dKnP[j], 28)) { dDragK = j; dDragY = pt.y; return 1; }
   if (PtInRect(&dPlay, pt)) { dRun = !dRun; setStatus(dRun ? "The drums play on the S2000 (CH box): a kit with KICK on C1 (36), SNARE on D1 (38)..." : "Stopped."); return 1; }
   if (PtInRect(&dClr, pt)) { memset(dv, 0, sizeof dv); return 1; }
   if (PtInRect(&dDemoR, pt)) { dDemo(); return 1; }
@@ -336,7 +341,7 @@ static void voxWork(void) {
   if (!part && GetTickCount() - last < 90) return;
   if (!part) last = GetTickCount();
   for (v = part * 8; v < part * 8 + 8; v++) {
-    uint16_t at = (uint16_t)(0x9F80 + v * 0x1BC);
+    uint16_t at = (uint16_t)(0x9F80 + v * 0x1BC); midiPump();
     if (!peek36((uint16_t)(at + 0x10C), b)) { part = 0; return; }
     if (!v) { vxOld = b[0] == 'R'; if (vxOld) { part = 0; return; } }                 /* an older Rosetta answers its LCD page */
     got[v][0] = b[0]; got[v][1] = b[28] | b[29] << 8;
@@ -371,15 +376,17 @@ static void scBox(HDC d, const RECT* r0, int ch, int v[32][4], double t, const c
     SetTextColor(d, ch >= 0 ? CHC[ch] : RGB(0x9f, 0xb8, 0xa6)); DrawTextA(d, tt, -1, &q, DT_LEFT | DT_TOP | DT_SINGLELINE); }
 }
 static void scDraw(HDC d) {
-  static int v[32][4]; int cnt[16] = {0}, pick[8], i, j, used_[16] = {0}; double t = timeGetTime() / 1000.0;
+  static int v[32][4], box[8] = {0, 1, 2, 3, 4, 5, 6, 7}; static DWORD heard[16]; DWORD now_ = GetTickCount(); int i, j; double t = timeGetTime() / 1000.0;
   EnterCriticalSection(&cs); memcpy(v, vxs, sizeof v); LeaveCriticalSection(&cs);
   if (vxOld) { RECT q = scBig; fillR(d, &q, RGB(0x07, 0x0C, 0x09)); SetTextColor(d, RGB(0xff, 0x9b, 0x8a)); SelectObject(d, fUiB);
     DrawTextA(d, "The scopes need Rosetta 0.49J or newer on the S2000.", -1, &q, DT_CENTER | DT_VCENTER | DT_SINGLELINE); return; }
   scBox(d, &scBig, -1, v, t, "ALL 32 VOICES");
-  for (i = 0; i < 32; i++) if (v[i][1]) cnt[v[i][2] & 15]++;
-  for (j = 0; j < 8; j++) { int b = -1; for (i = 0; i < 16; i++) if (!used_[i] && (b < 0 || cnt[i] > cnt[b])) b = i; used_[b] = 1; pick[j] = b; }
-  for (j = 0; j < 8; j++) for (i = j + 1; i < 8; i++) if (pick[i] < pick[j]) { int x = pick[i]; pick[i] = pick[j]; pick[j] = x; }
-  for (j = 0; j < 8; j++) { char tt[16]; sprintf(tt, "CH %d", pick[j] + 1); scBox(d, &scCh[j], pick[j], v, t, tt); }
+  for (i = 0; i < 32; i++) if (v[i][1]) heard[v[i][2] & 15] = now_;
+  for (i = 0; i < 16; i++) if (heard[i] == now_) {                  /* a channel that sounds keeps its box, and 5 s longer; a new one gets the box that is quiet the longest */
+    int b = 0; for (j = 0; j < 8 && box[j] != i; j++) if (now_ - heard[box[j]] >= now_ - heard[box[b]]) b = j;
+    if (j == 8 && now_ - heard[box[b]] > 5000) box[b] = i;
+  }
+  for (j = 0; j < 8; j++) { char tt[16]; sprintf(tt, "CH %d", box[j] + 1); scBox(d, &scCh[j], box[j], v, t, tt); }
 }
 
 /* ================================ the four pages ================================ */

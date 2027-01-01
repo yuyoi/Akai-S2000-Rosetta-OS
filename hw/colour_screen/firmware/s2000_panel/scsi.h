@@ -1,4 +1,4 @@
-// The SCSI wires on the ESP. Always: writes down who the Akai calls (listens only). Switched on at /scsi?on: answers as a
+// The SCSI wires on the ESP. Always: writes down who the Akai calls (listens only). Switched on at /scsi?on=1: answers as a
 // hard disk (scsi_target.h). http://<panel>/scsi shows both.
 #pragma once
 #include <driver/gpio.h>

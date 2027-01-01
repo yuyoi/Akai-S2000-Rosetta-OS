@@ -104,7 +104,7 @@ const say=(t,bad)=>{$('st').textContent=t;$('st').className=bad?'bad':''};
 function go(){ws=new WebSocket('ws://'+location.hostname+':81/');ws.binaryType='arraybuffer';
  ws.onmessage=e=>{if(typeof e.data!='string')return draw(new Uint8Array(e.data));
   const[k,v]=e.data.split(' ');if(k=='build'){const b=e.data.slice(6);if(b!=VER&&keep('got')!=b){keep('got',b);location.reload()}return}      // the panel was updated while this page was open
-  if(k=='theme')return theme(+v);if(k=='saver')return all('[data-v]').forEach(b=>b.classList.toggle('l',b.dataset.v==v));if(k=='show')return all('[data-s]').forEach(b=>b.classList.toggle('l',b.dataset.s==v));document.body.classList.toggle('off',k!='2');if(k!='2')free();k=='2'?say('v'+v):k=='1'?say('Pads are off: start the S2000 with the 0.36 stick in',1):say('Waiting for the S2000',1)};
+  if(k=='theme')return theme(+v);if(k=='saver')return all('[data-v]').forEach(b=>b.classList.toggle('l',b.dataset.v==v));if(k=='show')return all('[data-s]').forEach(b=>b.classList.toggle('l',b.dataset.s==v));document.body.classList.toggle('off',k!='2');if(k!='2')free();k=='2'?say('v'+v):k=='1'?say('Pads are off: start the S2000 with Rosetta 0.36 or newer',1):say('Waiting for the S2000',1)};
  ws.onclose=()=>{Object.keys(on).forEach(k=>off(k,1));document.body.classList.add('off');say('Panel is gone, trying again',1);setTimeout(go,1000)}}
 go();
 // ---- keys: held as long as you hold them
@@ -144,7 +144,7 @@ addEventListener('keyup',e=>{const i=PK.indexOf(e.key.toLowerCase());if(i>=0)off
 // ---- the screen where she dances to what you play
 all('[data-s]').forEach(b=>b.onclick=()=>{if(ws.readyState==1)ws.send('show '+b.dataset.s)});all('[data-v]').forEach(b=>b.onclick=()=>{if(ws.readyState==1)ws.send('saver '+b.dataset.v)});$('tap').onpointerdown=e=>{e.preventDefault();if(ws.readyState==1)ws.send('tap')};
 // ---- tabs, XY
-const tab=t=>{document.body.dataset.t=t;keep('tab',t);all('#tabs button').forEach(b=>b.classList.toggle('l',b.dataset.t==t))};all('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));tab(keep('tab')||'pads');
+const tab=t=>{document.body.dataset.t=t;keep('tab',t);all('#tabs button').forEach(b=>b.classList.toggle('l',b.dataset.t==t))};all('#tabs button').forEach(b=>b.onclick=()=>tab(b.dataset.t));tab(['keys','xy'].includes(keep('tab'))?keep('tab'):'pads');
 for(const[k,n]of CC){$('cx').add(new Option(n,k));$('cy').add(new Option(n,k))}$('cx').value=keep('cx')||103;$('cy').value=keep('cy')||104;
 const lab=()=>{$('lx').textContent=$('cx').selectedOptions[0].text+' \u2192';$('ly').textContent='\u2191 '+$('cy').selectedOptions[0].text};
 $('cx').onchange=$('cy').onchange=()=>{last={};keep('cx',$('cx').value);keep('cy',$('cy').value);lab()};lab();$('ch').onchange=()=>keep('ch',$('ch').value);

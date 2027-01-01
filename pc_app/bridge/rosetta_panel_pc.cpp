@@ -84,9 +84,9 @@ static void onWs(uint8_t id, WStype_t type, uint8_t* p, size_t n) {
     ws.sendTXT(id, String("build ") + fwupdate::VERSION); ws.sendTXT(id, akaiLine());
     ws.sendTXT(id, String("theme ") + theme::now); ws.sendTXT(id, String("show 0")); ws.sendTXT(id, String("saver ") + theme::saver);
   }
-  else if (type == WStype_DISCONNECTED) { ws.scopes &= ~(1u << id); ws.drums &= ~(1u << id); ws.basses &= ~(1u << id); midi::allOff(); }
+  else if (type == WStype_DISCONNECTED) { ws.scopes &= ~(1u << id); ws.drums &= ~(1u << id); ws.basses &= ~(1u << id); midi::gone(id, bass::riff()); }
   else if (type == WStype_BIN && n == 3) {
-    if (p[0] == akai::KEY) akai::key(p[1], p[2]); else if (p[0] == akai::WHEEL) akai::wheel((int8_t)p[1]); else midi::send(p[0], p[1], p[2]);
+    if (p[0] == akai::KEY) midi::key(p[1], p[2], id); else if (p[0] == akai::WHEEL) akai::wheel((int8_t)p[1]); else midi::send(p[0], p[1], p[2], id);
   }
   else if (type == WStype_TEXT && n == 5 && !memcmp(p, "scope", 5)) ws.scopes |= 1u << id;
   else if (type == WStype_TEXT && seq::socket(ws, id, p, n)) {}
@@ -195,7 +195,7 @@ int main(int argc, char** argv) {
     akai::take(lcd);
     if (akai::state != wasAkai) { wasAkai = akai::state; ws.tell(akaiLine()); }
     ws.loop(); { int c = ws.late(); if (c >= 0) sendLcd(c); }
-    sx::poll(); seq::poll(ws, midi::heard); bass::poll(ws);
+    sx::poll(); seq::poll(ws, midi::heard); bass::poll(ws); midi::poll(bass::riff());
     if (ws.scopes) {
       static uint32_t voxSent = 0, oldSaid = 0; akai::voxWant = millis() + 3000;
       if (akai::voxNo) { if (millis() - oldSaid > 2000) { oldSaid = millis(); ws.tellScopes("vox old"); } }

@@ -10,7 +10,7 @@ label.b,.go{display:block;width:100%;text-align:center;background:#6b4be8;color:
 .two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.two .l{background:#eceaf6;color:#15131f}
 ul{list-style:none;padding:0;margin:10px 0}li{display:grid;grid-template-columns:40px 1fr auto 48px;gap:8px;align-items:center;border-bottom:1px solid #2c2841;padding:5px 0}li i{color:#9d97b8;font-style:normal;font-weight:500;font-size:13px}li input{width:100%;background:#0000;padding:8px 4px;text-transform:uppercase}li button{background:#0000;color:#ff9b8a}
 #name{width:100%;text-transform:uppercase;margin:4px 0 12px}small{color:#9d97b8;font-weight:500}#bar{height:10px;border-radius:5px;background:#2c2841;overflow:hidden;margin:8px 0 4px}#bar b{display:block;height:100%;width:0;background:#6b4be8}
-.c{display:flex;gap:10px;align-items:center;margin:0 0 12px;min-height:44px}.c input{width:24px;height:24px;min-height:0;accent-color:#6b4be8}#s{min-height:44px;margin:12px 0;white-space:pre-line}#s.bad{color:#ff9b8a}#s.ok{color:#7dea9c}h2{font-size:15px;margin:26px 0 0}/* SKIN (12-23): the look of /303 and /analog, Roland 1982 + the S2000: brushed silver, black print, grey keys, black windows. Only colours and shapes. */
+.c{display:flex;gap:10px;align-items:center;margin:0 0 12px;min-height:44px}.c input{width:24px;height:24px;min-height:0;accent-color:#6b4be8}#s{min-height:44px;margin:12px 0;white-space:pre-line}#s.bad{color:#ff9b8a}#s.ok{color:#7dea9c}#kp{min-height:4.1em;margin:10px 0}h2{font-size:15px;margin:26px 0 0}/* SKIN (12-23): the look of /303 and /analog, Roland 1982 + the S2000: brushed silver, black print, grey keys, black windows. Only colours and shapes. */
 html{background:#c9cdd1}
 body{--print:#121315;color:var(--print);font-weight:700;letter-spacing:.2px;min-height:100vh;max-width:none;
  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='200'%3E%3Cfilter id='n' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .11 0 0 0 0 .13 0 0 0 1.1 -.4'/%3E%3C/filter%3E%3Crect width='600' height='200' filter='url(%23n)'/%3E%3C/svg%3E"),
@@ -40,7 +40,7 @@ input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;heigh
 input[type=range]::-moz-range-thumb{width:20px;height:32px;border-radius:3px;border:0;background:linear-gradient(90deg,#9aa0a5,#f4f5f6 30%,#c8ccd0 46%,#0b0c0d 47%,#0b0c0d 53%,#c8ccd0 54%,#eef0f1 70%,#8d9398);box-shadow:0 0 0 1px #111,0 3px 4px #0008}
 input[type=range]:disabled{opacity:.45}
 input[type=checkbox]{accent-color:#121315}
-#s,#xs,#gs,.hint,small,li i{color:#3a3d41}#s.bad,#xs.bad,#w.x,li button{color:#b3001b}#s.ok{color:#0a7d32}
+#s,#xs,#gs,.hint,small,li i{color:#3a3d41}#s.bad,#xs.bad,#w.x,#kp.bad,li button{color:#b3001b}#s.ok,#kp.ok{color:#0a7d32}
 li{border-bottom-color:#0003}#bar{background:#0b0c0d;box-shadow:inset 0 1px 2px #000,0 1px 0 #fff}#bar b{background:linear-gradient(90deg,#1fca4f,#a8ffbf)}
 /* the keys at the bottom: a black strip, white keys, a red lamp when played */
 #k{max-width:none;background:#141516;box-shadow:0 -1px 0 #fff}
@@ -56,7 +56,7 @@ li{border-bottom-color:#0003}#bar{background:#0b0c0d;box-shadow:inset 0 1px 2px 
 <div class=two><button id=kit>One sound per pad</button><button id=keys>Across the keys</button></div>
 <ul id=l></ul><label><small>Name on the S2000</small><input id=name maxlength=12 autocomplete=off spellcheck=false></label>
 <label class=c><input type=checkbox id=clr>Empty the S2000's memory first</label><button class=go id=go disabled>Send and load</button><p id=s role=status></p>
-<h2>On the drive</h2><div id=bar><b></b></div><small id=free></small><ul id=v></ul>
+<h2>On the drive</h2><div id=bar><b></b></div><small id=free></small><p id=kp></p><ul id=v></ul>
 <script>
 // AKAI. No page in here: test/sounds_test.js runs this part on a PC.
 const CL=8192,NC=512,FAT=0x70A,VOL=0xCA,hex=s=>Uint8Array.from(s.match(/../g),x=>parseInt(x,16)),
@@ -107,7 +107,11 @@ const kb=n=>n>1048576?(n/1048576).toFixed(1)+' MB':Math.ceil(n/1024)+' KB';
 async function drive(){const r=await fetch('/scsi?on=1');if(!r.ok)throw Error('The drive does not start.');H=await get(0,3*CL);if(!good(H)){const any=H.some(x=>x);H=blank();if(any)say('The drive holds something I can\'t read. Sending will replace it.','bad')}
  const f=freeList(H).length;$('bar').firstChild.style.width=100-100*f/(NC-3)+'%';$('free').textContent=kb(f*CL)+' free of '+kb(NC*CL);
  $('v').replaceChildren(...volumes(H).map(v=>{const l=document.createElement('li'),n=document.createElement('span'),b=document.createElement('button'),a=document.createElement('button');l.style.gridTemplateColumns='1fr auto auto';n.textContent=v.name;a.textContent='Load';a.style.color='#0a7d32';b.textContent='Erase';
-  a.onclick=()=>run(()=>load(v));b.onclick=()=>{if(b.dataset.sure){run(()=>erase(v))}else{b.dataset.sure=1;b.textContent='Erase it?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Erase'},3000)}};l.append(n,a,b);return l}))}
+  a.onclick=()=>run(()=>load(v));b.onclick=()=>{if(b.dataset.sure){run(()=>erase(v))}else{b.dataset.sure=1;b.textContent='Erase it?';setTimeout(()=>{delete b.dataset.sure;b.textContent='Erase'},3000)}};l.append(n,a,b);return l}));safe()}
+// ---- is it safe to switch off? The panel writes the drive to its flash only while nothing plays (store.h)
+let asks=0;async function safe(){if(asks||document.hidden)return;asks=1;try{const r=await fetch('/disk'),t=r.ok?await r.text():'',m=t.match(/^disk: (\d+) KB still/),k=/^disk: kept/.test(t);$('kp').className=m?'bad':k?'ok':'';
+ $('kp').textContent=m?`Leave the power on: ${m[1]} KB are not kept yet. The panel keeps them once nothing has played for about 3 seconds: stop DRUMS and the 303.`:k?'All kept. You can switch the power off: the sounds are still here after it.':/^disk: no flash/.test(t)?'This panel can\'t keep sounds: they are gone when its power goes off.':''}catch(e){}asks=0}
+setInterval(safe,2000);
 async function erase(v){const dir=await get(v.dir*CL,CL);let all=dir;const d=new DataView(H.buffer),n=d.getUint16(FAT+2*v.dir,true);if(n>2&&n<NC){const b=await get(n*CL,CL);all=new Uint8Array(2*CL);all.set(dir);all.set(b,CL);all=all.subarray(0,24*512)}
  dropVolume(H,v,all);await put(0,H);await drive();say(v.name+' is gone from the drive. What the S2000 has loaded still plays.')}
 function show(){$('kit').classList.toggle('l',kit);$('keys').classList.toggle('l',!kit);let n=0;
@@ -124,20 +128,22 @@ $('go').onclick=()=>run(async()=>{await drive();const nm=clean($('name').value||
  for(const p of r.pieces){await put(p.at,p.data,q=>say(`Sending ${Math.round(100*(done+q*p.data.length)/tot)} %`));done+=p.data.length}
  await put(0,h);H=h;await drive();await load(volumes(H).find(v=>v.slot==r.slot))});
 // ---- the S2000 loads it: we press its buttons and read its screen, like a hand would
-const text=async()=>{for(let i=0;i<40;i++){try{const t=(await(await fetch('/akai?cdb=121200002400')).text()).split('\n');if(t[0]=='ok'&&t[4].length>=72&&t[4].startsWith('52'))return String.fromCharCode(...hex(t[4].slice(6,70)))}catch(e){}await wait(80)}throw Error('The S2000 does not answer. Is it on, with the 0.36 stick?')};
+const text=async()=>{for(let i=0;i<40;i++){try{const t=(await(await fetch('/akai?cdb=121200002400')).text()).split('\n');if(t[0]=='ok'&&t[4].length>=72&&t[4].startsWith('52'))return String.fromCharCode(...hex(t[4].slice(6,70)))}catch(e){}await wait(80)}throw Error('The S2000 does not answer. Is it on, with Rosetta 0.36 or newer?')};
 const until=async(f,ms)=>{const t0=Date.now();let t;do{t=await text();if(f(t))return t;await wait(60)}while(Date.now()-t0<ms);return null};
 const atHome=t=>/^.{16}LOAD .{5} EDIT $/.test(t);      // the middle is the effect's name, always 5 wide
 async function load(v){const b=await get(v.dir*CL,CL);let prog='';for(let e=0;e<CL;e+=24)if(b[e+16]==0x70||b[e+16]==0xF0){prog=dec(b.subarray(e,e+12));break}
  const w=new WebSocket('ws://'+location.hostname+':81/');await new Promise((y,n)=>{w.onopen=y;w.onerror=()=>n(Error('Lost the panel. Try again.'))});
  const key=async k=>{w.send(new Uint8Array([1,k,1]));await wait(70);w.send(new Uint8Array([1,k,0]));await wait(120)},wheel=async n=>{w.send(new Uint8Array([2,n&255,0]));await wait(220)};
  const stuck=async()=>{throw Error('The S2000 shows something I did not expect: "'+(await text()).replace(/ +/g,' ').trim()+'". Load it by hand: LOAD, HDSK, '+v.name+'.')};
- try{say('Loading '+v.name);for(let i=0;i<8&&!atHome(await text());i++){await key(5);await wait(150)}if(!atHome(await text()))await stuck();
+ const home=async()=>{for(let i=0;i<8&&!atHome(await text());i++){await key(5);await wait(150)}};
+ try{say('Loading '+v.name);await home();if(!atHome(await text()))await stuck();
   await key(8);if(!await until(t=>t.includes('HDSK'),2000))await stuck();await key(21);if(!await until(t=>t.startsWith('Partition Volume'),6000))await stuck();
   await key(21);const on=t=>t.startsWith('Partition')&&dec(enc(t.slice(20,32)))==v.name;let t=await text();if(!on(t)){await wheel(-60);for(let i=0;i<101&&!on(t=await text());i++)await wheel(1)}if(!on(t))await stuck();
   await key(16);if(!await until(t=>t.includes('Ent vol'),3000))await stuck();await key(21);
   t=await until(t=>t.startsWith('Clear Mem')||t.startsWith('Loading'),3000);if(t&&t.startsWith('Clear Mem'))await key($('clr').checked?9:21);
-  let seen=0;const t0=Date.now();for(;;){t=await text();if(t.startsWith('Loading'))say('Loading '+t.slice(16).trim());if(t.includes('Ent vol')){if(++seen>5)break}else seen=0;if(Date.now()-t0>180000||/full|error|not enough/i.test(t))await stuck();await wait(250)}
-  for(let i=0;i<8&&!atHome(await text());i++){await key(5);await wait(150)}
+  let seen=0;const t0=Date.now();for(;;){t=await text();if(t.startsWith('Loading'))say('Loading '+t.slice(16).trim());if(t.includes('Ent vol')){if(++seen>5)break}else seen=0;const nm=t.startsWith('Loading')||t.includes('Ent vol');      // there a name is on the screen, and a sound may be called FULL BASS or TERROR
+   if(!nm&&/^ *(insufficient|too many|not enough)|space full!/i.test(t)){await home();throw Error('The S2000\'s memory is full: '+v.name+' did not fit, only some of its sounds are in. Tick "Empty the S2000\'s memory first" and press Load below, or send fewer or shorter sounds.')}if(Date.now()-t0>180000||!nm&&/error/i.test(t))await stuck();await wait(250)}
+  await home();
   const is=t=>t.startsWith(prog.padEnd(12));if(prog&&!is(await text())){await wheel(-60);await wheel(-60);for(let i=0;i<128&&!is(t=await text());i++)await wheel(1)}
   say(v.name+' is on the pads.','ok')}finally{w.close()}}
 run(drive);show();

@@ -315,9 +315,9 @@ String akaiLine() {                                  // for the page: 0 = no S20
 
 void onWs(uint8_t id, WStype_t type, uint8_t* p, size_t n) {
   if (type == WStype_CONNECTED) { ws.scopes &= ~(1u << id); ws.drums &= ~(1u << id); ws.basses &= ~(1u << id); sendLcd(id); String s = String("build ") + fwupdate::VERSION; ws.sendTXT(id, s); s = akaiLine(); ws.sendTXT(id, s); s = "theme " + String(theme::now); ws.sendTXT(id, s); s = "show " + String(shows()); ws.sendTXT(id, s); s = "saver " + String(theme::saver); ws.sendTXT(id, s); }
-  else if (type == WStype_DISCONNECTED) { ws.scopes &= ~(1u << id); ws.drums &= ~(1u << id); ws.basses &= ~(1u << id); midi::allOff(); }      // the drum clock keeps going
+  else if (type == WStype_DISCONNECTED) { ws.scopes &= ~(1u << id); ws.drums &= ~(1u << id); ws.basses &= ~(1u << id); midi::gone(id, bass::riff()); }      // the clocks of the drums and the 303 keep going
   else if (type == WStype_BIN && n == 3) {           // see page.h
-    if (p[0] == akai::KEY) { touched = millis(); akai::key(p[1], p[2]); } else if (p[0] == akai::WHEEL) { touched = millis(); akai::wheel((int8_t)p[1]); } else midi::send(p[0], p[1], p[2]);
+    if (p[0] == akai::KEY) { touched = millis(); midi::key(p[1], p[2], id); } else if (p[0] == akai::WHEEL) { touched = millis(); akai::wheel((int8_t)p[1]); } else midi::send(p[0], p[1], p[2], id);
   }
   else if (type == WStype_TEXT && n == 5 && !memcmp(p, "scope", 5)) ws.scopes |= 1u << id;
   else if (type == WStype_TEXT && seq::socket(ws, id, p, n)) {}
@@ -437,11 +437,11 @@ void loop() {
   if (saving && view == SCOPE && millis() - touched < 1000) { saving = false; show1(beforeSaver); }
   else if (saving && view != SCOPE) saving = false;
   if (!saving && theme::saver && view <= DANCE && view != SCOPE && fwupdate::kb < 0 && millis() - touched > theme::saver * 60000u) { saving = true; beforeSaver = view; show1(SCOPE); }
-  if (!demo && view == SHOW && showtask::still) { view = LIVE; redraw = true; }      // the boot screen is over and the S2000 is talking
+  if (!demo && view == SHOW && (showtask::still || !showtask::ok)) { view = LIVE; redraw = true; }      // the boot screen is over (or had no memory) and the S2000 is talking
   static uint8_t wasAkai = 99;
   if (akai::state != wasAkai) { wasAkai = akai::state; String s = akaiLine(); ws.tell(s); }
   ws.loop(); { int c = ws.late(); if (c >= 0) sendLcd(c); }
-  fwupdate::poll(apUp); sx::poll(); seq::poll(ws, midi::heard); bass::poll(ws);
+  fwupdate::poll(apUp); sx::poll(); seq::poll(ws, midi::heard); bass::poll(ws); midi::poll(bass::riff());
   home::serial(); home::poll(WiFi.softAPgetStationNum() > 0);
 
   static uint32_t drawn = 0, told = 0; static bool was = true;
@@ -464,7 +464,8 @@ void loop() {
   if (showed != shows()) { showed = shows(); showtask::dance = showed == 2; String s = "show " + String(showed); ws.tell(s); }
   // Something is wrong (led::why, or /oops): DRAGON WAS HERE and the reason, over the S2000's text, the home page and her dance.
   // Not over the boot screen, an update, or a view picked with the button (FIT, COLOURS, INFO, SCOPE: for looking into it).
-  bool test = oopsTest && millis() - oopsTest < 20000; const char* bad = HEADLESS ? nullptr : test ? "The Akai is fine. You just like this, huh?" : led::why();      // /oops: a joke, nothing is wrong
+  // A build without that picture (the public one, the headless one) has nothing to put there: the S2000's text stays.
+  bool test = oopsTest && millis() - oopsTest < 20000; const char* bad = !HAVE_DRAGON || !showtask::ok ? nullptr : test ? "The Akai is fine. You just like this, huh?" : led::why();      // /oops: a joke, nothing is wrong
   bool oops = bad && (view == LIVE || view == HOME || view == DANCE || (view == SHOW && showtask::still));
   static bool wasOops = false; if (wasOops && !oops) redraw = true; wasOops = oops;
   bool play = (view == SHOW || view == DANCE || view == HOME || oops) && fwupdate::kb < 0;

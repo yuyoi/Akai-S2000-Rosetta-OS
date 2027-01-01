@@ -26,7 +26,7 @@ namespace showtask {
 
 volatile bool want = false, busy = false, boot = true, still = false;      // boot = play it (again), still = home is on the screen
 volatile bool dance = false; char line[17] = "                ";                // dance = that screen instead, line = the S2000's first line
- volatile int fps10 = 0, drawUs = 0; bool ok = false, quick = false;
+ volatile int fps10 = 0, drawUs = 0; bool ok = true, quick = false;        // ok: false = no memory, no picture will come (the loop may look before run() knows)
 const char* volatile oops = nullptr;                                  // the reason, in words: the error screen instead (led::why)
 volatile bool wild = false;                                           // with oops: the joke one (/oops), nothing is wrong
 
@@ -103,7 +103,7 @@ void run(void*) {
   }
 }
 
-void begin() { if (!LCD_TAP) xTaskCreatePinnedToCore(run, "show", 8192, nullptr, 2, nullptr, 1); }
+void begin() { if (LCD_TAP || xTaskCreatePinnedToCore(run, "show", 8192, nullptr, 2, nullptr, 1) != pdPASS) ok = false; }
 void stop() { want = false; uint32_t t = millis(); while (busy && millis() - t < 500) delay(1); }     // the screen is free after this
 
 }  // namespace showtask

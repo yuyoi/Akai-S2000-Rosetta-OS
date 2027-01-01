@@ -8,6 +8,7 @@
 static void showPage(int p);
 static int rUseB = 1, rUseD = 1;                    /* which units PLAY starts (each unit's ON button) */
 static int rSync = -1, rOut = -1;                   /* -1 = MASTER / no clock out, else a MIDI device number */
+static int rInAt = -1, rOutAt = -1;                 /* the port the last click tried: the next click goes on from there, also when it did not open */
 static HMIDIIN rIn; static HMIDIOUT volatile rOutH;
 static volatile LONG xTicks = 0, xAt = 0, xStart = 0, xCont = 0, xStop = 0, xSpp = -1, xTickUs = 0;
 static LONG xSeen = 0; static int hostRun = 0;
@@ -77,17 +78,18 @@ static void fakeTicks(double bpm, double secs) { double per = 60000000.0 / (bpm 
 static DWORD WINAPI fakeHost(LPVOID u) { (void)u; Sleep(1000); fakeTicks(130, 1); fakeSend(0xFA, 0, 0); fakeTicks(130, 4); fakeSend(0xFC, 0, 0); Sleep(800);
   fakeSend(0xF2, 4, 0); fakeSend(0xFB, 0, 0); fakeTicks(130, 2); fakeSend(0xFC, 0, 0); return 0; }
 #endif
+static int rNextPort(int* at, int n, int right) { int d = *at > n ? n : *at; return *at = right ? (d < 0 ? n - 1 : d - 1) : (d + 1 >= n ? -1 : d + 1); }
 static void rPickIn(int right) {
 #ifdef RACKTEST
   if (getenv("RACKTEST_FAKE")) { (void)right; rSync = 0; xSeen = xTicks; CreateThread(NULL, 0, fakeHost, NULL, 0, NULL); return; }
 #endif
   {
-  int n = (int)midiInGetNumDevs(), dev = rSync; char nm[32], m[160];
+  int n = (int)midiInGetNumDevs(), dev; char nm[32], m[160];
   rRun = 0; bRun = 0; dRun = 0; Sleep(5);
   if (rIn) { midiInStop(rIn); midiInReset(rIn); midiInClose(rIn); rIn = 0; }
   rSync = -1; hostRun = 0; InterlockedExchange(&xTickUs, 0);
   if (!n) { setStatus("No MIDI in on this PC: SLAVE needs one (loopMIDI makes a virtual port for a DAW)."); return; }
-  dev = right ? (dev < 0 ? n - 1 : dev - 1) : (dev + 1 >= n ? -1 : dev + 1);
+  dev = rNextPort(&rInAt, n, right);
   if (dev < 0) { setStatus("MASTER: the rack keeps its own time."); return; }
   rInName(dev, nm);
   if (midiInOpen(&rIn, (UINT)dev, (DWORD_PTR)rInProc, 0, CALLBACK_FUNCTION) != MMSYSERR_NOERROR) { rIn = 0; sprintf(m, "Couldn't open %s (another program may have it). Click again for the next port.", nm); setStatus(m); rSync = -1; return; }
@@ -96,11 +98,11 @@ static void rPickIn(int right) {
   }
 }
 static void rPickOut(int right) {
-  int n = (int)midiOutGetNumDevs(), dev = rOut; char nm[32], m[160]; HMIDIOUT o = rOutH;
+  int n = (int)midiOutGetNumDevs(), dev; char nm[32], m[160]; HMIDIOUT o = rOutH;
   rOutH = 0; if (o) { Sleep(3); midiOutReset(o); midiOutClose(o); }
   rOut = -1;
   if (!n) { setStatus("No MIDI out on this PC."); return; }
-  dev = right ? (dev < 0 ? n - 1 : dev - 1) : (dev + 1 >= n ? -1 : dev + 1);
+  dev = rNextPort(&rOutAt, n, right);
   if (dev < 0) { setStatus("CLOCK OUT off."); return; }
   rOutName(dev, nm);
   if (midiOutOpen(&o, (UINT)dev, 0, 0, CALLBACK_NULL) != MMSYSERR_NOERROR) { sprintf(m, "Couldn't open %s (another program may have it). Click again for the next port.", nm); setStatus(m); return; }
@@ -108,10 +110,10 @@ static void rPickOut(int right) {
 }
 
 /* ---- SAVE RACK / LOAD RACK: one text file with the whole rack (all 4 303 patterns, its knobs, the drum grid, tempo, swing).
-   The app also keeps rack\last.rrack next to the exe: written when it closes, read when it starts, so nothing is lost. ---- */
+   The app also keeps rack\last.rrack next to the exe: written 10 s after a change and when it closes, read when it starts. ---- */
 static void rkStepTxt(const BS* s, char* t) {
-  if (s->on == 1) sprintf(t, "%d%s%s%s", s->p, s->o > 0 ? "u" : s->o < 0 ? "d" : "", s->a ? "a" : "", s->s ? "s" : "");
-  else strcpy(t, s->on == 2 ? (s->s ? "~s" : "~") : "-");
+  char p[4] = ""; const int n = s->on == 1; if (n || s->p) sprintf(p, "%d", s->p);      /* a tie or a rest keeps the note and the lights under it. Older versions find a tie's slide right behind the ~ and skip the rest */
+  sprintf(t, "%s%s%s%s%s%s", n ? "" : s->on ? "~" : "-", !n && s->s ? "s" : "", p, s->o > 0 ? "u" : s->o < 0 ? "d" : "", s->a ? "a" : "", n && s->s ? "s" : "");
 }
 static int rkSaveTo(const char* file) {
   FILE* o = fopen(file, "w"); int k, i; char t[16];
@@ -148,8 +150,24 @@ static int rkLoadFrom(const char* file) {           /* -1 = not a rack file, els
   fclose(in); return n;
 }
 static void rkAutoPath(char* to, int room) { exeDir(to, room, "rack"); strncat(to, "\\last.rrack", (size_t)room - strlen(to) - 1); }
-static void rkAutoLoad(void) { char f[MAX_PATH]; rkAutoPath(f, sizeof f); rkLoadFrom(f); }
-static void rkAutoSave(void) { char f[MAX_PATH]; rkAutoPath(f, sizeof f); rkSaveTo(f); }
+static unsigned rkKept;                             /* rkSum of the rack in the file */
+static unsigned rkSum(void) {                       /* a number that changes with anything rkSaveTo writes */
+  const struct { const void* p; int n; } R[] = {{&dBpm, sizeof dBpm}, {&dSw, sizeof dSw}, {&dLvl, sizeof dLvl}, {&rUseB, sizeof rUseB}, {&rUseD, sizeof rUseD}, {&bCh, sizeof bCh}, {&dCh, sizeof dCh},
+    {&bPat, sizeof bPat}, {&bLen, sizeof bLen}, {bk, sizeof bk}, {bp, sizeof bp}, {dMute, sizeof dMute}, {dv, sizeof dv}};
+  unsigned h = 0; int i, k; for (i = 0; i < (int)(sizeof R / sizeof R[0]); i++) for (k = 0; k < R[i].n; k++) h = (h ^ ((const uint8_t*)R[i].p)[k]) * 16777619u + 1;
+  return h;
+}
+static void rkAutoLoad(void) { char f[MAX_PATH]; rkAutoPath(f, sizeof f); rkLoadFrom(f); rkKept = rkSum(); }
+static int rkAutoSave(void) {                       /* into a new file that then takes the old one's place: a crash in the middle loses nothing */
+  char f[MAX_PATH], t[MAX_PATH + 8]; unsigned s = rkSum(); rkAutoPath(f, sizeof f); sprintf(t, "%s.new", f);
+  if ((!rkSaveTo(t) || !MoveFileExA(t, f, MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) && !rkSaveTo(f)) return 0;
+  rkKept = s; return 1;
+}
+static void rkAutoTick(void) {                      /* 5 times a second: 10 s after the last change the rack goes to the file */
+  static unsigned last; static DWORD at; unsigned s = rkSum();
+  if (s != last) { last = s; at = GetTickCount(); }
+  else if (s != rkKept && GetTickCount() - at >= 10000 && !rkAutoSave()) at = GetTickCount();
+}
 static void rkSave(HWND h) {
   char dir[MAX_PATH], file[MAX_PATH] = "my_rack"; OPENFILENAMEA f;
   exeDir(dir, sizeof dir, "rack");
@@ -164,7 +182,7 @@ static void rkLoad(HWND h) {
   memset(&f, 0, sizeof f); f.lStructSize = sizeof f; f.hwndOwner = h; f.lpstrFilter = "Rosetta rack (*.rrack)\0*.rrack\0"; f.lpstrFile = file;
   f.nMaxFile = sizeof file; f.lpstrInitialDir = dir; f.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
   if (!GetOpenFileNameA(&f)) return;
-  n = rkLoadFrom(file);
+  n = rkLoadFrom(file); if (n > 0 && rRun) { bRun = rUseB; dRun = rUseD; }          /* what runs follows the new ON / OFF buttons */
   setStatus(n < 0 ? "That isn't a Rosetta rack file." : n ? "Rack loaded. If it was playing, it plays on with the new patterns." : "Nothing in that rack file.");
 }
 
@@ -175,7 +193,7 @@ static RECT rkDOn, rkDDemo, rkDClr, rkDCh, rkDLvl, rkDEd, rkDName[8], rkDCell[8]
 static POINT rkTP[2], rkBK[7]; static int rkDrag = -1, rkY;
 static const int RKB[7] = {0, 1, 2, 3, 4, 5, 7};    /* the 303 knobs shown: all but its own TEMPO (the rack has one) */
 static void rkLayout(int w, int h) {
-  int j, r, cw, rh, top;
+  int j, r, cw, rh, top, sv = w - 44 - 96 < 920 ? w - 44 - 96 : 920, sy = sv - 12 < 900 ? sv - 12 : 900;       /* SAVE RACK, LOAD RACK need 96 */
 #ifdef RACKTEST
   if (!mlog && getenv("RACKTEST_LOG")) { mlog = fopen(getenv("RACKTEST_LOG"), "w"); if (getenv("RACKTEST_SWING")) dSw = atof(getenv("RACKTEST_SWING")); }
 #endif
@@ -183,8 +201,8 @@ static void rkLayout(int w, int h) {
   SetRect(&rkPlay, 40, 66, 160, 122);
   rkTP[0].x = 215; rkTP[1].x = 300; rkTP[0].y = rkTP[1].y = 96;
   SetRect(&rkLcd, 350, 62, 580, 126);
-  SetRect(&rkSyncR, 600, 62, 900, 90); SetRect(&rkOutR, 600, 98, 900, 126);
-  SetRect(&rkSaveB, 920, 62, w - 44, 90); SetRect(&rkLoadB, 920, 98, w - 44, 126);
+  SetRect(&rkSyncR, 600, 62, sy, 90); SetRect(&rkOutR, 600, 98, sy, 126);
+  SetRect(&rkSaveB, sv, 62, w - 44, 90); SetRect(&rkLoadB, sv, 98, w - 44, 126);
   SetRect(&rkB, 24, 146, w - 24, 372);
   SetRect(&rkBOn, 300, 154, 370, 180);
   for (j = 0; j < 4; j++) SetRect(&rkBPat[j], 380 + j * 44, 154, 420 + j * 44, 180);
@@ -278,7 +296,7 @@ static void rkDraw(HDC d) {
 static int rkHitStep(POINT pt) { int j; for (j = 0; j < bLen; j++) if (PtInRect(&rkBCell[j], pt)) return j; return -1; }
 static int rkDown(POINT pt, int right) {
   int j, r;
-  for (j = 0; j < 2; j++) if (nearP(pt, rkTP[j], 26)) { if (j == 0 && rSync >= 0) { setStatus("SLAVE: the tempo comes from the MIDI in."); return 1; } rkDrag = j; rkY = pt.y; return 1; }
+  for (j = 0; j < 2; j++) if (!right && nearP(pt, rkTP[j], 26)) { if (j == 0 && rSync >= 0) { setStatus("SLAVE: the tempo comes from the MIDI in."); return 1; } rkDrag = j; rkY = pt.y; return 1; }
   if (PtInRect(&rkPlay, pt)) { rPlay(); setStatus(rRun ? (rSync >= 0 ? "Playing on the MIDI in's clock." : "The 303 (CH box) and the drums (CH 10 = RS DRUMS on Rosetta 0.52C+) play together.") : "Stopped."); return 1; }
   if (PtInRect(&rkSyncR, pt)) { rPickIn(right); return 1; }
   if (PtInRect(&rkSaveB, pt)) { ReleaseCapture(); rkSave(win); return 1; }
@@ -289,7 +307,7 @@ static int rkDown(POINT pt, int right) {
   for (j = 0; j < 4; j++) if (PtInRect(&rkBPat[j], pt)) { bPat = j; return 1; }
   if (PtInRect(&rkBCh, pt)) { bCh = (bCh + (right ? 15 : 1)) & 15; setStatus(bCh ? "Only a program set to this MIDI channel (or OMNI) plays the 303. The RS programs listen on CH 1." : "CH 1: the RS programs play here."); return 1; }
   if (PtInRect(&rkBEd, pt)) { showPage(5); return 1; }
-  for (j = 0; j < 7; j++) if (nearP(pt, rkBK[j], 26)) { bDragK = RKB[j]; bDragY = pt.y; return 1; }
+  for (j = 0; j < 7; j++) if (!right && nearP(pt, rkBK[j], 26)) { bDragK = RKB[j]; bDragY = pt.y; return 1; }
   if ((j = rkHitStep(pt)) >= 0) { BS* s = &bp[bPat][j]; if (right) { s->on = 0; return 1; } bDragN = j; bDragY = pt.y; bFrom = s->p; bMoved = 0; return 1; }
   for (j = 0; j < bLen; j++) {
     if (PtInRect(&rkBAcc[j], pt)) { bp[bPat][j].a ^= 1; return 1; }
@@ -300,7 +318,7 @@ static int rkDown(POINT pt, int right) {
   if (PtInRect(&rkDDemo, pt)) { dDemo(); return 1; }
   if (PtInRect(&rkDClr, pt)) { memset(dv, 0, sizeof dv); return 1; }
   if (PtInRect(&rkDCh, pt)) { dCh = (dCh + (right ? 15 : 1)) & 15; return 1; }
-  if (PtInRect(&rkDLvl, pt)) { rkDrag = 2; rkY = pt.y; setStatus("Drag up or down (or the wheel) for the drums' level."); return 1; }
+  if (!right && PtInRect(&rkDLvl, pt)) { rkDrag = 2; rkY = pt.y; setStatus("Drag up or down (or the wheel) for the drums' level."); return 1; }
   if (PtInRect(&rkDEd, pt)) { showPage(6); return 1; }
   for (r = 0; r < 8; r++) {
     if (PtInRect(&rkDName[r], pt)) { if (right) { m3(0x90 | dCh, KITNO[r], 110); m3(0x80 | dCh, KITNO[r], 0); } else dMute[r] ^= 1; return 1; }

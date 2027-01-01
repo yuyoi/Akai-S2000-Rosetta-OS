@@ -112,6 +112,7 @@ static void clock(void*) {
   }
 }
 static void play(bool on) { if (on && !run) steps = 0; run = on; if (task) xTaskNotifyGive(task); }
+static int riff() { return run ? (fresh ? next.ch : now.ch) : -1; }      // the MIDI channel it plays on, -1 = it stands still (midi::gone)
 static void begin() { xTaskCreatePinnedToCore(clock, "bass", 4096, nullptr, 4, &task, 1); }
 
 template <class Ws> static bool socket(Ws& ws, uint8_t id, const uint8_t* p, size_t n) {   // true if it was ours

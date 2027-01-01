@@ -32,57 +32,83 @@ static int aSrcOf(const Snd* s, int i) { return AI[i].src < 0 ? 7 : s->h[AI[i].s
 static int aAmtOf(const Snd* s, int i) { return s8(AI[i].where == 'h' ? s->h[AI[i].amt] : s->k[fk()][AI[i].amt]); }
 static int aPlugged(const Snd* s, int i) { return AI[i].src < 0 ? aAmtOf(s, i) != 0 : s->h[AI[i].src] != 0; }
 
-/* a keygroup byte moves every chosen keygroup by the same step, so a kit keeps its differences */
+/* a knob moves every chosen keygroup by the same step, so a kit keeps its differences: w counts on past the ends, the S2000 gets what fits */
 static void kStep(Out* o, Snd* s, int item, int at, int v, int lo, int hi, int kg) {
-  int first = kg < 0 ? 0 : kg, last = kg < 0 ? s->nk - 1 : kg, k, d, sg = lo < 0;
-  d = v - (sg ? s8(s->k[first][at]) : s->k[first][at]); if (!d) return;
-  for (k = first; k <= last; k++) setK(o, s, item, k, at, clampi((sg ? s8(s->k[k][at]) : s->k[k][at]) + d, lo, hi) & 255);
+  int first = kg < 0 ? 0 : kg, last = kg < 0 ? s->nk - 1 : kg, i = WAT(at), d = v - s->w[first][i], k;
+  for (k = first; k <= last; k++) { s->w[k][i] = (short)(s->w[k][i] + d); setK(o, s, item, k, at, clampi(s->w[k][i], lo, hi) & 255); }
 }
 static void changeKey(Out* o, Snd* s, int item, int key, int v, int kg) {
   if (key < NF) { change(o, s, item, key, v, kg); return; }
   if (key < 44) { const AKn* p = &AP[key - 20]; if (p->where == 'h') setH(o, s, item, p->off, clampi(v, p->lo, p->hi) & 255); else kStep(o, s, item, p->off, v, p->lo, p->hi, kg); return; }
   if (key < 58) { const AIn* a = &AI[key - 44]; if (a->where == 'h') setH(o, s, item, a->amt, clampi(v, -50, 50) & 255); else kStep(o, s, item, a->amt, v, -50, 50, kg); return; }
-  { const AIn* a = &AI[key - 58]; int k, flat = 0; if (a->src < 0) return;
+  { const AIn* a = &AI[key - 58]; int k; if (a->src < 0) return;
     setH(o, s, item, a->src, v);
-    if (v == 10) {                                       /* ENV 2 out of an S1000 load is flat: give it its peak */
-      for (k = 0; k < s->nk; k++) if (!s->k[k][0x9C] && !s->k[k][0x9E]) flat = 1;
-      if (flat) for (k = 0; k < s->nk; k++) { setK(o, s, item, k, 0x9C, 99); setK(o, s, item, k, 0x9E, 99); }
-    } }
+    if (v == 10) for (k = 0; k < s->nk; k++)             /* ENV 2 out of an S1000 load is flat: give it its peak, where it is */
+      if (!s->k[k][0x9C] && !s->k[k][0x9E]) { setK(o, s, item, k, 0x9C, 99); setK(o, s, item, k, 0x9E, 99); }
+  }
 }
-/* what the page shows: the S2000's sound with the changes still on their way */
+/* what the page shows: the sound as the window wants it, also what is still on its way */
 static Snd view; static Out vtmp;
-static void makeView(void) {
-  int i; EnterCriticalSection(&cs); view = now; LeaveCriticalSection(&cs);
-  for (i = 0; i < NK; i++) if (wSet[i] || wFly[i]) { vtmp.n = vtmp.msgs = 0; changeKey(&vtmp, &view, 0, i, wV[i], kgSel); }
-}
-/* UNDO (OG): each change keeps the value it replaced. One knob turned in one go is one step; changes made in the same
-   moment (a cable = source + amount, a loaded patch) come back together. Per program: a pick elsewhere drops the rest. */
-static int curVal(int k) { makeView(); if (wSet[k] || wFly[k]) return wV[k]; return k < 20 ? valOf(&view, k) : k < 44 ? apv(&view, k - 20) : k < 58 ? aAmtOf(&view, k - 44) : aSrcOf(&view, k - 58); }
+static void makeView(void) { EnterCriticalSection(&cs); view = goal; LeaveCriticalSection(&cs); }
+static int curVal(int k) { makeView(); return k < 20 ? valOf(&view, k) : k < 44 ? apv(&view, k - 20) : k < 58 ? aAmtOf(&view, k - 44) : aSrcOf(&view, k - 58); }
+/* UNDO (OG): what one drag, one click or one go of the wheel changes is one step: the bytes that were there before, in every keygroup it
+   touched (and which VCA button JUNO had). Per program: a pick elsewhere drops the rest. */
 #define UNDO_N 400
-static struct { short k, v, item; DWORD t; } uStk[UNDO_N]; static int uN = 0, uLastK = -1, uMute = 0; static DWORD uAt = 0;
-static void setWant(int key, int v) {
-  if (!uMute && kItem >= 0) { DWORD now = GetTickCount();
-    if (key != uLastK || now - uAt > 800) { if (uN == UNDO_N) { memmove(uStk, uStk + 1, sizeof uStk[0] * (UNDO_N - 1)); uN--; }
-      uStk[uN].k = (short)key; uStk[uN].v = (short)curVal(key); uStk[uN].item = (short)kItem; uStk[uN].t = now; uN++; }
-    uLastK = key; uAt = now; }
-  wV[key] = v; InterlockedExchange(&wSet[key], 1); SetEvent(qWake);
+#define UBYTES 24000
+static struct { int n, item, nk; uint8_t vca; } uStk[UNDO_N]; static int uN = 0, uL = 0;
+static struct { uint8_t kg, at, b; short w; } uLog[UBYTES];       /* the steps' bytes, one step after the other; kg 255 = the program's own byte */
+static Snd uWas; static int uOpen = 0, uItem = -1, uWheel = 0, uKey = -1; static DWORD uAt = 0; static uint8_t uVca;      /* the step that is being made: how it was before */
+static uint8_t jVcaOf[128];                                       /* JUNO's VCA button of each program: 0 = not known yet, 1 = ENV, 2 = GATE */
+static void uByte(int kg, int at, int b, int w) { uLog[uL].kg = (uint8_t)kg; uLog[uL].at = (uint8_t)at; uLog[uL].b = (uint8_t)b; uLog[uL++].w = (short)w; }
+static void uEnd(void) {                                          /* the step is done: keep what it changed */
+  int k, j, at, n, i;
+  if (!uOpen) return;
+  uOpen = 0; if (kItem < 0 || uItem != kItem || uWas.nk != goal.nk) return;
+  while (uN && (uN == UNDO_N || uL > UBYTES - 75 - 28 * uWas.nk)) {       /* full: the oldest step goes */
+    n = uStk[0].n; uL -= n; memmove(uLog, uLog + n, sizeof uLog[0] * (size_t)uL); uN--; memmove(uStk, uStk + 1, sizeof uStk[0] * (size_t)uN);
+  }
+  EnterCriticalSection(&cs); n = uL;
+  for (at = 0x18; at < 0x18 + 75; at++) if (uWas.h[at] != goal.h[at]) uByte(255, at, uWas.h[at], 0);
+  for (k = 0; k < uWas.nk; k++) for (j = 0; j < 2; j++) for (at = KR[j][0]; at < KR[j][0] + KR[j][1]; at++) {
+    i = WAT(at); if (uWas.k[k][at] != goal.k[k][at] || uWas.w[k][i] != goal.w[k][i]) uByte(k, at, uWas.k[k][at], uWas.w[k][i]); }
+  LeaveCriticalSection(&cs);
+  if (uL == n) return;
+  uStk[uN].n = uL - n; uStk[uN].item = uItem; uStk[uN].nk = uWas.nk; uStk[uN++].vca = uVca;
 }
-static int undoLast(void) {                                    /* -> 1 if something went back */
-  DWORD t; int any = 0;
-  while (uN && uStk[uN - 1].item != kItem) uN--;
-  if (!uN) return 0;
-  t = uStk[uN - 1].t; uMute = 1;
-  while (uN && uStk[uN - 1].item == kItem && t - uStk[uN - 1].t < 60) { uN--; setWant(uStk[uN].k, uStk[uN].v); any = 1; }
-  uMute = 0; uLastK = -1; return any;
+/* every change on KNOBS, ANALOG, MODS and JUNO comes through here. The mouse button going down or up ends a step, the wheel's ends with the next knob or a pause */
+static void setWant(int key, int v) {
+  if (kItem < 0 || kWait() || (key < 58 && v == curVal(key))) return;
+  if (uWheel == 1) { if (key != uKey || GetTickCount() - uAt > 800) uEnd(); uKey = key; uWheel = 2; }
+  if (uWheel) uAt = GetTickCount();
+  EnterCriticalSection(&cs);
+  if (!uOpen) { uWas = goal; uItem = kItem; uVca = jVcaOf[kItem]; uOpen = 1; }
+  vtmp.n = vtmp.msgs = 0; changeKey(&vtmp, &goal, 0, key, v, kgSel);
+  LeaveCriticalSection(&cs); kTurned = 1;
+  InterlockedIncrement(&kWish); SetEvent(qWake);
+}
+static const char* undoLast(void) {                               /* -> what the status line says */
+  static char say[80]; int lo = 255, hi = -1, n;
+  uEnd();
+  if (kWait()) return "Reading the sound: try again in a moment.";
+  while (uN && (kItem < 0 || uStk[uN - 1].item != kItem || uStk[uN - 1].nk != goal.nk)) uL -= uStk[--uN].n;
+  if (!uN) return "Nothing to undo on this program.";
+  EnterCriticalSection(&cs);
+  for (n = uStk[--uN].n; n; n--) { int kg = uLog[--uL].kg, at = uLog[uL].at;
+    if (kg == 255) { goal.h[at] = uLog[uL].b; continue; }
+    goal.k[kg][at] = uLog[uL].b; goal.w[kg][WAT(at)] = uLog[uL].w; if (kg < lo) lo = kg; if (kg > hi) hi = kg; }
+  strcpy(say, "Undone: the last change."); if (lo == hi && lo != fk()) sprintf(say, "Undone: the last change, in keygroup %d.", lo + 1);      /* the page shows another one */
+  kSay = say; LeaveCriticalSection(&cs);
+  jVcaOf[kItem] = uStk[uN].vca;
+  InterlockedIncrement(&kWish); SetEvent(qWake); return say;
 }
 
 typedef struct { const char* t; const char* sub; int nk, k[5], ni, in[3], no, out[10]; int w; } AMod;
 static const AMod AMD[9] = {
   {"VCO", "PITCH", 1, {0}, 2, {0, 1}, 0, {0}, 80}, {"VCF", "FILTER", 3, {1, 2, 3}, 3, {2, 3, 4}, 0, {0}, 150},
   {"VCA", "VOLUME", 2, {4, 5}, 3, {5, 6, 7}, 0, {0}, 125}, {"PAN", "STEREO", 1, {6}, 3, {8, 9, 10}, 0, {0}, 105},
-  {"ENV 1", "VOLUME", 4, {7, 8, 9, 10}, 0, {0}, 1, {9}, 100}, {"ENV 2", "FILTER", 4, {11, 12, 13, 14}, 0, {0}, 1, {10}, 100},
-  {"LFO 1", "VIBRATO", 5, {15, 16, 17, 18, 19}, 3, {11, 12, 13}, 1, {7}, 155}, {"LFO 2", "", 4, {20, 21, 22, 23}, 0, {0}, 1, {8}, 110},
-  {"CONTROL", "", 0, {0}, 0, {0}, 10, {5, 6, 1, 2, 3, 4, 11, 12, 13, 14}, 200}};
+  {"ENV 1", "VOLUME", 4, {7, 8, 9, 10}, 0, {0}, 1, {9}, 95}, {"ENV 2", "FILTER", 4, {11, 12, 13, 14}, 0, {0}, 1, {10}, 95},
+  {"LFO 1", "VIBRATO", 5, {15, 16, 17, 18, 19}, 3, {11, 12, 13}, 1, {7}, 160}, {"LFO 2", "", 4, {20, 21, 22, 23}, 0, {0}, 1, {8}, 125},
+  {"CONTROL", "", 0, {0}, 0, {0}, 10, {5, 6, 1, 2, 3, 4, 11, 12, 13, 14}, 190}};
 static RECT aModR[9]; static POINT aKnP[24], aInP[14], aAmtP[14], aOutP[15]; static int aKr[24], aPlate = 52;
 static int aDragKey = -1, aDragY = 0; static double aAcc = 0;
 static int cDrag = 0, cSrc = 0, cFrom = -1, cAmt = 0, cMoved = 0; static POINT cAt, cStart;
@@ -172,11 +198,11 @@ static void aDraw(HDC d, int w, int h) {
 }
 static int nearP(POINT a, POINT b, int r) { return (a.x - b.x) * (a.x - b.x) + (a.y - b.y) * (a.y - b.y) <= r * r; }
 static int aInAt(POINT pt) { int i; for (i = 0; i < 14; i++) if (nearP(pt, aInP[i], 15)) return i; return -1; }
-static void aPatch(int i, int s, int a) {
+static void aPatch(int i, int s, int given, int a) {        /* given: the cable comes from another input and brings its amount a */
   if (AI[i].src < 0 && s != 7) { setStatus("VIB only takes LFO 1."); return; }
   makeView();
   if (AI[i].src >= 0) setWant(58 + i, s);
-  if (a >= 0 || !aAmtOf(&view, i)) setWant(44 + i, a >= 0 ? a : 25);
+  if (given || !aAmtOf(&view, i)) setWant(44 + i, given ? a : 25);
   setStatus("You hear it on the next note. Nothing is saved to disk.");
 }
 static void aUnplug(int i) { if (AI[i].src < 0) setWant(44 + i, 0); else setWant(58 + i, 0); }
@@ -206,8 +232,8 @@ static void aUp(POINT pt) {
   if (cDrag) {
     int j = aInAt(pt); cDrag = 0;
     if (!cMoved) { if (cFrom >= 0) aUnplug(cFrom); return; }
-    if (cFrom >= 0) { if (j == cFrom) return; if (j >= 0 && (AI[j].src >= 0 || cSrc == 7)) { aUnplug(cFrom); aPatch(j, cSrc, cAmt); } else aUnplug(cFrom); }
-    else if (j >= 0) aPatch(j, cSrc, -1);
+    if (cFrom >= 0) { if (j == cFrom) return; if (j >= 0 && (AI[j].src >= 0 || cSrc == 7)) { aUnplug(cFrom); aPatch(j, cSrc, 1, cAmt); } else aUnplug(cFrom); }
+    else if (j >= 0) aPatch(j, cSrc, 0, 0);
   }
 }
 static int aWheel(POINT pt, int s) { int k = aKeyAt(pt), lo, hi; if (k < 0 || kItem < 0) return 0; aKeyLim(k, &lo, &hi); setWant(k, clampi(aKeyVal(k) + s, lo, hi)); return 1; }
@@ -228,7 +254,8 @@ typedef struct { int kind; double x, y, next, t0, pth[3][3], ld, lt, dop; int on
 static Thing TH[NTH]; static int nTh = 0, playing = 0, pickKind = -1, spDrag = -1, moverCh = 1;
 static CRITICAL_SECTION spCs;
 typedef struct { double t; uint8_t a, b, c; } SpEv;
-static SpEv spq[1024]; static int nSpq = 0, spVoices = 0;
+static SpEv spq[1024]; static int nSpq = 0, spVoices = 0, spPan = -1;      /* spPan: the channel whose pan the animals moved */
+static unsigned spUsed = 0;                               /* the channels that the movers used, a bit each, and the animals' (<< 16) */
 static RECT spCircle, spBtn[8], spPlay, spQuiet, spMch; static int spCx, spCy, spR;
 static double rnd(void) { return rand() / (RAND_MAX + 1.0); }
 static void spAt(double t, uint8_t a, uint8_t b, uint8_t c) { if (nSpq < 1024) { spq[nSpq].t = t; spq[nSpq].a = a; spq[nSpq].b = b; spq[nSpq].c = c; nSpq++; } }
@@ -289,26 +316,32 @@ static void moverTick(Thing* a, double now_) {
     push(EV_MIDI, (uint8_t)(0xB0 | ch), 10, (uint8_t)pan); push(EV_MIDI, (uint8_t)(0xB0 | ch), 7, (uint8_t)vol); push(EV_MIDI, (uint8_t)(0xE0 | ch), (uint8_t)(bend & 127), (uint8_t)(bend >> 7));
     a->sp = pan; a->sv = vol; a->sb = bend;
     for (i = 0; i < k->nn; i++) { a->held[i] = k->notes[i]; push(EV_MIDI, (uint8_t)(0x90 | ch), (uint8_t)k->notes[i], (uint8_t)clampi((int)(120 * k->vel), 1, 127)); }
-    a->on = 1; return;
+    a->on = 1; spUsed |= 1u << ch; return;
   }
   if (abs(pan - a->sp) >= 1) { push(EV_MIDI, (uint8_t)(0xB0 | ch), 10, (uint8_t)pan); a->sp = pan; }
   if (abs(vol - a->sv) >= 2) { push(EV_MIDI, (uint8_t)(0xB0 | ch), 7, (uint8_t)vol); a->sv = vol; }
   if (abs(bend - a->sb) >= 40) { push(EV_MIDI, (uint8_t)(0xE0 | ch), (uint8_t)(bend & 127), (uint8_t)(bend >> 7)); a->sb = bend; }
 }
 static DWORD WINAPI spaceThread(LPVOID u) {
-  double lastMove = 0; (void)u;
+  double lastMove = 0; int link_ = 0; (void)u;
   for (;;) {
     double now_; int i;
     Sleep(3); now_ = timeGetTime();
     EnterCriticalSection(&spCs);
+    if (link_ != linkNo) { link_ = linkNo; for (i = 0; i < nTh; i++) TH[i].on = 0;         /* the S2000 was away: what moves starts its notes again. Stopped meanwhile: it may have missed that */
+      for (i = 0; i < 16 && !playing; i++) {
+        if (spUsed >> i & 0x10001) push(EV_MIDI, (uint8_t)(0xB0 | i), 10, 64);
+        if (spUsed >> i & 1) { push(EV_MIDI, (uint8_t)(0xB0 | i), 7, 127); push(EV_MIDI, (uint8_t)(0xE0 | i), 0, 64); } }
+      if (!playing) spUsed = 0; }
     if (playing) for (i = 0; i < nTh; i++) { Thing* a = &TH[i]; if (KD[a->kind].mover) continue;
       if (now_ >= a->next) { if (spVoices < 24) call(a, now_); a->next = now_ + KD[a->kind].every * (.6 + .8 * rnd()); } }
     if (now_ - lastMove >= 30) { lastMove = now_; for (i = 0; i < nTh; i++) if (KD[TH[i].kind].mover) moverTick(&TH[i], now_); }
-    for (i = 0; i < nSpq;) {
-      if (spq[i].t <= now_) { SpEv e = spq[i]; spq[i] = spq[--nSpq];
-        if ((e.a & 0xF0) == 0x90) spVoices++; else if ((e.a & 0xF0) == 0x80 && spVoices > 0) spVoices--;
-        push(EV_MIDI, e.a, e.b, e.c); }
-      else i++;
+    for (;;) { SpEv e; int b = -1;                         /* one after the other by their times: on a busy PC this thread comes late, and a note's end before its start would leave it ringing */
+      for (i = 0; i < nSpq; i++) if (spq[i].t <= now_ && (b < 0 || spq[i].t < spq[b].t)) b = i;
+      if (b < 0) break;
+      e = spq[b]; memmove(spq + b, spq + b + 1, sizeof e * (size_t)(--nSpq - b));
+      if ((e.a & 0xF0) == 0x90) spVoices++; else if ((e.a & 0xF0) == 0x80 && spVoices > 0) spVoices--; else if ((e.a & 0xF0) == 0xB0) { spPan = e.a & 15; spUsed |= 0x10000u << spPan; }
+      push(EV_MIDI, e.a, e.b, e.c);
     }
     LeaveCriticalSection(&spCs);
   }
@@ -318,6 +351,7 @@ static void spStop(void) {                                /* the calls on their 
   int i, was_ = playing; EnterCriticalSection(&spCs); playing = 0;
   for (i = 0; i < nSpq;) if ((spq[i].a & 0xF0) != 0x80) spq[i] = spq[--nSpq]; else i++;
   for (i = 0; i < nTh; i++) if (TH[i].on) moverOff(&TH[i]);
+  if (spPan >= 0) { push(EV_MIDI, (uint8_t)(0xB0 | spPan), 10, 64); spPan = -1; }
   LeaveCriticalSection(&spCs);
   if (was_) setStatus("SPACE stopped.");
 }

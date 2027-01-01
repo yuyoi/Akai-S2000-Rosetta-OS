@@ -15,7 +15,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #s{min-height:22px;margin:10px 0 0;font-weight:500;color:#9d97b8}#s.bad{color:#ff9b8a}
 .hint{font-weight:500;color:#9d97b8;font-size:13px;margin:2px 0 6px}
 /* the grid: a row per route, a column per source */
-#mx{display:grid;grid-template-columns:70px repeat(14,1fr);gap:2px;margin-top:6px;font-size:10px;touch-action:manipulation}
+#mx{display:grid;grid-template-columns:70px repeat(14,minmax(0,1fr));gap:2px;margin-top:6px;font-size:10px;touch-action:manipulation}
 #mx span{display:flex;align-items:center;justify-content:center;min-height:30px;color:#9d97b8}
 #mx .d{justify-content:flex-start;font-size:12px;color:#eceaf6;cursor:pointer}#mx .t{writing-mode:vertical-rl;transform:rotate(180deg);min-height:44px;font-size:10px}
 #mx .c{background:#201d30;border-radius:4px;cursor:pointer}#mx .c.no{background:#18161f;cursor:default}
@@ -24,7 +24,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 .r{display:grid;grid-template-columns:96px 1fr;gap:10px;align-items:center;margin-top:6px}.r select{min-height:40px;padding:8px}
 .r+.f{margin-top:-4px}.off{opacity:.55}
 input[type=range]{width:100%;height:44px;margin:0;background:#0000;accent-color:#6b4be8;touch-action:pan-y}
-.quick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.quick.q4{grid-template-columns:repeat(4,1fr)}.quick small{display:block;font-weight:500;color:#9d97b8;font-size:12px}
+.quick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.quick.q4{grid-template-columns:repeat(4,1fr)}@media(max-width:350px){.quick.q4{grid-template-columns:1fr 1fr}}.quick small{display:block;font-weight:500;color:#9d97b8;font-size:12px}
 #k{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#0d0b15;touch-action:none;-webkit-user-select:none;user-select:none}
 #k button{flex:1;padding:0;min-height:62px;background:#eceaf6;color:#15131f;border-radius:5px}#k button.d{background:#6b4be8;color:#fff}
 /* SKIN (12-23): the look of /303 and /analog, Roland 1982 + the S2000: brushed silver, black print, grey keys, black windows. Only colours and shapes. */
@@ -66,6 +66,8 @@ li{border-bottom-color:#0003}#bar{background:#0b0c0d;box-shadow:inset 0 1px 2px 
 /* the mod matrix on black glass, LED dots */
 #mx{background:#191a1b;padding:6px;border-radius:3px;box-shadow:inset 0 0 0 1px #000,0 1px 0 #fff7}
 #mx span{color:#9fa3a8}#mx .d{color:#e4e6e8}#mx .c{background:#2a2c2f}#mx .c.no{background:#1e1f21}
+/* a phone upright: the links get a row of their own */
+@media(max-width:460px){header{flex-wrap:wrap}h1{flex:1 0 calc(100% - 160px)}header a{flex:1;justify-content:center;margin-top:7px}}
 #mx .c i{background:#3ddc84;box-shadow:0 0 6px #3ddc84}#mx .c i.n{background:#ffb300;box-shadow:0 0 6px #ffb300}#mx .c i.z{background:none;border-color:#e4e6e8;box-shadow:none}
 </style>
 <header><h1>Mod matrix</h1><span id=rsslot></span><a href="/analog">Analog</a>&nbsp;&nbsp;<a href="/knobs">Knobs</a>&nbsp;&nbsp;<a href="/">Pads</a></header>
@@ -101,7 +103,7 @@ const KN=[['Filter','Cutoff','k',7,0,99],['Filter','Resonance','k',0x95,0,15],
 ['LFO 1','Wave','h',0x61,0,3,'w'],['LFO 1','Speed','h',0x21,0,99],['LFO 1','Depth','h',0x22,0,99],['LFO 1','Delay','h',0x23,0,99],['LFO 1','Mod wheel','h',0x24,0,99],
 ['LFO 2','Wave','h',0x62,0,3,'w'],['LFO 2','Speed','h',0x1D,0,99],['LFO 2','Depth','h',0x1E,0,99],['LFO 2','Delay','h',0x1F,0,99]];
 const WAVES=['Triangle','Saw','Square','Random'];
-const HP=[0x1D,70],KP=[[7,1],[0x95,7]];                               // what is read: program 1D..62 (has 2A = keygroups), keygroup 07 and 95..9B
+const HP=[0x1D,70],KP=[[7,1],[0x95,11]];                              // what is read: program 1D..62 (has 2A = keygroups), keygroup 07 and 95..9F
 const sgn=v=>v>127?v-256:v,byte=v=>v&255,lim=(v,a,b)=>Math.max(a,Math.min(b,v));
 // ---- END OF AKAI
 const $=i=>document.getElementById(i),say=(t,bad)=>{$('s').textContent=t;$('s').className=bad?'bad':''};
@@ -111,8 +113,13 @@ let line=Promise.resolve();
 const ask=ms=>line=line.catch(()=>0).then(async()=>{const r=[];for(let i=0;i<ms.length;i+=24){const p=ms.slice(i,i+24);
  const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);let a,x;try{a=await fetch('/sx',{method:'POST',headers:{'Content-Type':'text/plain'},body:toHex(p.flat()),signal:c.signal});x=await a.text()}catch(e){throw Error('The panel is gone')}finally{clearTimeout(t)}
  if(!a.ok)throw Error(x);const s=split(fromHex(x));if(s.length!=p.length)throw Error('An answer is missing');r.push(...s)}
- for(const m of r)if(m[3]==0x16&&m[5])throw Error('The S2000 said no. Was the program deleted? Reload the page.');return r});
-async function readProg(i){const s={h:{},k:[]};piece((await ask([part(ch,0x27,i,0,HP[0],HP[1])]))[0],HP[1]).forEach((v,x)=>s.h[HP[0]+x]=v);
+ for(const m of r)if(m[3]==0x16&&m[5])throw Error('The S2000 said no.');return r});
+// Who it is: name, number, keygroups. Its place in the S2000's list changes with every load and every deleted program, and a place past the end answers with the LAST one: look before a change.
+const WHO=[3,40],who=m=>piece(m,WHO[1]).filter((_,x)=>x<13||x==39)+'';let okAt=0;
+async function sure(){if(Date.now()-okAt<2000)return;const id=now&&now.id,t=$('p').selectedOptions[0].text,at=async i=>who((await ask([part(ch,0x27,i,0,...WHO)]))[0]);
+ if(await at(item)!==id){const k=await list(t);if(k<0)throw Error(bare(t)+" isn't in the S2000 any more.");if([...$('p').options].filter(o=>o.text==t).length!=1||await at(k)!==id)throw Error("The programs in the S2000 have changed. This is what it has now.");item=k}
+ okAt=Date.now()}
+async function readProg(i){const[w,a]=await ask([part(ch,0x27,i,0,...WHO),part(ch,0x27,i,0,...HP)]),s={id:who(w),h:{},k:[]};piece(a,HP[1]).forEach((v,x)=>s.h[HP[0]+x]=v);okAt=Date.now();
  const n=s.h[0x2A],q=[];for(let k=0;k<n;k++)for(const[o,c]of KP)q.push(part(ch,0x29,i,k,o,c));const b=await ask(q);
  for(let k=0;k<n;k++){s.k[k]={};KP.forEach(([o,c],j)=>piece(b[k*KP.length+j],c).forEach((v,x)=>s.k[k][o+x]=v))}return s}
 // which keygroups a change goes to, and what the page shows for a keygroup byte (the first of them)
@@ -120,8 +127,9 @@ const kgs=()=>{const g=+$('g').value;return now.k.map((_,i)=>i).filter(i=>g<0||i
 const srcOf=(s,r)=>r[2]==null?7:s.h[r[2]],amtOf=(s,r)=>sgn(r[3]=='h'?s.h[r[4]]:kv(s,r[4])),knOf=(s,f)=>f[2]=='h'?s.h[f[3]]:kv(s,f[3]);
 // the messages for one change; now follows. A keygroup byte moves every chosen keygroup by the same step, so a kit keeps its differences.
 function change(c){const out=[],h=(at,v)=>{if(now.h[at]!==v){now.h[at]=v;out.push(put(ch,0x28,item,0,at,[v]))}},k=(at,v,lo,hi,signed)=>{const f=x=>signed?sgn(x):x,d=v-f(kv(now,at));
-  if(d)for(const i of kgs()){const x=byte(lim(f(now.k[i][at])+d,lo,hi));if(now.k[i][at]!==x){now.k[i][at]=x;out.push(put(ch,0x2A,item,i,at,[x]))}}};
- if(c.t=='s')h(RT[c.i][2],c.v);
+  if(d)for(const i of kgs()){const x=byte(lim(f(now.k[i][at])+d,lo,hi));if(now.k[i][at]!==x){now.k[i][at]=x;out.push(put(ch,0x2A,item,i,at,[x]))}}},
+  peak=()=>now.k.forEach((o,i)=>{if(!o[0x9C]&&!o[0x9E])for(const at of[0x9C,0x9E]){o[at]=99;out.push(put(ch,0x2A,item,i,at,[99]))}});      // only the keygroups whose ENV 2 is flat
+ if(c.t=='s'){h(RT[c.i][2],c.v);if(c.v==10)peak()}     // ENV 2 out of an S1000 load is flat: give it its peak (as /analog)
  else if(c.t=='a'){const r=RT[c.i];r[3]=='h'?h(r[4],byte(lim(c.v,-50,50))):k(r[4],c.v,-50,50,1)}
  else{const f=KN[c.i];f[2]=='h'?h(f[3],lim(c.v,f[4],f[5])):k(f[3],c.v,f[4],f[5],0)}
  return out}
@@ -146,7 +154,7 @@ function show(){if(!now)return;RT.forEach((r,i)=>{const s=srcOf(now,r),a=amtOf(n
    e.className=on&&!a?'z':a<0?'n':'';e.style.width=e.style.height=px+'px';c.setAttribute('aria-selected',on)})});
  KN.forEach((f,i)=>{const e=$('n'+i),v=knOf(now,f);if(want['n'+i]===undefined)e.value=v;if(e.nextSibling)e.nextSibling.value=e.value;e.disabled=0;(e.closest('.f')||e.parentNode).classList.toggle('new',v!=knOf(was,f))});
  $('u').disabled=!undoMsgs().length;for(let q=0;q<QS.length;q++)$('q'+q).disabled=0}
-async function pump(){if(busy)return;busy=1;const mine=gen;try{for(let w;mine==gen&&(w=Object.keys(want)[0])!==undefined;){const c=want[w],before=copy(now),m=change(c);
+async function pump(){if(busy)return;busy=1;const mine=gen;try{for(let w;mine==gen&&Object.keys(want).length;){await sure();if(mine!=gen||(w=Object.keys(want)[0])===undefined)break;const c=want[w],before=copy(now),m=change(c);
   if(m.length)try{await ask(m)}catch(e){now=before;throw e}if(want[w]===c)delete want[w];if(mine==gen)show()}if(mine==gen&&was)say('You hear it on the next note. Nothing is saved to disk.')}
  catch(e){if(mine==gen){want={};say(e.message,1);openProg(1)}}finally{busy=0;if(Object.keys(want).length)pump()}}
 const go=(w,c)=>{want[w]=c;pump()};
@@ -175,10 +183,12 @@ async function openProg(quiet){const mine=++gen;want={};item=+$('p').value;keep(
   if(!quiet)say('Select the same program on the S2000 to hear it. The keys below play it.')}
  catch(e){if(mine==gen)say(e.message,1)}}
 $('p').onchange=()=>openProg();$('g').onchange=()=>show();
-$('u').onclick=async()=>{want={};const m=undoMsgs();$('u').disabled=1;try{await ask(m);now=copy(was);show();say('Back to how it was.')}catch(e){say(e.message,1);openProg(1)}};
-async function start(){try{let a;try{a=await ask([msg(ch,2)])}catch(e){throw/No answer/.test(e.message)?Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.'):e}
-  const l=names(a[0]);if(!l.length)throw Error('No programs in memory yet. Load a sound first.');const no=(await ask(l.map((_,i)=>part(ch,0x27,i,0,15,1)))).map(m=>piece(m,1)[0]+1);
-  $('p').replaceChildren(...l.map((n,i)=>new Option(no[i]+'  '+n,i)));const k=[...$('p').options].findIndex(o=>o.text==keep('prog'));$('p').value=Math.max(0,k);$('p').disabled=0;openProg()}
+$('u').onclick=async()=>{const mine=gen;want={};$('u').disabled=1;try{await sure();if(mine!=gen)return;await ask(undoMsgs());now=copy(was);show();say('Back to how it was.')}catch(e){say(e.message,1);openProg(1)}};
+const bare=t=>t.replace(/^\d+\s+/,'');
+// the S2000's programs into the menu. t = the one to pick: by number and name, else by name. -1 = it isn't there, the first one is picked
+async function list(t){const l=names((await ask([msg(ch,2)]))[0]);if(!l.length)throw Error('No programs in memory yet. Load a sound first.');const no=(await ask(l.map((_,i)=>part(ch,0x27,i,0,15,1)))).map(m=>piece(m,1)[0]+1);
+ $('p').replaceChildren(...l.map((n,i)=>new Option(no[i]+'  '+n,i)));const o=[...$('p').options];let k=o.findIndex(x=>x.text==t);if(k<0&&t)k=o.findIndex(x=>bare(x.text)==bare(t));$('p').value=Math.max(0,k);return k}
+async function start(){try{try{await list(keep('prog'))}catch(e){throw/No answer/.test(e.message)?Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.'):e}$('p').disabled=0;openProg()}
  catch(e){say(e.message+' Trying again.',1);setTimeout(start,3000)}}
 // ---- one octave, so you can hear it
 let ws;const held={},mc=()=>Math.max(0,Math.min(15,+(keep('ch')||0))),tx=(s,n,v)=>{if(ws&&ws.readyState==1)ws.send(new Uint8Array([s|mc(),n,v]))};
