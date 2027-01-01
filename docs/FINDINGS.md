@@ -308,10 +308,10 @@ Noise loop on voice 25, its dry L/R (reg7 word0) = 0, one tap fn1 gain 0.4 -> L 
   share the tail at 662D (N, EOT, GPL, DTL); the raw read sets EOT 63h and ends each sector by the DMA count (TC).
 - Rosetta's knob block = the last 1 KB of the hi code, so it sits inside the OS file's FAT chain (the OS never
   allocates it) and the loader reads it with the code. The emulator's FDC model now does WRITE DATA too.
-- **The rocker** (the big knob's outer ring) = `[73A4]`, filled from the panel buffer at 1BD3E (`add [73A4],al`
+- **An editor's rocker** = `[73A4]`, filled from the remote panel's message at 1BD3E (`add [73A4],al`
   beside the wheel's `add [73A5],ah`). Half push = ±1, full push = ±5. Stock (0FE4:0478): ±1 = cursor step
   (`2345:0258`), ±5 = a jump (0FE4:05E2; lists move 5 entries, 1F50:05CE). Rosetta takes it on its own pages so
-  the stock page underneath doesn't move its cursor.
+  the stock page underneath doesn't move its cursor. The S2000's own ring comes in somewhere else: see "Multi, the EB16 and the ring" (0.54).
 
 ## Programs in RAM (0.26, mapped in the emulator by nudging the stock EDIT pages and diffing)
 - Table at 0:B0D0: [74F4] program segments, then the sample segments (0 ends it). Header 192 B: +3 name, +0F program
@@ -601,3 +601,20 @@ Rosetta PC's "Receive from sampler" uses it (pc_app/src/isorecv.h). tools/lab/ak
 - **A sample that comes in as a Sample Dump gets a length rounded up to 16 words.** The words of the original stay as they were.
 - Addresses in the headers belong to one S2000 only: bytes 1-2 of a program's header and of each keygroup, 38h / 39h, 50h / 51h, 68h / 69h, 80h / 81h
   of a keygroup, 16h-19h of a sample.
+
+## Multi, the EB16 and the ring (0.54, emulator, 2027-01-01)
+- **Single or multi play is one byte, [7A2A]** (1 = multi), and only 0FE4:03D9 changes it (al = the new state; it also rebuilds the list of
+  programs that play). Stock calls it on the SINGLE key (0), the MULTI key (1) and GO on GLOBAL's `SMF Song play` (1, 0FE4:D6B6).
+- **[84E0] = 1: an EB16 is fitted.** `prog_entry` then leaves the MULTI key to Akai's pages, in every build. 0.50C took the "1" away from the MULTI
+  key in the normal build without looking at [84E0], so with an EB16 the pages were Akai's but every channel played the one program on HOME.
+  `mode_hook` (0FE4:039D, both keys) now asks: SINGLE = only back on HOME itself, MULTI = on with an EB16 or in the sampler build, otherwise untouched.
+- **EDIT from MULTI** is mode 3 and edits the program of the part picked last (after power-on that's part 6, empty). Its sounds and the other
+  parts' keep playing. Keygroup pages start on KG 1, one flick of the ring to the left = ALL.
+- **Deleting on a disk:** `FL DELETE` has GO on the right, the question after it has GO on the **left**. A right press there stops without a word.
+- **The ring round the big knob** (Akai: SELECT wheel) is on port 40h: bit 5 low = pushed, bit 2 = which way. Int 9 makes ±1 of it in **[73AC]**, at once,
+  again after 1 s and then every 0.5 s. It has one step, no half and full. Stock (0FE4:0468, 04D0) moves to the next keygroup, part or letter of a name.
+  The data wheel is bits 6 and 7 of the same port. There is a second ring routine, 2345:07DF, but its only caller hands it a 0.
+  Rosetta took [73AC] for a value step until 0.54, and our tests only ever pushed [73A4], an editor's rocker. Test it with the port.
+- **A name's letter cursor** only listens to [73AC]. An editor can't reach that: its rocker is [73A4], which the name page ignores.
+- **Limits of our emulator:** the voice chip's play position isn't there, so a held note ends at once (patch 2345:5E01 `ja` to `jmp` and it lasts as
+  long as the key). And a floppy that is swapped after the first read isn't noticed: start from the one you want.

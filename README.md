@@ -101,7 +101,7 @@ there's space to build much more. Nothing touches ROM or flash: boot your stock 
 | **RS DRUMS** (program 10), the kit from the Hex Girl trailer: kick, snare, clap, closed + open hat, low + high tom, crash on the General MIDI drum keys the phone's DRUMS page plays (36, 38, 39, 42, 46, 41, 45, 49). Made in code (`tools/drumkit.py`), no one's samples; the WAVs are in [`sounds/rs_drums/`](sounds/rs_drums/) to take for anything. 353 KB on the boot floppy, `DRUMKIT=0` leaves it out | 🧪 new in 0.50C, not on hardware yet |
 | **ROSETTA ROM**, a tiny synth rompler: 5 band-limited waves (saw, square, pulse, triangle, sine) in 5 key ranges + 9 synth programs (SAW, SQUARE, PULSE, TRI, SINE, SUPERSAW, BASS, PAD, PLUCK) on the boot floppy. The S2000 loads them with the OS: programs 1-9 at power-on, no disk needed. Each loop is stored with the wave on both sides of it (see [Walls](#walls-we-hit)) | ✅ on hardware (0.27: clean loops) |
 | **SYNTH page** (MULTI): a mode menu (`< ANALOG   >  GO`; FAKE FM and WAVETBL aren't made yet), then 5 pages of knobs on the current program, every keygroup at once: WAVE (ROSETTA ROM programs), cutoff, resonance, key track, amp ADSR, filter env amount + attack / decay / sustain / release, drift, detune, filter LFO, MIDI channel. Works on any program | emulator ✅ (0.26) |
-| **The rocker** (the big knob's outer ring) on Rosetta pages: half push = next / previous knob, full push = a jump (a page, or 5 menu entries, like stock lists) | emulator ✅ (0.25) |
+| **The ring** round the big knob on Rosetta pages: a flick = the next / previous knob or menu entry, held = it keeps going. 0.25 to 0.53C: it turned the value there, like the wheel | 🧪 emulator only (0.54C) |
 | **HOME hub**: main screen line 2 = `LOAD  HALL EDIT`, F1 / F2 under the screen jump to LOAD and EDIT | ✅ on hardware |
 | **Back one level**: SINGLE (the home key) steps back (page → top of the mode → HOME) instead of always jumping home | ✅ on hardware |
 | **Area menus**: EDIT PROGRAM (8 groups), EDIT SAMPLE (6) and GLOBAL (4) open a menu, essentials first. PAGE stays inside the group, GROUP jumps to the next one | EDIT PROGRAM ✅ on hardware (0.13), the rest emulator ✅ |
@@ -150,8 +150,8 @@ Panel names: **F1 / F2** = the two buttons under the screen, **SINGLE** = the ho
   the input goes into the effect. EFFECTS again = next type, SINGLE = back to the meter. You hear it live; the take
   still records dry. One delay engine, so the type, time and feedback are shared with the notes' FX page.
 - **Live reverse**: pick **REVERSE** or **REV HALL** on the MFX page and turn IN up. The page becomes the REV menu:
-  **PAGE ▲▼** = page, **F1 / F2** = knob, **wheel** or **GROUP ▲▼** = value. The **rocker** walks the knobs
-  straight through all five pages (full push = a whole page).
+  **PAGE ▲▼** = page, **F1 / F2** = knob, **wheel** or **GROUP ▲▼** = value. The **ring** round
+  the wheel walks the knobs straight through all five pages (hold it and it keeps going).
 
 | Page | Knobs |
 |---|---|
@@ -172,8 +172,8 @@ Panel names: **F1 / F2** = the two buttons under the screen, **SINGLE** = the ho
 - **ROSETTA ROM**: right after boot, turn the DATA wheel on the main screen to pick program 1-9 (RS SAW ... RS
   PLUCK) and play. SUPERSAW and PAD stack 3 detuned voices per note, BASS 2. The SYNTH CCs below (drift, detune,
   filter LFO) turn them into a moving analog-style synth.
-- **SYNTH** (the MULTI key; stock multi mode is not used): `SYN <program>` / `< ANALOG   >  GO`. The wheel or rocker
-  picks the mode, F2 = GO. Then 5 pages like the REV menu (F1 / F2 or the rocker = knob, wheel = value, PAGE = page,
+- **SYNTH** (the MULTI key; with an EB16 fitted that key is Akai's own multi mode): `SYN <program>` / `< ANALOG   >  GO`. The wheel or ring
+  picks the mode, F2 = GO. Then 5 pages like the REV menu (F1 / F2 or the ring = knob, wheel = value, PAGE = page,
   home = back to the mode menu, home again = HOME):
 
 | Page | Knobs |
@@ -275,13 +275,32 @@ Greaseweazle / KryoFlux should work too (they can write the `.hfe` directly) but
 
 ### Personalities
 
-`PERSONALITY=synth` (default): MULTI opens the SYNTH page. `PERSONALITY=sampler`: MULTI stays the stock multi
-mode (for program / keygroup / MIDI channel setups), banner `S2000 v0.xx SMP`. One stick per personality: swap the
-stick to swap the instrument (more personalities are planned: docs/ideas.md).
+`PERSONALITY=synth` (default): MULTI opens the SYNTH page, but on an S2000 with an EB16 it stays Akai's multi mode.
+`PERSONALITY=sampler`: MULTI stays Akai's multi mode on every S2000 (for program / keygroup / MIDI channel setups),
+banner `S2000 v0.xx SMP`. One stick per personality: swap the stick to swap the instrument (more personalities are
+planned: docs/ideas.md).
 
 ```bash
 PERSONALITY=sampler python -I tools/mkbaby.py build/s2kos2.img template.hfe build/S2K_ROSETTA_SMP
 ```
+
+Put `DRUMKIT=0 TESTKIT=0` in front for a disk without the drums and the test sounds (1219 KB free instead of 791), and
+`ROMPLER=0` too for one with no sounds at all (1263 KB free).
+
+### Multi mode, key by key 🧪 emulator only
+
+Akai's own multi mode, in the sampler build and on every S2000 with an EB16:
+
+- **Parts:** MULTI, then PAGE once (`ASSIGN PROG`). The ring picks the part, the wheel its program. PAGE again = the part's MIDI channel and so on.
+- **Name it:** MULTI, right button (NAME). The wheel picks the letter, the ring moves to the next one, right button (RENAME) keeps it.
+- **A part's filter while the multi plays:** pick the part on `ASSIGN PROG`, press EDIT, then GROUP 9 times: `FILTER Freq Reso`. It starts on
+  keygroup 1 (`KG 1`): flick the ring to the left and it says `ALL`. Now the wheel turns the whole sound's cutoff. The other parts keep
+  playing. EDIT takes the part you picked last.
+- **Save it:** SAVE, FLOPPY, then PAGE until `FL SAVE Multi`, right button (GO). At `Wipe disk first?` take SAVE, the right button: WIPE
+  empties the whole disk, a boot disk's OS too. It saves the multi's programs with it, filter changes and all.
+
+**Delete files from a disk** (every build): SAVE, FLOPPY, then PAGE until `FL DELETE`. The wheel picks the file, right button (GO). At
+`Del?` **GO is on the left**, the right button stops. It asks for the next file at once.
 
 ### Boot from SCSI: BlueSCSI, ZuluSCSI or a real drive 🧪 emulator only
 
@@ -429,7 +448,7 @@ It boots, and the FX, menus, sampling and synth layer work on a real S2000. Expe
 - 0.51C: **REC stops stereo takes** early too (mono already could). 🧪 not tested anywhere yet: the emulator can't record in stereo.
 - 0.52C: **drums on MIDI channel 10** (thanks OG SYSTEMs): notes on channel 10 always play **RS DRUMS**, next to whatever program is selected, so a bass line on channel 1 and drums on 10 play together (the PC's 303 + DRUMS pages, a drum machine, the phone). A picked program of your own on channel 10 or OMN wins. Picked itself, RS DRUMS answers on channel 1, and on every channel once a note has come in on channel 10. ✅ On hardware (1 unit): all 8 drums play on channel 10.
 - 0.50C: **KEY REC**: on the sampling screen press ARM, hit a key on your MIDI keyboard and make a sound: the take lands on that key, in a new program of its own, "KEY REC nnn". Hit the next key and go again (14 keys = 14 samples). EXIT, then HOME when you're done. 🧪 emulator only so far.
-- 0.50C: **Multi stays on** (thanks Looney Tuney): the home / back key is the stock SINGLE key, so every trip back to HOME switched Multi play off, and after EFFECTS and back a multi played one sample. Now only back on HOME itself leaves Multi, and HOME shows `MULTI` while it's on. The normal build's MULTI key (the SYNTH page) no longer switches Multi play on behind it, so Multi play is for the sampler build (`PERSONALITY=sampler`) and the song player. 🧪 emulator only so far.
+- 0.50C: **Multi stays on** (thanks Looney Tuney): the home / back key is the stock SINGLE key, so every trip back to HOME switched Multi play off, and after EFFECTS and back a multi played one sample. Now only back on HOME itself leaves Multi, and HOME shows `MULTI` while it's on. The normal build's MULTI key (the SYNTH page) no longer switches Multi play on behind it, so Multi play is for the sampler build (`PERSONALITY=sampler`) and the song player. 🧪 emulator only so far. ⚠️ With an EB16 fitted this broke Akai's MULTI: fixed in 0.54C.
 - 0.50C: **RS DRUMS**, program 10: the trailer's drum kit on the GM drum keys, for the DRUMS page. WAVs in `sounds/rs_drums/`.
 - 0.50C: **LO-FI, 8 BIT, CRUSH, DECIM**: a bit crusher and a decimator, fully wet, about 28 ms late. TIME = the sample rate, RATE = the bits, WET = how hard the notes hit it. ✅ On hardware: as loud as the clean note, no late pieces.
 - 0.50C: the boot screen says 0.50C (every 0.49 test build said 0.49C).
@@ -448,6 +467,9 @@ It boots, and the FX, menus, sampling and synth layer work on a real S2000. Expe
   - **A DRY key** was silent with LO-FI, 8 BIT, CRUSH and DECIM.
   - **In stereo** a tap on REC had to be twice as quick as in mono, and KEY REC ended a take after half the silence.
   - HOME shows the effect's new name at once when it is picked over MIDI.
+  - **With an EB16 fitted, MULTI plays as a multi again.** 0.50C to 0.53C opened Akai's MULTI pages there, but every channel played the
+    one program on HOME. (The sampler build was fine.)
+  - **The ring round the big knob** goes to the next knob on Rosetta's own pages. Before, it turned the value, like the wheel.
   - **DEL and EDIT on the S2000 hit another program** than the one on its screen when a phone page or Rosetta PC had just read that
     one. The wheel on an edit page did too, and samples the same way. Akai's own OS does this with any editor. Builds up to 0.53C still do:
     close the page before you DEL or EDIT on the S2000.

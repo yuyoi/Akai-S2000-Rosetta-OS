@@ -74,6 +74,13 @@ class UI:
         self.emu.pressed = set()
         self.ticks(after)
 
+    def ring(self, n, hold=40, after=200):        # the ring round the big knob, through its contacts: n flicks to the right (+) or left (-). [73A4] is an editor's rocker, not this one
+        for _ in range(abs(n)):
+            self.emu.ports[0x40] = 0xDF if n > 0 else 0xDB      # bit 5 low = pushed, bit 2 = which way
+            self.ticks(hold)
+            self.emu.ports[0x40] = 0xFF
+            self.ticks(after)
+
     def screen(self):
         l1, l2 = self.emu.lcd.lines()
         return f"|{l1}|{l2}|"

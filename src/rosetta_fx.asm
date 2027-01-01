@@ -6,15 +6,17 @@
 ;     >T100 >F100 >R100         TIME % (delays/size) / FEEDBACK % / LFO RATE %  (! at the end = WILD on)
 ; Past RATE: line 2 shows " R100 >WILD  ON ": WILD = TIME / FB / RATE edits mute and rewrite all taps, the 0.28
 ; stutter (Looney Tuney missed the "wildness" after the 0.29 fix). Wheel up = ON, down = OFF.
-; '>' marks the selected field. Soft keys 0x40/0x41 (r2c1/r5c1) move it, the inner DATA wheel ([73A5]) and
-; the +-1 step ([73AC]) and soft keys 0x44-0x47 change it. EFFECTS again = next type.
+; '>' marks the selected field. Soft keys 0x40/0x41 (r2c1/r5c1) and the ring round the big knob ([73AC]) move it, the
+; DATA wheel ([73A5]) and soft keys 0x44-0x47 change it. EFFECTS again = next type.
 
 TICK      equ 0x73DA          ; ++ every 0.511 ms by int 9 (0FE4:0B92), measured on hw (not 2.04 ms)
 KEYEV     equ 0x73D4          ; key event: 0x40 | n = soft key n pressed, 0xC0 | n = mode key, 0x60 = release
 WHEEL     equ 0x73A5          ; data wheel delta (int 9 adds it; stock consumer 0FE4:04A6)
-INCDEC    equ 0x73AC          ; +1 / -1 step from port 0x40 bits 5/2 with slow repeat (int 9; stock: value step, 0FE4:0468)
-ROCKER    equ 0x73A4          ; the big knob's rocker ring (panel, added at 2345-side 1BD52 with the wheel): half push +-1,
-                              ; full push +-5 = a jump. Stock: the cursor / a list 1 or 5 at a time (0FE4:0478, 1F50:05CE)
+RING      equ 0x73AC          ; the S2000's own ring round the big knob (Akai's SELECT wheel): +1 / -1 at once, after 1 s one
+                              ; more every 0.5 s while it's held (port 0x40 bit 5 low = pushed, bit 2 = which way; int 9).
+                              ; Stock: the next keygroup / part / letter (0FE4:0468). Until 0.54 we took it for a value step
+ROCKER    equ 0x73A4          ; the ring of an EDITOR's remote panel (the SysEx, added at 2345-side 1BD52 with the wheel): +-1,
+                              ; +-5 = a jump. Stock: the cursor / a list 1 or 5 at a time (0FE4:0478, 1F50:05CE)
 FXPAGE    equ 0x0C
 NFIELDS   equ 8
 F_TYPE    equ 0
@@ -127,13 +129,13 @@ fx_poll:
         xchg al, [ROCKER]     ; (taken on our pages: the stock page underneath must not move its cursor)
         or al, al
         jnz .rk
+        xchg al, [RING]
+        or al, al
+        jnz .rk
         xchg al, [WHEEL]
         or al, al
-        jnz .go
-        xchg al, [INCDEC]     ; +1 / -1 (stock treats it as a value step on the field, like the wheel)
-        or al, al
         jz .r
-.go:    pusha                 ; DATA wheel / step: change the value
+.go:    pusha                 ; DATA wheel: change the value
         push es
         cmp byte [cs:mfx], 0
         jne .v
@@ -155,8 +157,8 @@ fx_poll:
         pop es
         popa
 .r:     ret
-; rocker al: half push = the next / previous knob, full push = a jump (REV menu: a page; area menus: 5 entries,
-; as stock lists)
+; ring al: +-1 = the next / previous knob, +-5 (a remote panel only) = a jump (REV menu: a page; area menus: 5
+; entries, as stock lists)
 .rk:    pusha
         push es
         cmp byte [cs:mfx], 0

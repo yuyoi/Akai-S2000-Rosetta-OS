@@ -40,7 +40,7 @@ fxsendv: dw FX_SEND           ; +13 reg7 word1 OR value while on (send level/e/d
         jmp near syn_out      ; +27 from the hi code (SYNTH page): fxbuf -> page RAM + LCD, retf
         jmp near fx_ext       ; +2A from the hi code's tick: MIDI CC 102-107 -> FX page params, retf
         jmp near fx_tick      ; +2D from 0FE4:019C (the wait loop's `lcall 2345:7FE7`): the moving taps
-        jmp near single_hook  ; +30 from 0FE4:03A1 (replaces `mov al,0` + `call 03D9`): HOME entry keeps Multi
+        jmp near mode_hook    ; +30 from 0FE4:03A1, HOME and MULTI entry: does Single / Multi play change?
         jmp near sx_run       ; +33 from 0FE4:6B81 (replaces `mov si,[7E2C]` + `jmp si`): a SysEx command has all its bytes
 
 ; Mode entry sets page 0. For LOAD/SAVE without a flash ROM, page 0 only asks
@@ -55,7 +55,7 @@ page0_hook:
         mov [cs:wasfx], al
         mov byte [cs:onfx], 0
         mov byte [cs:mfx], 0
-        mov byte [cs:h2s], 0  ; (single_hook has run by now for this entry)
+        mov byte [cs:h2s], 0  ; (mode_hook has run by now for this entry)
         mov al, [MODE]
         or al, al
         jnz .ls

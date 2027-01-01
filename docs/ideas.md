@@ -49,7 +49,8 @@ songs/setups (user OK'd).
   the loader reads the hi part back through 0FE4:850B (find OS file / read chunks), the dragon resets the hi
   loader + menu FX state at boot.
 - **Multi mode is missed** (@theprogrammerrolandmc3039: program / keygroup / MIDI ch without MULTI is confusing).
-  The SYNTH page took over MULTI: the personality disks solve it (a sampler disk keeps stock MULTI).
+  The SYNTH page took over MULTI: the personality disks solve it (a sampler disk keeps stock MULTI, and so does every build on an S2000 with an EB16).
+  Idea: one more entry in the SYNTH page's list (`< MULTI >  GO`) that opens Akai's MULTI, so the normal build has both and no second disk is needed. Needs the user's word and a little room in the code.
 - **Auto-chop** (same user built it himself): chop every sample at transients, one keygroup-mapped chop program
   per sample. For the MPC disk.
 - **Wavetable mode** (@NTRSN-Official): LFO / envelope / velocity scan the start point; more assignable CCs.
