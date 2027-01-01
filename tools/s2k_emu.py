@@ -161,6 +161,8 @@ class S2K:
         self.mu = Uc(UC_ARCH_X86, UC_MODE_16)
         self.mu.mem_map(0, 0x100000)
         self.mu.mem_write(0, os_bin)
+        if len(os_bin) >= 0x40000:    # a real power-on leaves the boot chip's copy routine in the last 256 bytes, not the file's bytes
+            self.mu.mem_write(0x3FF00, b"\xA5" * 256)
         self.lcd = LCD()
         if disk is None and os.environ.get("S2K_DISK"):
             disk = bytearray(open(os.environ["S2K_DISK"], "rb").read())   # raw disk image in the floppy drive

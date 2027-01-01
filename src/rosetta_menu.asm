@@ -41,6 +41,7 @@ fxsendv: dw FX_SEND           ; +13 reg7 word1 OR value while on (send level/e/d
         jmp near fx_ext       ; +2A from the hi code's tick: MIDI CC 102-107 -> FX page params, retf
         jmp near fx_tick      ; +2D from 0FE4:019C (the wait loop's `lcall 2345:7FE7`): the moving taps
         jmp near single_hook  ; +30 from 0FE4:03A1 (replaces `mov al,0` + `call 03D9`): HOME entry keeps Multi
+        jmp near sx_run       ; +33 from 0FE4:6B81 (replaces `mov si,[7E2C]` + `jmp si`): a SysEx command has all its bytes
 
 ; Mode entry sets page 0. For LOAD/SAVE without a flash ROM, page 0 only asks
 ; "DISK or FLASHROM" and FLASHROM just says "No Flash ROM fitted!" -> start on page 1
@@ -158,6 +159,46 @@ sx_byte:
         pop ds
         popa
 .r:     retf
+
+; Akai's own SysEx header commands move the S2000's "what am I editing" pointers, and a read doesn't even redraw the
+; page: DEL on a page that said RS SAW deleted the program a phone page had just looked at, EDIT opened that one, and
+; the wheel turned its settings. So the pointers are put back after every command that only reads or changes bytes:
+; 27h and up (parts of a program, keygroup, sample ... header) and 06h / 08h / 0Ah (read a whole one). The others add
+; or delete something: their pointers stay as Akai's code leaves them, the old ones could be gone by then.
+; CF = 1 (0FE4:6ED8): the data of a write has come in, so the page is drawn again.
+SX_CALL   equ 0xF6B8          ; 0FE4:F6B8 pad: `call [7E2C]` (Akai's code for this command) + `retf` (mkbaby.py)
+sx_run: pushf
+        mov bx, 0x7374        ; the segments of the program's, the keygroup's and the sample's header
+        push word [bx]
+        push word [bx+2]
+        push word [bx+4]
+        mov bx, 0x7639        ; the sample, the program [7635], the keygroup [7674]
+        push word [bx]
+        push word [bx-4]
+        push word [bx+0x3B]
+        push word [0x7DEB]    ; the command, now: when it's done this is its answer's number, or the end of the message
+        call 0x0FE4:SX_CALL
+        pop ax
+        cmp al, 0x27
+        jae .back
+        cmp al, 0x0A
+        ja .stock
+        test al, 1            ; 07h, 09h, 0Bh write a whole one, or a new one
+        jnz .stock
+.back:  mov bx, 0x7639
+        pop word [bx+0x3B]
+        pop word [bx-4]
+        pop word [bx]
+        mov bx, 0x7374
+        pop word [bx+4]
+        pop word [bx+2]
+        pop word [bx]
+        popf
+        jnc .r
+        call 0x2345:0x0539    ; stock: draw the fields of this page
+.r:     retf
+.stock: add sp, 14
+        retf
 
 ; nibble readers over sxbuf: si = index of first nibble; return value in ax, si advanced
 nib2:   mov cx, 2
@@ -301,6 +342,14 @@ tx_w:   push ax               ; word in ax -> 4 nibbles
 %include "rosetta_prog.asm"
 %include "rosetta_rec.asm"
 
-sxn:    dw 0
-sxbuf:  times SX_MAX db 0
+; From here on (3FF00-3FFFF) only buffers that are written before they are read. At a real power-on, and after LOAD System,
+; this corner holds what is left of the boot chip's copy routine, never our bytes: it puts that routine into the last 256 bytes
+; of the file's first 256 KB before it copies them down (FINDINGS). s2k_emu.py fills it with A5h for the same reason.
+        times 0x1500 - ($ - $$) db 0  ; (NASM says "negative" here = the code above is too big)
+fxbuf:    times 32 db 0                ; the FX / SYNTH / EDIT menu page's 2 x 16 characters (every page writes all of them)
+eattick:  db 0                         ; rosetta_rec.asm: when `eatrec` was set
+dprev:    dw 0                         ; ... where the DMA was (valid with `dfirst`)
+tapat:    dw 0                         ; ... `dbytes` when REC was let go (valid with `phase` 1)
+sxn:      dw 0                         ; the SysEx lab frame's length (sx_start) and bytes
+sxbuf:    times SX_MAX db 0
 

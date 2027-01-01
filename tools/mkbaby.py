@@ -107,6 +107,7 @@ def build_menu(build_dir):
     lo_syms(build_dir, mapf)
     lo = lin(MENU_SEG, 0)
     assert JUNK_LO <= lo and lo + MENU_SPAN <= JUNK_HI and len(blob) <= MENU_SPAN
+    assert not any(blob[0x3FF00 - lo:]), "a real power-on overwrites 3FF00-3FFFF (the boot chip's copy routine): no code or start values there"
     assert lo >= lin(DRAGON_SEG, 0) + DRAGON_SPAN, "menu code overlaps the dragon"
     return blob
 
@@ -182,6 +183,12 @@ PATCHES = [
     # handler must be near in 0FE4, so the (now free, popup off) 14-byte pad holds `lcall 3F00:000F; ret`
     (lin(0x2B9D, 0x00FB), bytes.fromhex("C706E67DCB63"), bytes.fromhex("9A0C00") + MENU_SEG.to_bytes(2, "little") + bytes.fromhex("90")),
     (lin(SEG_MAIN, HOOK), bytes(6), bytes.fromhex("9A0F00") + MENU_SEG.to_bytes(2, "little") + bytes.fromhex("C3")),
+    # Akai's SysEx header commands leave the S2000's edit pointers alone (0.54): where a command has all its parameters
+    # (0FE4:6B81 `mov si,[7E2C]` + `jmp si`) -> MENU_SEG:0033 (sx_run); where its data is complete (6ED8 `mov ax,[7E2C]`
+    # + `jmp ax`) -> `stc` + `jmp 6B81`; the pad's last 8 bytes get `call [7E2C]` + `retf` for it
+    (lin(SEG_MAIN, 0x6B81), bytes.fromhex("8B362C7EFFE6"), bytes.fromhex("9A3300") + MENU_SEG.to_bytes(2, "little") + b"\x90"),
+    (lin(SEG_MAIN, 0x6ED8), bytes.fromhex("A12C7EFFE0"), b"\xF9\xE9" + ((0x6B81 - 0x6EDC) & 0xFFFF).to_bytes(2, "little") + b"\x90"),
+    (lin(SEG_MAIN, HOOK + 6), bytes(8), bytes.fromhex("FF162C7ECB") + bytes(3)),
     # FX LFO: the main-loop wait's tick read (0FE4:000D lcall 2345:0A47) -> MENU_SEG:0015 (calls it, then
     # runs chorus/flanger slots once per tick)
     (lin(SEG_MAIN, 0x000D), bytes.fromhex("9A470A4523"), bytes.fromhex("9A1500") + MENU_SEG.to_bytes(2, "little")),

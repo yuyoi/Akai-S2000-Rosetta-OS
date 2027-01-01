@@ -260,7 +260,4 @@ phase:    db 0
 dfirst:   db 0
 stopping: db 0
 eatrec:   db 0                ; 1 = set by a latched stop, 2 = timing out (from eattick); + 10h = by rs_abort: eat ARM too
-eattick:  db 0
-dprev:    dw 0
-tapat:    dw 0
 dbytes:   dd 0

@@ -926,7 +926,7 @@ c100:     dw 100
 fparam:   dw 0, pwet, ptime, pfb, prate
 fmin:     dw 0, 0, 25, 0, 10
 fmax:     dw 0, 99, 200, 0, 400           ; FB max is per preset (fbmax)
-fxbuf:    times 32 db ' '
+; (fxbuf, the page's 2 x 16 characters, lies at the end of rosetta_menu.asm)
 mslots:   times 4 * MSLOT db 0
 
 ; FX bank: in the hi code (tools/fxbank.py -> build/hi_fx.inc), which sets fxhdr to it when it loads

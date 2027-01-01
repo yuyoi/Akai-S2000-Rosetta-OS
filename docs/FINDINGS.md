@@ -391,6 +391,16 @@ with an ESP32-S3 as initiator (ID 7, no ATN, no messages out); a call takes 1.5-
 - 28 / 2A write a piece (same head, then the data): answer `16 .. 00` = done, `01` = no such program / keygroup. Only the bytes named change. **No range check.**
 - Offsets = the headers in RAM (above). Program header also: +18 pan, +19 loudness, +1A velocity, +21 / 22 / 23 LFO1 rate / depth / delay, +24 mod wheel, +42 tune semis.
 - Op 15 sets the exclusive channel: don't send it by accident.
+- Asked for a program number past the end, it answers with its **last** program. Read how many there are first ([74F4]), or compare the name.
+- **In the code** (2027-01-01): 0FE4:6040 takes the bytes, 60F5 calls the handler in [7DE6]. 6B1B looks the op up ([7DEB]), its parameters go to
+  7E11 on, and with the last one 6B81 jumps to the op's own code ([7E2C]). The data of a write goes to A0D0 and 6ED8 makes the same jump
+  again. 27 / 29 / 2B = 7C0E / 7C1A / 7C32 (they add 1 to [7DEB] for the answer), 28 / 2A / 2C = 7B35 / 7B3E / 7B69.
+- **Every one of these commands moves what the S2000 itself is editing**: the lookups 2345:34F6 / 3526 / 3586 put the program [7374] [7635], the
+  keygroup [7376] [7674] or the sample [7378] [7639] there, and a read doesn't even redraw the page. With RS SAW on the DELETE page, a phone
+  page that read RS SUPERSAW, and then GO: RS SUPERSAW was gone. EDIT opened the program somebody had just read, and the wheel
+  changed that one. Stock does it too. 0.54: `sx_run` puts all six back after ops 27h and up and 06h / 08h / 0Ah (they add and delete nothing).
+  Read the op before Akai's code runs: afterwards [7DEB] is the answer's number, or FFh (the end of the message). After an op that deletes, the
+  old pointers must not come back, their headers may be gone.
 - Over SCSI the reply ring is 256 bytes and the S2000 waits ~10 ms for a reader, then drops: keep an answer under 200 bytes and fetch it at once.
 - Tested: reads and writes in the emulator (tools/lab/akaisx.py), status and piece reads on hardware over Wi-Fi (~80 ms each). Writes on hardware: not yet.
 - Phone page `/knobs` (panel: knobs.h, sx.h): 20 sliders, all keygroups or one, undo. test/knobs_emu.py + test/knobs_test.js run the real page against the
@@ -509,6 +519,10 @@ From the boot chip's code, and from running the original chip in tools/rom_emu.p
   jumps to 0:0050. So the fifth piece of a 320 KB file is left at **9000:0000**. The OS uses 9000:0000-2001 soon after its
   start; the boot dragon runs before that and moves the hi code to 4000:0000. It checks the first word ("RS") and the last word
   before the knobs block (HI_MARK, another one per version), and wipes the first, so a quick power off / on can't show an old one.
+- **The last 256 bytes of the first 256 KB (3FF00-3FFFF) never arrive.** The copy stub sits on top of them, so after a power-on that corner holds
+  the stub, not the file. rosetta_menu.asm ends its code before it (offset 1500h) and keeps only buffers there that are written before they are
+  read. A build of 2027-01-01 with code there worked in s2k_emu.py and came up wrong with the real boot chip's code. mkbaby.py now refuses
+  it, and s2k_emu.py fills the corner with A5h.
 - 9000:0000-FFFF is real RAM (hardware, 1 unit, read over SysEx: steady power-up patterns, no mirror of 1000, 5000 or D000).
 - The file on the floppy has to be a full 320 KB for it (the chip rounds down): mkbaby.py pads it.
 - What went wrong before 0.54, each seen in the emulator with the words on the screen (`ROSETTA+ FAILED / EXTRAS ARE OFF`):
@@ -537,6 +551,6 @@ From the boot chip's code, and from running the original chip in tools/rom_emu.p
   next one. rs_abort leaves a mark (eatrec + 10h) and rec_key eats that one press. Only that one: KEY REC arms itself right after a take.
 - **Live reverse:** a chunk of N needs N x (1 + END % x the octave's speed) of history (18944 samples at 44, 22 or 11 kHz). Too long now = half the length.
 - **SAV and SAVE KEYS** ran once per wheel event, and a click can be two events. `ks_new`: once, until the cursor moves or the page opens again.
-- **Room:** the menu code has 94 B left, the hi code about 15 below kn_blk (4000:4800, 1 KB, saved by SAV). Free in kn_blk: +1E8h..1FFh, +39Fh, +3E0h..3FFh;
+- **Room:** the menu code has 2 B left (before 3FF00, see above), the hi code about 15 below kn_blk (4000:4800, 1 KB, saved by SAV). Free in kn_blk: +1E8h..1FFh, +39Fh, +3E0h..3FFh;
   a buffer there must be set before use, since an old stick's block is copied into a new version.
 - **Hot swap:** the new code waits at 4000:5000 (segment 4500h, the live reverse's memory, 44 KB); builds before 0.49 keep 4A00h.

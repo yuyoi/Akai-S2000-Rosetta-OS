@@ -68,7 +68,7 @@ class UI:
         (e.lcd, e.fdc, e.icu, e.ports, e.keyrow, e.nblocks, e.ticks, e.tick_pending) = pickle.loads(dev)
         e.pressed = set()
 
-    def press(self, key, hold=60, after=250):
+    def press(self, key, hold=110, after=250):     # the OS skips its button scan for 50 ticks in every 256 (2345:07CD): 60 could fall right into that
         self.emu.pressed = {key}
         self.ticks(hold)
         self.emu.pressed = set()
