@@ -146,14 +146,16 @@ KEEP = ("lcd", "fdc", "icu", "ports", "dma", "keyrow", "nblocks", "ticks", "tick
 def boot(img, seed=1, say=lambda *a: None, fresh=False):
     """-> (ui, bus), up and running. The first time the OS comes up for real (1 to 4 minutes); how it stood then is kept in the temp
     folder, the next start takes a second."""
-    os.environ["S2K_DISK"] = img; _b, _i, me = E.S2K._block, E.S2K.__init__, {}; osb = open(os.path.splitext(img)[0] + ".bin", "rb").read(); im = open(img, "rb").read()
-    keep = os.path.join(tempfile.gettempdir(), "s2k_up_%s.pickle" % hashlib.md5(osb + im + b"1").hexdigest()[:16])
+    os.environ["S2K_DISK"] = img; _b, _i, _r, me, late = E.S2K._block, E.S2K.__init__, E.S2K._fdc_read, {}, []; osb = open(os.path.splitext(img)[0] + ".bin", "rb").read(); im = open(img, "rb").read()
+    keep = os.path.join(tempfile.gettempdir(), "s2k_up_%s.pickle" % hashlib.md5(osb + im + b"2").hexdigest()[:16])
     def init(self, *a, **k): _i(self, *a, **k); me["t"] = Target(self, seed); me["m"] = SampleMem(self)
-    def block(self, uc, a, s, u):
+    def floppy(self, *c): late.append((self.nblocks + 8000, c))      # the OS asks for the next 1 KB, then stores the last one from the same buffer: a floppy
+    def block(self, uc, a, s, u):                                     # that answers at once (s2k_emu's) puts the sound of every sample 1 KB too early
+        if late and self.nblocks >= late[0][0]: _r(self, *late.pop(0)[1])
         _b(self, uc, a, s, u); ui = me.get("ui")
         if self.nblocks % 626 == 0 and "bus" in me: me["bus"].plug_out()
         if ui is not None and ui.stop_at is not None and self.nblocks >= ui.stop_at: uc.emu_stop()
-    E.S2K.__init__, E.S2K._block = init, block
+    E.S2K.__init__, E.S2K._block, E.S2K._fdc_read = init, block, floppy
     try: ui = me["ui"] = U.UI(osb)
     finally: E.S2K.__init__ = _i
     emu, mu, n = ui.emu, ui.emu.mu, 0; emu._block_impl = None

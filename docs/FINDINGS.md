@@ -555,7 +555,7 @@ From the boot chip's code, and from running the original chip in tools/rom_emu.p
   a buffer there must be set before use, since an old stick's block is copied into a new version.
 - **Hot swap:** the new code waits at 4000:5000 (segment 4500h, the live reverse's memory, 44 KB); builds before 0.49 keep 4A00h.
 
-## Samples over SCSI in blocks, the OS's own way for an editor (emulator, 2027-01-01, Rosetta 0.54C and Akai's OS 2.0; NOT on hardware yet)
+## Samples over SCSI in blocks, the OS's own way for an editor (2027-01-01, emulator: Rosetta 0.54C and Akai's OS 2.0; ✅ reading on hardware: 1 unit, 0.53C, through the colour panel)
 Rosetta PC's "Receive from sampler" uses it (pc_app/src/isorecv.h). tools/lab/akaibus.py runs the OS's real SCSI handler and sample memory in the emulator.
 - `09 00 01 01 00 00` = MIDI over SCSI on, with blocks ([8213] = 1). `09 00 01 00 00 00` = on, without.
 - The request goes in with 0Ch, 18 bytes (Akai's RSPACK): `F0 47 00 0C 48`, sample number (2 x 7 bit, low first), first word (4 x 7 bit), how
@@ -564,7 +564,13 @@ Rosetta PC's "Receive from sampler" uses it (pc_app/src/isorecv.h). tools/lab/ak
   an even count (4096 and 2048 tried). The count has 24 bits: ask for 8 M words at most in one go.
 - 09h off and on between two blocks doesn't disturb it, so notes go on. A new request takes the place of the old one. The screen says SENDING SYS EX /
   ABORT until the last byte was fetched: a request for one word, fetched, brings the page back.
-- A 4096-byte block takes about 68 ticks (35 ms) in the emulator. The real speed is not known.
+- A 4096-byte block takes about 68 ticks (35 ms) in the emulator. On the real S2000 a 2048-byte block takes 15 to 26 ms, 80 bytes 6 ms (measured on the SCSI wires, the
+  panel's ESP32 calling). Through the panel the Wi-Fi costs more than that: 8 to 13 KB a second in the app. With a SCSI card nobody has timed it yet.
+- The whole memory of the real one (10 programs, 36 samples, 472,002 bytes) came out right: the sound the same as on its boot disk, headers and programs the same as in an
+  emulated S2000 that started from that disk. SENDING SYS EX came and went as in the emulator, after a STOP too.
+- Emulator trap: the OS's loader asks the floppy for the next 1 KB and only then stores the last one, from the same buffer (0:90D0). The floppy in `tools/s2k_emu.py` answers at
+  once, so the sound of a loaded sample sits 1 KB too early there. `akaibus.py` starts with a slower one: then all 36 boot sounds are as on the real S2000. Other tests that
+  use s2k_emu.py alone still have it: don't check loaded sounds with those.
 - The other direction is there too, not used yet: the 0Dh message (ASPACK), then `0C 00 hh mm ll 80` carries the block into a sample that exists.
 - **Without blocks** the same request starts a dump in Sample Dump packets (`F0 7E 00 02 pk`, 40 words in 120 bytes, checksum). After each one the OS
   waits for 7F / 7E / 7C / 7D = ACK / again / wait / cancel (0FE4:68E5: 400 ticks, 4000 after a header, 65535 after a "wait"), then it goes on by itself.

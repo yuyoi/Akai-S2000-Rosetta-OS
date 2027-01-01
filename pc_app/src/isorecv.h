@@ -117,10 +117,10 @@ static const char* rcWhole(int op, int item, int n, uint8_t* to) {
 /* ---- the sound ---- */
 static double rcDone, rcTotal; static DWORD rcT0; static int rcAt, rcOf, rcSlow, rcBlind; static const char* rcWhat = "";
 static void rcTell(int now_) {
-  static DWORD at; DWORD t = timeGetTime(); double sec = (t - rcT0) / 1000.0; char s[200];
+  static DWORD at; DWORD t = timeGetTime(); double sec = (t - rcT0) / 1000.0, left = rcDone < rcTotal ? rcTotal - rcDone : 0; char s[200];      /* the end of each is read twice, so it can be over */
   if (!now_ && t - at < 400) return;
   at = t; sprintf(s, "Receiving %s (%d of %d)", rcWhat, rcAt + 1, rcOf);
-  if (rcDone > (rcSlow ? 2000 : 20000) && sec > 1) sprintf(s + strlen(s), ": %.0f%%, about %.0f s left", 100 * rcDone / rcTotal, (rcTotal - rcDone) / (rcDone / sec));
+  if (rcDone > (rcSlow ? 2000 : 20000) && sec > 1) sprintf(s + strlen(s), ": %.0f%%, about %.0f s left", 100 - 100 * left / rcTotal, left / (rcDone / sec));
   if (rcSlow) strcat(s, " (in small packets: slow)");
   if (timeGetTime() - isoTold > 8000) setStatus(s);
 }

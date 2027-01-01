@@ -465,7 +465,7 @@ It boots, and the FX, menus, sampling and synth layer work on a real S2000. Expe
   - After a crash or a low voltage start the colour screen shows the S2000's text at once, not after a minute.
 - **Rosetta PC 0.66**: new on MAKE ISO: **Receive from sampler** takes programs and samples out of the S2000's memory and makes an Akai
   disc of them (Looney Tuney's idea). And a SEND from ISOS could overwrite another program in memory, mostly RS DRUMS: that and more
-  than 40 smaller things are fixed: [the list](pc_app/README.md). 🧪 emulated S2000 only.
+  than 40 smaller things are fixed: [the list](pc_app/README.md). 🧪 emulated S2000 only, but Receive has read a real one too (1 unit).
 - Tool: **`tools/mkhd.py`** makes a bootable disk image for BlueSCSI / ZuluSCSI, or puts Rosetta into yours. 🧪 emulator only.
 - Tool: **`tools/hotswap.py`** puts a new build into a running S2000 over the panel's Wi-Fi in about a minute, no floppy. A power-off brings back the one on the disk. ✅ on hardware (1 unit), used for 0.38C to 0.49C. It only swaps Rosetta builds whose files you have. Press HOME once after it.
 
