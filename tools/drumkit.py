@@ -125,7 +125,10 @@ def build():
         kgs.append(Keygroup(lo=key, hi=key, zones=[Zone(sample=name, playback=PB_TO_END)], env=env))
     kgs.sort(key=lambda k: k.lo)
     p = Program(PROG_NAME, keygroups=kgs, midi_prog=PROG_NUMBER, polyphony=31, loudness=85)
-    files.append((PROG_NAME, T_PROG1, program_bytes(p, T_PROG1)))
+    b = bytearray(program_bytes(p, T_PROG1))
+    for o in range(150, len(b), 150):
+        b[o + 0x86:o + 0x88] = bytes(2)                     # (as in rompler.py: the same disk with every version of akaitool)
+    files.append((PROG_NAME, T_PROG1, bytes(b)))
     return files
 
 

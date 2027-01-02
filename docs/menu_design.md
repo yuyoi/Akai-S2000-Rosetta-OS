@@ -3,7 +3,7 @@
 Goal (the user, 2026-10-13): submenus, essentials first, fewer combos, always know where you are.
 MPC ideas wanted: home-screen hub, EXIT = back one level, quick jobs. First target: the home screen.
 
-## What stock does (emulator page walk, build/pagewalk.txt)
+## What stock does (emulator page walk, docs/pagewalk.txt)
 - Keys: PAGE ◀▶ = r1c0/r0c0 (one page), GROUP ◀▶ = r5c0/r4c0 (next block), 2 soft keys under the LCD
   (r2c1/r5c1), EDIT (r0c1) flips the mode to its edit twin (SINGLE↔EDIT PROG, REC↔EDIT SAMPLE,
   MULTI↔EDIT MULTI, EFFECTS↔EDIT FX), DATA wheel, PLAY.

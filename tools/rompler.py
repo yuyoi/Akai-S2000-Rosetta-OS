@@ -121,6 +121,7 @@ def build():
             o = hl + i * KG_SIZE
             b[o + KG_KEYFILT] = keyf
             b[o + KG_ENV2FILT] = e2f
+            b[o + 0x86:o + 0x88] = bytes(2)                 # layers 3 and 4 follow the keys (an older akaitool writes 1 = one fixed pitch)
         files.append((name, T_PROG1, bytes(b)))
     return files
 

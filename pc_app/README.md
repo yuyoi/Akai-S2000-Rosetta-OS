@@ -61,8 +61,8 @@ And the colour panel's pages, drawn by the app itself (tabs along the top), all 
 - **ISOS** (new in 0.6): Akai sample CDs (S1000 / S3000: `.iso .img .bin .nrg .tao`) in the `isos` folder next to the program,
   or dropped on the window (remembered, not copied; a right-click takes one off the list, the file stays). Pick a disc, a volume, tick programs and samples (a program ticks the
   samples it uses), SEND: only those go to the S2000, over the same SCSI cable. WAV files dropped on the window go the same
-  way (16-bit, up to 47 seconds; stereo is mixed to one sample; 88.2 kHz and faster goes over at half the rate or less; a WAV
-  without a loop plays once). They land in the S2000's memory
+  way (16-bit, up to 47 seconds at 44.1 kHz; stereo is mixed to one sample; 88.2 kHz and faster goes over at half the rate or less; a WAV
+  plays once: its own loop doesn't come along here, MAKE ISO keeps it). They land in the S2000's memory
   only: SAVE there keeps them. What has the same name there is replaced. A program keeps its number unless another
   program has it: then it gets the next free one, and the text at the bottom says which.
 - **JUNO** (new in 0.62): the program as a Juno-style front panel: LFO (rate, delay), DCO (LFO, drift, detune; WAVE picks an RS
@@ -83,13 +83,13 @@ And the colour panel's pages, drawn by the app itself (tabs along the top), all 
 - **Receive from sampler** (new in 0.66, a button on MAKE ISO, asked for by Looney Tuney): the way back, S2000 to PC. It lists the
   programs and samples in the S2000's memory, Akai's own OS 2.0 too. Tick what you want; a program ticks its samples. MAKE ISO puts
   them on an Akai CD image as they are, with their loops, tune and keygroups (one S3000 volume: 510 files and 60 MB at most, one sample 16 MB). It
-  lands on ISOS: SEND puts it back, or the S2000 LOADs it from a CD or a SCSI disk emulator. PUT IN THE LIST brings the samples
+  lands on ISOS: SEND puts it back, or the S2000 LOADs it from a CD or a SCSI disk emulator. PUT SAMPLES IN THE LIST brings the samples
   into MAKE ISO's list instead (it holds 125), for a MULTISAMPLE, a DRUM KIT or ONE EACH. MULTIs and effects stay in the S2000. Nothing in
   the S2000 changes, and notes play on meanwhile. On Akai's own OS and on a Rosetta before 0.54 its edit pages stand on another
   program and sample afterwards: pick yours again before you edit or delete. ✅ on hardware (1 unit, 0.53C, through the colour panel): all 10 programs and 36 samples of
   its memory, 0.5 MB in 56 s, and STOP halfway. 🧪 through a real SCSI card nobody has tried it yet. The S2000 itself gives about 100 KB a second, so it
   should be up to ten times faster there.
-- **SAVE RACK / LOAD RACK** (new in 0.65): one small text file (.rrack, in the rack folder next to the exe) keeps the whole rack: all 4 303 patterns, one set of 303 knobs, length and channel for all of them, the drum grid with its mutes, level and channel, tempo and swing. The app also saves the rack by itself, 10 seconds after a change and when it closes or Windows shuts down, and brings it back when it starts, so your patterns are still there next time, also after a crash. MAKE ISO: the button says "Add WAVs first" until there are WAVs.
+- **SAVE RACK / LOAD RACK** (new in 0.65): one small text file (.rrack, in the rack folder next to the exe) keeps the whole rack: all 4 303 patterns, one set of 303 knobs, length and channel for all of them, the drum grid with its mutes, level and channel, tempo and swing. The app also saves the rack by itself, 10 seconds after a change and when it closes or Windows shuts down, and brings it back when it starts, so your patterns are still there next time, also after a crash. MAKE ISO: the button says "Add samples first" until there are samples.
 - **RACK** (new in 0.64, asked for by Looney Tuney and OG SYSTEMs, ReBirth style): the 303 and the DRUMS in one rack on ONE clock. PLAY starts both on step 1, one TEMPO and one SWING for both, so they never drift apart; each unit has its own ON, channel, level and its steps right there (EDIT jumps to its own page). **SYNC**: MASTER = the rack's own clock, and CLOCK OUT sends it (24 ppqn, START / STOP) to a MIDI out so other gear follows; SLAVE = follow a MIDI in (a DAW through loopMIDI, a drum machine): START, STOP, CONTINUE and song position, and it keeps the host's place while stopped, so PLAY joins in time. Tested with a simulated MIDI clock (steps land on the 16ths, swing and song position right); not yet with a real DAW or drum machine.
 - **Fixes in 0.63**: ticking a program on ISOS ticks its samples on S3000 discs too (only S1000 did). Picking a program in
   the list (ANALOG, KNOBS, MODS, JUNO) now also selects it on the S2000, and the list follows when the S2000's own screen
@@ -102,7 +102,7 @@ And the colour panel's pages, drawn by the app itself (tabs along the top), all 
     written. Sent twice = replaced, not doubled. Too big for the memory, a cancel on the S2000 or a lost answer end with a text
     that says what is missing. Layers of a MULTISAMPLE all follow the keys.
     WAVs of 88.2, 96 and 192 kHz play at their own pitch (they were too low). It also works on an S2000 without Rosetta while
-    the RACK plays (it got stuck). ISOS lists all 510 files a volume can hold (it was 64).
+    the RACK plays (it got stuck). ISOS lists all 510 files a volume can hold (it was 126).
   - Closing the app waits until the last notes are out, and always switches MIDI over SCSI off again. Before, closing it while a
     page was reading or SEND was running could leave the S2000's MIDI IN dead until it was switched off and on.
   - Undo on ANALOG takes back the last change made on KNOBS, ANALOG, MODS or JUNO, in the keygroup where it was made: one

@@ -53,6 +53,7 @@ syn_ui:
         je .step
         cmp ah, 3
         je .home
+        call pa_poll              ; (out of EDIT with a renumbered program: its number first, or this says NO PROGRAM)
         call sy_draw              ; ah = 0: fill fxbuf, the menu code shows it
         xor al, al
         jmp .ok
