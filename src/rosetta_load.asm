@@ -14,8 +14,12 @@
 ; current device is the hard disk ([0x75B7] = 1), the hi code is read back through the OS's own file calls,
 ; exactly like the stock LOAD OS (0FE4:9A80): 0FE4:850B al = 5 finds the first OS file (type 0x63) in the
 ; current volume, al = 6 reads the next [0x80AC] bytes to [0x80AA]:[0x80A8], al = 7 closes. Errors come back
-; as CF (the HD code keeps its own error stack, 0FE4:A71C). Chunks 1-4 (the OS) land in 4000:0000 as
-; scratch, chunk 5 is the hi code.
+; as CF (the HD code keeps its own error stack, 0FE4:A71C). The OS part lands in 4000:0000 as scratch, the rest is
+; the hi code.
+;
+; 0.54: the OS file is 320 KB on the floppy too, and the boot chip loads whole 64 KB pieces, so normally the hi code is
+; in RAM at boot and the dragon has moved it here (status 4): nothing to read. The two ways above are for a shorter OS
+; file (a disk tool, an older floppy copied to a hard disk) and for the OS's own LOAD, OPERATING SYSTEM.
         cpu 186
         bits 16
         org 0
@@ -40,7 +44,8 @@ DEV       equ 0x75B7          ; current disk device: 0 floppy, 1 SCSI hard disk,
 
         jmp near tick         ; +0  every main-loop tick (lfo_hook), DS = 0
 state:  db 0                  ; +3  0 = not tried, 1 = hi code running, 2 = failed, 3 = loading
-status: db 0                  ; +4  floppy result: 0 ok, FE/FF = read error, FD = no hi code (bad magic), FC = HD file has none
+status: db 0                  ; +4  4 = the dragon had it in RAM. Else the floppy result: 0 ok, FE/FF = read error, FD = no hi
+                              ;     code (bad magic), FC = HD file has none
 
 tick:   cmp byte [cs:state], 1
         je .hi
@@ -54,6 +59,8 @@ load:   mov byte [cs:state], 3
         push ds
         xor ax, ax
         mov ds, ax            ; the OS data segment, for the hard-disk path
+        cmp byte [cs:status], 4
+        je .ok
         mov si, msg_load      ; always read it: after a quick power off / on the RAM still holds the last build's hi
                               ; code (or most of it), and the header looks right (hw 12-20: 0.36C ran 0.36's hi code)
         call popup
@@ -131,8 +138,9 @@ chk:    mov ax, HI_SEG
         cmp word [es:4], HI_VERSION
 .r:     ret
 
-; Read the first OS file of the current hard-disk volume: 5 x 64 KB, each into 4000:0000, so the last one
-; (file offset 0x40000) is the hi code. CF = 1 on any error. DS = 0. Clobbers everything but ds.
+; Read the first OS file of the current hard-disk volume into 4000:0000: 8 x 32 KB (the OS), then the hi code at file
+; offset 0x40000, only as long as it is (0.54: 64 KB before, which ran past the end of a file that a disk tool copied
+; from the floppy). CF = 1 on any error. DS = 0. Clobbers everything but ds.
 ; The stock LOAD OS reboots after this, we don't: the list word at [8032] (UI state) is put back. The request
 ; block 80A8-80AD and the search fields 80B5 / 80EA are set by the OS before each of its own disk calls.
 hd:     mov si, [0x8032]
@@ -151,19 +159,19 @@ hd1:    mov byte [0x80EA], 0x63   ; type: operating system
         mov al, 5
         call osf
         jc .x
-        mov byte [cs:nchk], 5
+        mov byte [cs:nchk], 9
 .c:     mov word [0x80AA], HI_SEG
         mov word [0x80A8], 0
-        mov word [0x80AC], 0x8000
-        mov al, 6
-        call osf
-        jc .e
-        mov word [0x80AC], 0x8000
-        mov al, 6
-        call osf
-        jc .e
+        mov ax, 0x8000
         dec byte [cs:nchk]
-        jnz .c
+        jnz .r
+        mov ax, HI_NBLK * 1024
+.r:     mov [0x80AC], ax
+        mov al, 6
+        call osf
+        jc .e
+        cmp byte [cs:nchk], 1
+        jae .c
         mov al, 7
         call osf
         clc

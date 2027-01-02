@@ -23,7 +23,7 @@ static String check(bool touch) {
   for (int i = 0; i < 18; i++) if (!(up >> i & 1))
     s += String("OPEN: ") + name(i) + ", " + SCSI[i].colour + ", ESP pin " + SCSI[i].gpio + " to P11 hole " + SCSI[i].hole + "\n";
   if (!touch) return s;
-  if (scsi::on) return s + "The SCSI drive is on: switch it off first (/scsi?off).\n";
+  if (scsi::on) return s + "The SCSI drive is on: switch it off first (/scsi?off=1).\n";
   int bad = 0;
   for (int i = 0; i < 18; i++) {
     if (!(up >> i & 1) || !strcmp(name(i), "RST")) continue;       // RST would restart the Akai's SCSI chip

@@ -77,7 +77,7 @@ Rosetta OS for the Akai S2000 (same name as the GP-16 Rosetta OS). Patch-the-sto
 - 0.09: **SysEx lab backdoor** (F0 7D 53 cmd nibbles F7): OUTW/OUTB/POKE/PEEK/PING/FXPROG/INW, replies over MIDI out. PC side: tools/s2kfx.py (OCTA-CAPTURE ports only: the Focusrite belongs to the GP-16 session). HW: PING works.
 - 0.10: **8 FX presets on the delay engine** (OFF, ROOM, HALL, PLATE, ECHO, PINGPONG, CHORUS, FLANGER), EFFECTS steps through them. Bank = tools/fxbank.py + src/fx/*.json (reverbs designed offline with tools/fxdesign.py). Chorus/flanger: LFO slots updated once per tick (0.511 ms on hw) from the main-loop wait (0FE4:000D `lcall 2345:0A47` -> MENU_SEG:0015); each slot drives an even/odd tap pair with crossfaded gains = fractional delay without clicks. HW: "we got fx" (reverbs "metallic digital but cool", HALL "echoy").
 - 0.11: **EFFECTS page with controls** (src/rosetta_fx.asm). Page 0x0C shows `>HALL    >WET 50` / `>T100 >F100 >R100` (type, wet 0-99 = voice send level, TIME 25-200 % of all delays, FEEDBACK % of the feedback gains capped per preset so the loop sum stays < 0.97, LFO RATE 10-400 %). Soft keys 0x40/0x41 (r2c1/r5c1) move the cursor, 0x44/0x46 (r1c0/r5c0) = -1, 0x45/0x47 (r0c0/r4c0) = +1, the data wheel ([73A5], grabbed with xchg in the main-loop wait) and the inc/dec pair ([73AC]) change the value. The key hook sits on the dispatcher's event read (0FE4:0264 `mov al,[73D4]; test al,0C0h` -> MENU_SEG:0018) and consumes soft keys only on page 0x0C. The text goes to the page's RAM copy (2D95:1402/1415) and straight to the HD44780. First EFFECTS press shows the page, the next ones step the type (page0_hook remembers whether the FX page was up). Emulator: cursor/values/limits/types all pass; chorus/flanger LFO unchanged from 0.10.
-- Stock key quirk (not ours): 2345:07CD skips the matrix scan for 50 ticks (~100 ms) after a key change, compared on the byte tick counter that wraps every 0.52 s, so a short press ~0.5 s after the previous one can be eaten.
+- Stock key quirk (not ours): 2345:07CD skips the matrix scan for 50 ticks (25 ms) after a key change, compared on the byte tick counter that wraps every 131 ms (the tick is 0.511 ms): a press that falls in that window comes 25 ms late, and a very short one can be eaten.
 - PLAY = key r6c0. Stock PLAY only auditions on the sample/sampling pages (mode 4/5) and otherwise plays the selected program.
 - Stick rule (the user's request): a single image only, DSKA0000 = the build under test.
 - Mode codes: main 0, EFFECTS 6, SAVE 9, LOAD 0x0A. [0x84E0] = EB16 present. [0x762B] = mode, [0x762C] = page. Key → mode table at DS:05FD (0FE4:0396). Page lookup is 2345:0512 (BL = mode, BH = page). The page renderer is 2345:1040.
@@ -121,7 +121,7 @@ Per-voice registers: 0 start, 1 end + rate (4.12 fixed point vs 44.1k), 2 loop, 
 
 ## The chip's delay engine (register A) in the stock OS
 - 2345:6302 zeroes register A, functions 0–31. 2345:3294 reads function 0's buffer position (20 bits). 2345:8180 loads a 192 B preset (32 × {int8 level, u8 routing, u16 length, u16 x}) from 2D95:SI into the DS:6D00 shadow and programs it: word0 = level × 0x28F | routing, word1 = −(length−1).
-- Preset 0 @2D95:33A0 = off (restored at 0FE4:D4B5). **Preset 2 @2D95:3520 = recording** (4 taps of 64000 samples, loaded by 0FE4:53EB, which then syncs on the buffer position).
+- Preset 0 @2D95:33A0 = off (restored at 0FE4:D4B5). **Preset 2 @2D95:3520 = the DAT backup** (4 taps of 64000 samples, loaded by 0FE4:53EB, which then syncs on the buffer position; its callers 0FE4:5473 and 56B0 are Memory backup / Hard disk backup TRANSMITTING, not sampling).
 - **Preset 1 @2D95:3460 is never referenced: it looks like a REVERB** (7 negative-level diffusion taps plus taps at 200…5789+ samples, rising then falling). A candidate hidden effect.
 - To hear it, voices must send to the engine: reg7 word1 = send level (bits 15–8) | e (7–4) | dest 0xF. The stock OS writes [voice+0x84] (0 here). Unknowns: the delay buffer's base address in sample RAM (could overwrite the first sample) and the "e" bits.
 
@@ -308,10 +308,10 @@ Noise loop on voice 25, its dry L/R (reg7 word0) = 0, one tap fn1 gain 0.4 -> L 
   share the tail at 662D (N, EOT, GPL, DTL); the raw read sets EOT 63h and ends each sector by the DMA count (TC).
 - Rosetta's knob block = the last 1 KB of the hi code, so it sits inside the OS file's FAT chain (the OS never
   allocates it) and the loader reads it with the code. The emulator's FDC model now does WRITE DATA too.
-- **The rocker** (the big knob's outer ring) = `[73A4]`, filled from the panel buffer at 1BD3E (`add [73A4],al`
+- **An editor's rocker** = `[73A4]`, filled from the remote panel's message at 1BD3E (`add [73A4],al`
   beside the wheel's `add [73A5],ah`). Half push = ±1, full push = ±5. Stock (0FE4:0478): ±1 = cursor step
   (`2345:0258`), ±5 = a jump (0FE4:05E2; lists move 5 entries, 1F50:05CE). Rosetta takes it on its own pages so
-  the stock page underneath doesn't move its cursor.
+  the stock page underneath doesn't move its cursor. The S2000's own ring comes in somewhere else: see "Multi, the EB16 and the ring" (0.54).
 
 ## Programs in RAM (0.26, mapped in the emulator by nudging the stock EDIT pages and diffing)
 - Table at 0:B0D0: [74F4] program segments, then the sample segments (0 ends it). Header 192 B: +3 name, +0F program
@@ -330,6 +330,8 @@ Noise loop on voice 25, its dry L/R (reg7 word0) = 0, one tap fn1 gain 0.4 -> L 
   [12A] (velocity in it). `2345:5FA3` is ENV3 with the same layout ([10E], [AC].., out [12C]): not the filter.
 - Program header +48 = Mono Legato, +6E portamento rate, +6F type, +70 on. Overlapping notes with Mono Legato on keep the voice and ENV2 runs on. Portamento
   also glides between separate notes.
+- **A higher rate is SLOWER** (read and measured 2027-01-01): 2345:42AD makes 103 - rate (times the interval / 4 when +6F isn't 0), 2345:53CE moves the
+  pitch by ticks x that / 4 in 1/256 semitones. An octave takes 61 ms at rate 0, 68 at 10, 100 at 40, 0.22 s at 75, 0.48 s at 90, 1.57 s at 99.
 - **CC 65 (portamento on / off) is dead code in the stock OS**: 2B9D:02D6 sets bit 7 of the channel's flags [7BD7 + ch], and the note-on (2345:42A4 / 42F8)
   glides when it is set, but nothing jumps to 02D6. Rosetta 0.39 does.
 - Emulator: without tools/lab/livechip.py every note ends after ~0.15 s (the OS reads the voice's position and level back from the chip).
@@ -345,7 +347,7 @@ Noise loop on voice 25, its dry L/R (reg7 word0) = 0, one tap fn1 gain 0.4 -> L 
 
 ## Boot chip IC12 and starting without the LCD (2026-12-19)
 
-- IC12 = 32 KB, runs from F800:0000, copies itself to RAM at 0 and continues at 000D:01F4. LCD code at 0x20E-0x2C3: 9 endless busy polls. It loads the first 256 KB of the OS file to 5000:0000, then a stub at 8000:FF00 copies it to 0 and jumps to 0:0050. No checksum check was found.
+- IC12 = 32 KB, runs from F800:0000, copies itself to RAM at 0 and continues at 000D:01F4. LCD code at 0x20E-0x2C3: 9 endless busy polls. It loads the OS file to 5000:0000 (all of its whole 64 KB pieces, not only 256 KB as we thought until 0.54), then a stub at 8000:FF00 copies it to 0 and jumps to 0:0050. No checksum check was found.
 - Emulator (`tools/rom_emu.py`): stock chip + LCD boots to the home page; stock chip without the LCD hangs at 0x27A with 0 floppy reads, as on hardware.
 - `tools/bootrom.py` patches a dump of your own chip; 0.35 does the same for the OS's 66 polls. Patched chip + 0.35 without the LCD reaches the home page. Confirmed on hardware 2026-12-19: LCD unplugged, the Gotek ends at T:14 (blocks 280-286, the end of the hi code) and PLAY sounds.
 - The OS reads the LCD back in 3 places (0x10BEB, 0x10C0B, 0x23FAA), only to restore what a popup or meter covered, so a missing LCD does no harm there.
@@ -389,6 +391,16 @@ with an ESP32-S3 as initiator (ID 7, no ATN, no messages out); a call takes 1.5-
 - 28 / 2A write a piece (same head, then the data): answer `16 .. 00` = done, `01` = no such program / keygroup. Only the bytes named change. **No range check.**
 - Offsets = the headers in RAM (above). Program header also: +18 pan, +19 loudness, +1A velocity, +21 / 22 / 23 LFO1 rate / depth / delay, +24 mod wheel, +42 tune semis.
 - Op 15 sets the exclusive channel: don't send it by accident.
+- Asked for a program number past the end, it answers with its **last** program. Read how many there are first ([74F4]), or compare the name.
+- **In the code** (2027-01-01): 0FE4:6040 takes the bytes, 60F5 calls the handler in [7DE6]. 6B1B looks the op up ([7DEB]), its parameters go to
+  7E11 on, and with the last one 6B81 jumps to the op's own code ([7E2C]). The data of a write goes to A0D0 and 6ED8 makes the same jump
+  again. 27 / 29 / 2B = 7C0E / 7C1A / 7C32 (they add 1 to [7DEB] for the answer), 28 / 2A / 2C = 7B35 / 7B3E / 7B69.
+- **Every one of these commands moves what the S2000 itself is editing**: the lookups 2345:34F6 / 3526 / 3586 put the program [7374] [7635], the
+  keygroup [7376] [7674] or the sample [7378] [7639] there, and a read doesn't even redraw the page. With RS SAW on the DELETE page, a phone
+  page that read RS SUPERSAW, and then GO: RS SUPERSAW was gone. EDIT opened the program somebody had just read, and the wheel
+  changed that one. Stock does it too. 0.54: `sx_run` puts all six back after ops 27h and up and 06h / 08h / 0Ah (they add and delete nothing).
+  Read the op before Akai's code runs: afterwards [7DEB] is the answer's number, or FFh (the end of the message). After an op that deletes, the
+  old pointers must not come back, their headers may be gone.
 - Over SCSI the reply ring is 256 bytes and the S2000 waits ~10 ms for a reader, then drops: keep an answer under 200 bytes and fetch it at once.
 - Tested: reads and writes in the emulator (tools/lab/akaisx.py), status and piece reads on hardware over Wi-Fi (~80 ms each). Writes on hardware: not yet.
 - Phone page `/knobs` (panel: knobs.h, sx.h): 20 sliders, all keygroups or one, undo. test/knobs_emu.py + test/knobs_test.js run the real page against the
@@ -436,8 +448,8 @@ with an ESP32-S3 as initiator (ID 7, no ATN, no messages out); a call takes 1.5-
   (2345:2781 / 27F8 DMA wait), so the main loop, and with it MIDI note handling and the pan glide, doesn't run.
 - So resampling (S2000 out -> its own input) needs: notes kept/played during the take (MIDI pumped from rec_wait),
   voices 0, 10h, 15h, 17h kept away from MIDI notes (input writers + monitor), and the trigger latch bypassed.
-- 0FE4:53EB loads delay preset 2 ("recording") and 53D4 waits one full line period; which takes call it is not known yet
-  (if every take does, the Rosetta effect is off while recording).
+- 0FE4:53EB loads delay preset 2 and 53D4 waits one full line period, but no take calls it: it is the DAT backup's. So the
+  Rosetta effect stays on while recording.
 
 ## FILTER on the delay line (hw lab 2026-12-22, 0.49C, tools/lab/filtbus.py through the panel, model tools/fxfilter.py)
 Idea from the M-DC1 lane: feedback taps 1-2 samples long make the line itself a 2-pole resonant low-pass,
@@ -498,3 +510,111 @@ H = 1 / (1 - a1 z^-1 - a2 z^-2), a1 split over two taps (one tap stops below 1.0
 - 2345:16C5 = es = keygroup [7674]; 2345:16DB = es = sample header [7639]; 0FE4:22F3 = relink zones by name.
 - The 2-column x 8-row front panel matrix has 15 switches: KR7 x KC1 is free (service manual p63; OS keymap
   2D95:0030 has 00 there = r7c0 in the emulator). A footswitch jack can go there (LATER.md).
+
+## Booting from SCSI, and the 64 KB inside the OS file (0.54, emulator, 2026-12-31)
+From the boot chip's code, and from running the original chip in tools/rom_emu.py against tools/scsi_emu.py (a disk + the MB89352).
+- **Order of the boot chip:** floppy, flash ROM, then SCSI and the floppy in turn. SCSI = ID 5 only, 512 or 1024 byte blocks, first
+  partition, first volume, the first folder entry of type 63h with 0Ah in byte 15. No checksum.
+- **It loads the whole file**, size >> 16 pieces of 64 KB to 5000:0000 up, then a stub at 8000:FF00 copies the first 256 KB to 0 and
+  jumps to 0:0050. So the fifth piece of a 320 KB file is left at **9000:0000**. The OS uses 9000:0000-2001 soon after its
+  start; the boot dragon runs before that and moves the hi code to 4000:0000. It checks the first word ("RS") and the last word
+  before the knobs block (HI_MARK, another one per version), and wipes the first, so a quick power off / on can't show an old one.
+- **The last 256 bytes of the first 256 KB (3FF00-3FFFF) never arrive.** The copy stub sits on top of them, so after a power-on that corner holds
+  the stub, not the file. rosetta_menu.asm ends its code before it (offset 1500h) and keeps only buffers there that are written before they are
+  read. A build of 2027-01-01 with code there worked in s2k_emu.py and came up wrong with the real boot chip's code. mkbaby.py now refuses
+  it, and s2k_emu.py fills the corner with A5h.
+- 9000:0000-FFFF is real RAM (hardware, 1 unit, read over SysEx: steady power-up patterns, no mirror of 1000, 5000 or D000).
+- The file on the floppy has to be a full 320 KB for it (the chip rounds down): mkbaby.py pads it.
+- What went wrong before 0.54, each seen in the emulator with the words on the screen (`ROSETTA+ FAILED / EXTRAS ARE OFF`):
+  0.28 has no SCSI path at all (0.31 brought it). A disk tool copies the floppy's OS file as 280 KB, and the loader read 64 KB
+  at 256 KB = past the end. With an ordinary floppy in the drive the loader took that one's blocks and gave up. An OS saved
+  while HDISK ID = 4 looks for its own file on ID 4: **[75E8] = the disk ID is saved inside the OS**.
+- **The OS's own start-up load** (0FE4:83BC, [75B7] = device: 0 floppy, 1 hard disk, 2 flash) loads sounds from floppy and flash, but
+  from a hard disk it only looks for a newer OS (0FE4:84C0-84F1).
+- **Hard disk layout:** 8 KB clusters, at most 7680 (60 MB) per partition; volumes at 0CAh (16 bytes each), FAT at 70Ah (4000h system, 8000h
+  end of a folder, C000h end of a file), sum of the header at 0C6h, partition table at 4400h, "TAGS" at 4600h. A volume of type 3 has a
+  2-cluster folder (510 entries), type 1 has one (126). tools/mkhd.py writes the same bytes as the S2000's own FORMAT.
+- FORMAT measures the disk by reading back the DMA address (port C004h) after each transfer.
+- **SAV and the FDC (0.54):** the raw call 1F50:00BB doesn't care which floppy is in, so SAV reads block 273 first (RSHI + this
+  version). Its errors come back as FE / FF, the values the SAV field uses for "..." and idle: that's why it never said ERR.
+
+## Bugs found while writing the testing guide (0.54, emulator, 2027-01-01)
+- **Silent after power-on:** the OS's start-up load fills the memory but picks nothing. The picked number [758A] stays 35 (HOME says 36),
+  HOME names the edited program [7635], and the list of programs that play ([74FB] first, [74FA] how many) is empty. pa_poll now
+  picks the number of the program HOME shows, as long as nobody picked one, nothing plays and it isn't Multi.
+- **ARM deletes a sample:** 0FE4:3907 calls 38B6, which deletes the sample with the next take's name [87A3]. Stock shows that name on the
+  page in front of ARM. We hid the page in 0.16, and every sample the wheel stops on puts its own name there. arm_name: only the
+  last take is replaced, any other name that is taken gives "REC nnn".
+- **A system saved with a moving effect on** had its LFO slots switched on and the delay lines' places filled in: the next boot hung in the
+  dragon. s2k_dragon.asm clears fxon and the run variables (`fxclr`, 8 in a row) before anything runs.
+- **The key scan reports a press up to 25 ms late** (the 50 ticks above): an ABORT that ended a take came in again after it and armed the
+  next one. rs_abort leaves a mark (eatrec + 10h) and rec_key eats that one press. Only that one: KEY REC arms itself right after a take.
+- **Live reverse:** a chunk of N needs N x (1 + END % x the octave's speed) of history (18944 samples at 44, 22 or 11 kHz). Too long now = half the length.
+- **SAV and SAVE KEYS** ran once per wheel event, and a click can be two events. `ks_new`: once, until the cursor moves or the page opens again.
+- **Room:** the menu code has 2 B left (before 3FF00, see above), the hi code about 15 below kn_blk (4000:4800, 1 KB, saved by SAV). Free in kn_blk: +1E8h..1FFh, +39Fh, +3E0h..3FFh;
+  a buffer there must be set before use, since an old stick's block is copied into a new version.
+- **Hot swap:** the new code waits at 4000:5000 (segment 4500h, the live reverse's memory, 44 KB); builds before 0.49 keep 4A00h.
+
+## Samples over SCSI in blocks, the OS's own way for an editor (2027-01-01, emulator: Rosetta 0.54C and Akai's OS 2.0; ✅ reading on hardware: 1 unit, 0.53C, through the colour panel)
+Rosetta PC's "Receive from sampler" uses it (pc_app/src/isorecv.h). tools/lab/akaibus.py runs the OS's real SCSI handler and sample memory in the emulator.
+- `09 00 01 01 00 00` = MIDI over SCSI on, with blocks ([8213] = 1). `09 00 01 00 00 00` = on, without.
+- The request goes in with 0Ch, 18 bytes (Akai's RSPACK): `F0 47 00 0C 48`, sample number (2 x 7 bit, low first), first word (4 x 7 bit), how
+  many words (4 x 7 bit), `01 00 F7`. A number that isn't there gives Akai's `16`. The sample's length is not checked.
+- Then `0D 00 00 00 00 80` = 3 bytes, high first: how many bytes still wait. `0E 00 hh mm ll 80` = the next block of raw 16-bit words, low byte first,
+  an even count (4096 and 2048 tried). The count has 24 bits: ask for 8 M words at most in one go.
+- 09h off and on between two blocks doesn't disturb it, so notes go on. A new request takes the place of the old one. The screen says SENDING SYS EX /
+  ABORT until the last byte was fetched: a request for one word, fetched, brings the page back.
+- A 4096-byte block takes about 68 ticks (35 ms) in the emulator. On the real S2000 a 2048-byte block takes 15 to 26 ms, 80 bytes 6 ms (measured on the SCSI wires, the
+  panel's ESP32 calling). Through the panel the Wi-Fi costs more than that: 8 to 13 KB a second in the app. With a SCSI card nobody has timed it yet.
+- The whole memory of the real one (10 programs, 36 samples, 472,002 bytes) came out right: the sound the same as on its boot disk, headers and programs the same as in an
+  emulated S2000 that started from that disk. SENDING SYS EX came and went as in the emulator, after a STOP too.
+- Emulator trap: the OS's loader asks the floppy for the next 1 KB and only then stores the last one, from the same buffer (0:90D0). The floppy in `tools/s2k_emu.py` answers at
+  once, so the sound of a loaded sample sits 1 KB too early there. `akaibus.py` starts with a slower one: then all 36 boot sounds are as on the real S2000. Other tests that
+  use s2k_emu.py alone still have it: don't check loaded sounds with those.
+- The other direction is there too, not used yet: the 0Dh message (ASPACK), then `0C 00 hh mm ll 80` carries the block into a sample that exists.
+- **Without blocks** the same request starts a dump in Sample Dump packets (`F0 7E 00 02 pk`, 40 words in 120 bytes, checksum). After each one the OS
+  waits for 7F / 7E / 7C / 7D = ACK / again / wait / cancel (0FE4:68E5: 400 ticks, 4000 after a header, 65535 after a "wait"), then it goes on by itself.
+- **No new request while such a dump waits.** The wait loop reads MIDI itself (68F9 calls 6040), so the new one runs inside the old one. A cancel ends
+  only the inner one. The outer one goes on with the other's variables ([7E04]-[7E10], [7E2A]), up to 65535 ticks (33 s) for one answer, and while
+  09h is off that loop doesn't look at SCSI (BAE4): it looks like a hang. So: cancel, wait until it is quiet, then ask.
+- **[8213] counts when a request runs, not when it was sent.** One that had to wait while 09h went off comes as a packet dump, to nobody. A cancel sent
+  right behind it ends it. Only one cancel counts for each time the ring is read, so put no second request in front of it. With nothing running a
+  cancel does nothing.
+- **The OS takes a request in the middle of its own long work.** Time stretch (0FE4:4B8E-4C40) looks at SCSI after each step (4C05 calls BB37), and its memory
+  routines call 0FE4:01C5 = 6040 (messages) plus the voices, unless [811B] or [8060] bit 0 is set. Tried on both: the block and the stretched sample both come
+  out right, word for word. Only the screen goes back to the page while the stretch is still running.
+- While a part waits, SENDING SYS EX is modal: no key works but ABORT. So nobody can start anything else on the S2000 between two blocks, only between two requests.
+  What ends it (tried on OS 2.0): the last byte fetched, ABORT, or a packet dump that comes after it. What doesn't: a cancel, 09h off, a request for 0 words
+  (then nothing waits, but the page stays). After ABORT and after a packet dump the old count still stands in 0Dh: it means nothing by itself.
+- A trap in Akai's own OS: when a question is open (`Delete 1 sample?` ABORT / GO) and a sample is sent or received over MIDI or SCSI, the page behind it is drawn
+  again when that is over (DEL / NAME), but the keys still answer the question: NAME deletes, without asking. On OS 2.0 it takes the sample that was just sent
+  or received. Messages that only read or change bytes leave the question on the screen. Every question in the OS has ABORT and GO (or CONT) in its second line,
+  so Rosetta PC looks at the screen before each sample and waits until it is answered (`upAsks`). Without Rosetta nothing can see the screen.
+- **It moved the sample the S2000 itself is editing** ([7639]) to the one that was asked for, and the page was drawn with that one: after a backup, DEL or
+  the wheel on an edit page hit the last sample that had gone out. Stock does it. 0.54 rewrites those 41 bytes in place (0FE4:7104): the number
+  is there only for the lookup. Putting it back after the command (as `sx_run` does for the others) is too late: a packet dump draws the page
+  before the command is over, so the page showed one name and DEL took another.
+- Sample header byte 134 (86h): the OS puts a 1 there when a sample replaces one of the same name. Found nothing that reads it.
+- While 09h is off and a dump goes to the MIDI OUT plug, a SCSI command waits up to 400 ticks for its turn.
+- When 09h goes off in the middle of an answer, the rest goes out of the MIDI OUT plug: ring 3B05:0000, [100h] = how many, [102h] = where; 2345:0A76
+  waits while it is full. An emulator must empty it (one byte in 0.32 ms), else that loop never ends.
+- **A sample that comes in as a Sample Dump gets a length rounded up to 16 words.** The words of the original stay as they were.
+- Addresses in the headers belong to one S2000 only: bytes 1-2 of a program's header and of each keygroup, 38h / 39h, 50h / 51h, 68h / 69h, 80h / 81h
+  of a keygroup, 16h-19h of a sample.
+
+## Multi, the EB16 and the ring (0.54, emulator, 2027-01-01)
+- **Single or multi play is one byte, [7A2A]** (1 = multi), and only 0FE4:03D9 changes it (al = the new state; it also rebuilds the list of
+  programs that play). Stock calls it on the SINGLE key (0), the MULTI key (1) and GO on GLOBAL's `SMF Song play` (1, 0FE4:D6B6).
+- **[84E0] = 1: an EB16 is fitted.** `prog_entry` then leaves the MULTI key to Akai's pages, in every build. 0.50C took the "1" away from the MULTI
+  key in the normal build without looking at [84E0], so with an EB16 the pages were Akai's but every channel played the one program on HOME.
+  `mode_hook` (0FE4:039D, both keys) now asks: SINGLE = only back on HOME itself, MULTI = on with an EB16 or in the sampler build, otherwise untouched.
+- **EDIT from MULTI** is mode 3 and edits the program of the part picked last (after power-on that's part 6, empty). Its sounds and the other
+  parts' keep playing. Keygroup pages start on KG 1, one flick of the ring to the left = ALL.
+- **Deleting on a disk:** `FL DELETE` has GO on the right, the question after it has GO on the **left**. A right press there stops without a word.
+- **The ring round the big knob** (Akai: SELECT wheel) is on port 40h: bit 5 low = pushed, bit 2 = which way. Int 9 makes ±1 of it in **[73AC]**, at once,
+  again after 1 s and then every 0.5 s. It has one step, no half and full. Stock (0FE4:0468, 04D0) moves to the next keygroup, part or letter of a name.
+  The data wheel is bits 6 and 7 of the same port. There is a second ring routine, 2345:07DF, but its only caller hands it a 0.
+  Rosetta took [73AC] for a value step until 0.54, and our tests only ever pushed [73A4], an editor's rocker. Test it with the port.
+- **A name's letter cursor** only listens to [73AC]. An editor can't reach that: its rocker is [73A4], which the name page ignores.
+- **Limits of our emulator:** the voice chip's play position isn't there, so a held note ends at once (patch 2345:5E01 `ja` to `jmp` and it lasts as
+  long as the key). And a floppy that is swapped after the first read isn't noticed: start from the one you want.

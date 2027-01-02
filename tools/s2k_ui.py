@@ -68,11 +68,18 @@ class UI:
         (e.lcd, e.fdc, e.icu, e.ports, e.keyrow, e.nblocks, e.ticks, e.tick_pending) = pickle.loads(dev)
         e.pressed = set()
 
-    def press(self, key, hold=60, after=250):
+    def press(self, key, hold=110, after=250):     # the OS skips its button scan for 50 ticks in every 256 (2345:07CD): 60 could fall right into that
         self.emu.pressed = {key}
         self.ticks(hold)
         self.emu.pressed = set()
         self.ticks(after)
+
+    def ring(self, n, hold=40, after=200):        # the ring round the big knob, through its contacts: n flicks to the right (+) or left (-). [73A4] is an editor's rocker, not this one
+        for _ in range(abs(n)):
+            self.emu.ports[0x40] = 0xDF if n > 0 else 0xDB      # bit 5 low = pushed, bit 2 = which way
+            self.ticks(hold)
+            self.emu.ports[0x40] = 0xFF
+            self.ticks(after)
 
     def screen(self):
         l1, l2 = self.emu.lcd.lines()

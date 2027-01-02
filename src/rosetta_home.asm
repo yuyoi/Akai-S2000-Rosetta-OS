@@ -170,22 +170,29 @@ key_hook:
         retf
 
 synret:   db 0                ; the SYNTH page's answer to the home key (1 = it went back a level)
-h2s:      db 0                ; 1 = back was pressed on HOME (single_hook: Multi -> Single), cleared on every mode entry
+h2s:      db 0                ; 1 = back was pressed on HOME (mode_hook: Multi -> Single), cleared on every mode entry
 
-; Mode 0 (HOME) entry, from 0FE4:03A1. Stock: `mov al,0` + `call 03D9` = Single play ([7A2A] = 0, rebuild the
-; playing list, MIDI controllers reset). The home key is our back key, so any trip back to HOME switched Multi off
-; (Looney 12-24: EFFECTS, back, and the multi played one sample). Now only back on HOME does that; else nothing.
-single_hook:
-        mov al, 0
+; Entry of mode al = 0 (HOME) or 2 (MULTI), from 0FE4:03A1: does it switch Single / Multi play ([7A2A])?
+; CF = 1: leave it. CF = 0: al = the new state, and 0FE4 calls 03D9 with it (sets it, rebuilds the playing list).
+; HOME: stock always means Single play. But the home key is our back key, so any trip back to HOME switched Multi off
+; (Looney 12-24: EFFECTS, back, and the multi played one sample). Now only back on HOME does that.
+; MULTI: stock always means Multi play. Ours is the SYNTH page, which has nothing to do with it. With an EB16 fitted
+; (prog_entry) Akai's MULTI pages come up as always, so there it has to (0.50 - 0.53 didn't: a multi played one program).
+mode_hook:
+        or al, al
+        jnz .multi
         xchg al, [cs:h2s]             ; al = back on HOME (and clear it)
-        cmp al, [MULTI]
-        jne .keep                     ; only both 1 switches (both 0: 03D9 changes nothing)
-        pop ax                        ; far return 0FE4:03A6 -> a near one, then run 03D9 itself in 0FE4
-        add sp, 2
-        push ax
-        xor al, al
-        jmp 0x0FE4:0x03D9             ; (its ret lands on 03A6: jmp 03B1, as stock)
-.keep:  retf
+        cmp al, 1
+        mov al, 0
+        retf
+%ifdef MULTI_STOCK
+.multi: mov al, 1                     ; (CF = 0 from the or)
+        retf
+%else
+.multi: mov al, [EB16]                ; 1 = fitted
+        cmp al, 1
+        retf
+%endif
 
 ; bl = the top page of [MODE]: FX page 0x0C without EB16, LOAD/SAVE page 1 without flash,
 ; REC = the meter + ARM page, else 0

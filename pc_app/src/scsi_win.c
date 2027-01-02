@@ -101,7 +101,7 @@ static int unhexLine(const char* p, uint8_t* to, int room) {
 }
 
 static int relayCmd(Link* l, const uint8_t* cdb, int cdblen, const uint8_t* out, int outlen, uint8_t* in, int inlen, int* got) {
-  static char req[2600], ans[8192]; SOCKET s; struct sockaddr_in a; struct hostent* he; int i, n = 0, k; char* p;
+  static char req[2600], ans[9000]; SOCKET s; struct sockaddr_in a; struct hostent* he; int i, n = 0, k; char* p;
   int st = -1;
   p = req + sprintf(req, "GET /akai?id=%d&cdb=", l->target);
   for (i = 0; i < cdblen; i++) p += sprintf(p, "%02X", cdb[i]);

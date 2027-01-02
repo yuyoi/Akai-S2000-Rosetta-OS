@@ -7,7 +7,7 @@ functions 1-10, 12-31. Tap = gain word (Q15, low 2 bits = route: 1 = L out, 0 = 
 (even/odd delay) whose gains crossfade for fractional delays (chorus / flanger), updated every 2 ms tick.
 
 Header hifx: dw preset_ptrs, fx_short, sintab (all as MENU_SEG offsets: + LOREL), db NPRESETS.
-rev_tab: 4 bytes per preset for the REVERSE engine (src/rosetta_rev.asm): db on, chunk slices (512 samples,
+rev_tab: 4 bytes per preset (from the first one that has any, REV_FIRST) for the REVERSE engine (src/rosetta_rev.asm): db on, chunk slices (512 samples,
   scaled by the page's TIME %), use the page's FEEDBACK as reverse feedback, octave up.
 Preset record: name[8], db fbmax (FEEDBACK % limit: loop sum stays < 0.97; 0 = no feedback), nstatic, nmod,
   nstatic x (db fn, dw gainword, dw lenword-delay)   [delay in samples, the asm turns it into 2 - delay]
@@ -216,8 +216,9 @@ def nasm(presets):
     out = [f"NPRESETS equ {len(presets)}", f"DRIVE_FX equ {[p[0] for p in presets].index(BLEND)}", f"NGUEST equ {NGUEST}", f"GUEST_LEN equ {GUEST_LEN}",
            "hifx:   dw preset_ptrs + LOREL, fx_short + LOREL, qsin + LOREL",   # (unused since the menu moved its LFO to the hi code; qsin: hi_tables.inc)
            "        db NPRESETS",
+           f"REV_FIRST equ {next(i for i, p in enumerate(presets) if p[3])}",       # rv_kind, src/rosetta_rev.asm
            "rev_tab:"]
-    for name, static, mods, rev in presets:
+    for name, static, mods, rev in presets[next(i for i, p in enumerate(presets) if p[3]):]:
         if rev and rev[0] == "crush":
             out.append(f"        db 2, {rev[1]}, {rev[2]}, 0   ; {name}")
         elif rev:
@@ -235,7 +236,7 @@ def nasm(presets):
         used = [fn for fn, *_ in static] + [f for m in mods for f in (m["fne"], m["fno"])]
         assert len(used) == len(set(used)) and all(f in FNS for f in used), name
         assert len(mods) <= 4
-        fbm = rev[1] if rev and rev[0] != "crush" and rev[1] else fbmax(static, mods)   # REV ECHO: FEEDBACK = reverse repeats
+        fbm = 99 if rev and rev[0] != "crush" else fbmax(static, mods)   # REVERSE, REV HALL: F = the REV menu's FB, the reversed chunks' repeats
         same = first.setdefault(repr(static), i) if len(static) > 6 else i
         if same != i:
             out.append(f"fxp{i}:   db '{name:<8}', {fbm}, {len(static) | 0x80}, 0\n        dw fxp{same} + 11 + LOREL")

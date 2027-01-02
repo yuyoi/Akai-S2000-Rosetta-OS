@@ -81,8 +81,7 @@ song player · system) and FX (0.11 page).
   bumps [7A7C]; at 16 the loop ends, 0FE4:3B77 stops the chip and builds the sample from [87BA].
   0.17 = REC key start/stop (hook 2345:27EB, src/rosetta_rec.asm): held = stops on release, tapped
   (< ~0.28 s) = latched until the next press; stop = this step ends now, [7A7C] = 15, [87BA] = DMA bytes
-  since the start / bytes-per-sample + 1 (min 0x1000). Mono only; stereo takes run full length (the R half
-  starts at start + full length, cutting it isn't worked out). The emulator moves the DMA with `recdma`. A kept take (0FE4:3CE7) lands on
+  since the start / bytes-per-sample + 1 (min 0x1000). Stereo too since 0.51. The emulator moves the DMA with `recdma`. A kept take (0FE4:3CE7) lands on
   the sample select page (EDIT SAMPLE page 0, inside its SAMPLE+PITCH group); ABORT stays on the meter.
   Later (user: "full later"?): one custom MPC page (`>ST >5.0s  ARM` + meter), skip the GO confirm.
   REC variables (read off the record code, not yet confirmed): [7500] stereo, [7501], [7502] start type (0 = THRES), [7503] threshold, [7508] length (dword),

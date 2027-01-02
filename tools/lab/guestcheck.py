@@ -12,7 +12,7 @@ def run(ticks):
         elif sel and p in (0x82, 0x84): REG[sel, p] = v
     log = []; return tuple(sorted((REG[f, 0x82], (2 - REG.get((f, 0x84), 0)) & 0xFFFF) for f, p in list(REG) if p == 0x82 and REG[f, p] >> 2))
 rd = lambda a, n: bytes(mu.mem_read(a, n)); w = lambda a: int.from_bytes(rd(a, 2), "little"); at = 0x40000 + w(0x4004B); ng, ln = rd(0x4004D, 2); N = rd(0x40000 + w(0x40015), 1) and None
-hx = 0x3EA00 + w(0x3EA00 + int(re.search(r"LO_fxhdr\s+equ\s+(\S+)", open(os.path.join(os.path.dirname(P), "..", "..", "build", "lo_syms.inc")).read())[1], 0)); N = rd(hx + 6, 1)[0]; ptr = 0x3EA00 + w(hx)
+hx = 0x3EA00 + w(0x3EA00 + int(re.search(r"LO_fxhdr\s+equ\s+(\S+)", open(os.path.join(os.path.dirname(os.path.abspath(img)), "lo_syms.inc")).read())[1], 0)); N = rd(hx + 6, 1)[0]; ptr = 0x3EA00 + w(hx)
 print("guests", ng, "of", ln, "B at", hex(at), "| effects", N); bad = 0
 def poke(a, d):
     for i in range(0, len(d), 64):

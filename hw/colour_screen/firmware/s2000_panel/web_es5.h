@@ -1311,7 +1311,7 @@ function go() {
         document.body.classList.toggle('off', k != '2');
         if (k != '2')
             free();
-        k == '2' ? say('v' + v) : k == '1' ? say('Pads are off: start the S2000 with the 0.36 stick in', 1) : say('Waiting for the S2000', 1);
+        k == '2' ? say('v' + v) : k == '1' ? say('Pads are off: start the S2000 with Rosetta 0.36 or newer', 1) : say('Waiting for the S2000', 1);
     };
     ws.onclose = function () { Object.keys(on).forEach(function (k) { return off(k, 1); }); document.body.classList.add('off'); say('Panel is gone, trying again', 1); setTimeout(go, 1000); };
 }
@@ -1460,7 +1460,7 @@ $('tap').onpointerdown = function (e) { e.preventDefault(); if (ws.readyState ==
     ws.send('tap'); };
 var tab = function (t) { document.body.dataset.t = t; keep('tab', t); all('#tabs button').forEach(function (b) { return b.classList.toggle('l', b.dataset.t == t); }); };
 all('#tabs button').forEach(function (b) { return b.onclick = function () { return tab(b.dataset.t); }; });
-tab(keep('tab') || 'pads');
+tab(['keys', 'xy'].includes(keep('tab')) ? keep('tab') : 'pads');
 try {
     for (var CC_1 = __values(CC), CC_1_1 = CC_1.next(); !CC_1_1.done; CC_1_1 = CC_1.next()) {
         var _l = __read(CC_1_1.value, 2), k = _l[0], n = _l[1];
@@ -2510,6 +2510,9 @@ li{border-bottom-color:rgba(0,0,0,0.2)}
 #bar{background:#0b0c0d;box-shadow:inset 0 1px 2px #000,0 1px 0 #fff}
 #bar b{background:linear-gradient(90deg,#1fca4f,#a8ffbf)}
 #k{max-width:none;background:#141516;box-shadow:0 -1px 0 #fff}
+@media(max-width:350px){header{flex-wrap:wrap}
+h1{flex:1 0 calc(100% - 160px)}
+header a{flex:1;justify-content:center;margin-top:7px}}
 #k button{color:#121315;background:linear-gradient(#fff,#e6e8ea 80%,#c9cdd1);box-shadow:inset 0 -3px 0 #b3b8bd,0 0 0 1px #000;border-radius:0 0 4px 4px}
 #k button.d{color:#fff;background:linear-gradient(#ffb3bd,#ff2d46);box-shadow:0 0 0 1px #000,0 0 12px 2px rgba(255,45,70,0.6)}
 #mx{background:#191a1b;padding:6px;border-radius:3px;box-shadow:inset 0 0 0 1px #000,0 1px 0 rgba(255,255,255,0.467)}
@@ -2869,7 +2872,7 @@ var ask = function (ms) { return line = line.catch(function () { return 0; }).th
                     for (r_1 = __values(r), r_1_1 = r_1.next(); !r_1_1.done; r_1_1 = r_1.next()) {
                         m = r_1_1.value;
                         if (m[3] == 0x16 && m[5])
-                            throw Error('The S2000 said no. Was the program deleted? Reload the page.');
+                            throw Error('The S2000 said no.');
                     }
                 }
                 catch (e_4_1) { e_4 = { error: e_4_1 }; }
@@ -2883,18 +2886,64 @@ var ask = function (ms) { return line = line.catch(function () { return 0; }).th
         }
     });
 }); }); };
+var WHO = [3, 40], who = function (m) { return piece(m, WHO[1]).filter(function (_, x) { return x < 13 || x == 39; }) + ''; };
+var okAt = 0;
+function sure() {
+    return __awaiter(this, void 0, void 0, function () {
+        var id, t, at, k, _a;
+        var _this = this;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    if (Date.now() - okAt < 2000)
+                        return [2];
+                    id = now && now.id, t = $('p').selectedOptions[0].text, at = function (i) { return __awaiter(_this, void 0, void 0, function () { var _a; return __generator(this, function (_b) {
+                        switch (_b.label) {
+                            case 0:
+                                _a = who;
+                                return [4, ask([part.apply(void 0, __spreadArray([ch, 0x27, i, 0], __read(WHO), false))])];
+                            case 1: return [2, _a.apply(void 0, [(_b.sent())[0]])];
+                        }
+                    }); }); };
+                    return [4, at(item)];
+                case 1:
+                    if (!((_b.sent()) !== id)) return [3, 5];
+                    return [4, list(t)];
+                case 2:
+                    k = _b.sent();
+                    if (k < 0)
+                        throw Error(bare(t) + " isn't in the S2000 any more.");
+                    _a = __spreadArray([], __read($('p').options), false).filter(function (o) { return o.text == t; }).length != 1;
+                    if (_a) return [3, 4];
+                    return [4, at(k)];
+                case 3:
+                    _a = (_b.sent()) !== id;
+                    _b.label = 4;
+                case 4:
+                    if (_a)
+                        throw Error("The programs in the S2000 have changed. This is what it has now.");
+                    item = k;
+                    _b.label = 5;
+                case 5:
+                    okAt = Date.now();
+                    return [2];
+            }
+        });
+    });
+}
 function read(i) {
     return __awaiter(this, void 0, void 0, function () {
-        var a, s, n, q, k, KR_1, KR_1_1, _a, o, c, b, _loop_2, k;
-        var e_6, _b;
-        return __generator(this, function (_c) {
-            switch (_c.label) {
-                case 0: return [4, ask(__spreadArray([], __read(HR.map(function (_a) {
+        var _a, w, a, s, n, q, k, KR_1, KR_1_1, _b, o, c, b, _loop_2, k;
+        var e_6, _c;
+        return __generator(this, function (_d) {
+            switch (_d.label) {
+                case 0: return [4, ask(__spreadArray([WHO], __read(HR), false).map(function (_a) {
                         var _b = __read(_a, 2), o = _b[0], n = _b[1];
                         return part(ch, 0x27, i, 0, o, n);
-                    })), false))];
+                    }))];
                 case 1:
-                    a = _c.sent(), s = { h: {}, k: [] };
+                    _a = __read.apply(void 0, [_d.sent()]), w = _a[0], a = _a.slice(1), s = { id: who(w), h: {}, k: [] };
+                    okAt = Date.now();
                     HR.forEach(function (_a, j) {
                         var _b = __read(_a, 2), o = _b[0], n = _b[1];
                         return piece(a[j], n).forEach(function (v, x) { return s.h[o + x] = v; });
@@ -2903,20 +2952,20 @@ function read(i) {
                     for (k = 0; k < n; k++)
                         try {
                             for (KR_1 = (e_6 = void 0, __values(KR)), KR_1_1 = KR_1.next(); !KR_1_1.done; KR_1_1 = KR_1.next()) {
-                                _a = __read(KR_1_1.value, 2), o = _a[0], c = _a[1];
+                                _b = __read(KR_1_1.value, 2), o = _b[0], c = _b[1];
                                 q.push(part(ch, 0x29, i, k, o, c));
                             }
                         }
                         catch (e_6_1) { e_6 = { error: e_6_1 }; }
                         finally {
                             try {
-                                if (KR_1_1 && !KR_1_1.done && (_b = KR_1.return)) _b.call(KR_1);
+                                if (KR_1_1 && !KR_1_1.done && (_c = KR_1.return)) _c.call(KR_1);
                             }
                             finally { if (e_6) throw e_6.error; }
                         }
                     return [4, ask(q)];
                 case 2:
-                    b = _c.sent();
+                    b = _d.sent();
                     _loop_2 = function (k) {
                         s.k[k] = {};
                         KR.forEach(function (_a, j) {
@@ -2955,49 +3004,54 @@ function pump() {
                     mine = gen;
                     _a.label = 1;
                 case 1:
-                    _a.trys.push([1, 9, 10, 11]);
+                    _a.trys.push([1, 10, 11, 12]);
                     i = void 0;
                     _a.label = 2;
                 case 2:
-                    if (!(mine == gen && (i = Object.keys(want)[0]) !== undefined)) return [3, 8];
-                    v = want[i], before = copy(now), m = change(ch, item, was, now, F[i], v, kg());
-                    if (!m.length) return [3, 6];
-                    _a.label = 3;
+                    if (!(mine == gen && Object.keys(want).length)) return [3, 9];
+                    return [4, sure()];
                 case 3:
-                    _a.trys.push([3, 5, , 6]);
-                    return [4, ask(m)];
-                case 4:
                     _a.sent();
-                    return [3, 6];
+                    if (mine != gen || (i = Object.keys(want)[0]) === undefined)
+                        return [3, 9];
+                    v = want[i], before = copy(now), m = change(ch, item, was, now, F[i], v, kg());
+                    if (!m.length) return [3, 7];
+                    _a.label = 4;
+                case 4:
+                    _a.trys.push([4, 6, , 7]);
+                    return [4, ask(m)];
                 case 5:
+                    _a.sent();
+                    return [3, 7];
+                case 6:
                     e_7 = _a.sent();
                     now = before;
                     throw e_7;
-                case 6:
+                case 7:
                     if (want[i] === v)
                         delete want[i];
                     if (mine == gen)
                         show();
-                    _a.label = 7;
-                case 7: return [3, 2];
-                case 8:
+                    _a.label = 8;
+                case 8: return [3, 2];
+                case 9:
                     if (mine == gen && was)
                         say('You hear a change on the next note. Nothing is saved to disk.');
-                    return [3, 11];
-                case 9:
+                    return [3, 12];
+                case 10:
                     e_8 = _a.sent();
                     if (mine == gen) {
                         want = {};
                         say(e_8.message, 1);
                         open(1);
                     }
-                    return [3, 11];
-                case 10:
+                    return [3, 12];
+                case 11:
                     busy = 0;
                     if (Object.keys(want).length)
                         pump();
                     return [7];
-                case 11: return [2];
+                case 12: return [2];
             }
         });
     });
@@ -3053,28 +3107,33 @@ var keep = function (k, v) { try {
 catch (e) { } };
 $('p').onchange = function () { return open(); };
 $('g').onchange = function () { return show(); };
-$('u').onclick = function () { return __awaiter(void 0, void 0, void 0, function () { var m, e_10; return __generator(this, function (_a) {
+$('u').onclick = function () { return __awaiter(void 0, void 0, void 0, function () { var mine, e_10; return __generator(this, function (_a) {
     switch (_a.label) {
         case 0:
+            mine = gen;
             want = {};
-            m = undo(ch, item, was, now);
             $('u').disabled = 1;
             _a.label = 1;
         case 1:
-            _a.trys.push([1, 3, , 4]);
-            return [4, ask(m)];
+            _a.trys.push([1, 4, , 5]);
+            return [4, sure()];
         case 2:
+            _a.sent();
+            if (mine != gen)
+                return [2];
+            return [4, ask(undo(ch, item, was, now))];
+        case 3:
             _a.sent();
             now = copy(was);
             show();
             say('Back to how it was.');
-            return [3, 4];
-        case 3:
+            return [3, 5];
+        case 4:
             e_10 = _a.sent();
             say(e_10.message, 1);
             open(1);
-            return [3, 4];
-        case 4: return [2];
+            return [3, 5];
+        case 5: return [2];
     }
 }); }); };
 var saved = function () { try {
@@ -3094,7 +3153,7 @@ function picked(n) {
     $('w').classList.toggle('x', x);
 }
 $('m').onchange = function () { return __awaiter(void 0, void 0, void 0, function () {
-    var n, p, mine, before, m, e_11;
+    var n, p, mine, before, e_11;
     return __generator(this, function (_a) {
         switch (_a.label) {
             case 0:
@@ -3106,28 +3165,33 @@ $('m').onchange = function () { return __awaiter(void 0, void 0, void 0, functio
                 if (!fits(p))
                     return [2, say('That saved sound is damaged.', 1)];
                 want = {};
-                mine = gen, before = copy(now), m = recall(ch, item, now, p);
+                mine = gen, before = copy(now);
                 $('m').disabled = $('w').disabled = 1;
                 _a.label = 1;
             case 1:
-                _a.trys.push([1, 3, , 4]);
-                return [4, ask(m)];
+                _a.trys.push([1, 4, , 5]);
+                return [4, sure()];
             case 2:
+                _a.sent();
+                if (mine != gen)
+                    return [2];
+                return [4, ask(recall(ch, item, now, p))];
+            case 3:
                 _a.sent();
                 if (mine != gen)
                     return [2];
                 show();
                 say(n + ' is on this program now. Undo all takes it back.');
-                return [3, 4];
-            case 3:
+                return [3, 5];
+            case 4:
                 e_11 = _a.sent();
                 if (mine == gen) {
                     now = before;
                     say(e_11.message, 1);
                     open(1);
                 }
-                return [3, 4];
-            case 4: return [2];
+                return [3, 5];
+            case 5: return [2];
         }
     });
 }); };
@@ -3153,44 +3217,61 @@ $('w').onclick = function () {
     picked(x);
     say(x + ' is saved on this phone.');
 };
-function start() {
+var bare = function (t) { return t.replace(/^\d+\s+/, ''); };
+function list(t) {
     return __awaiter(this, void 0, void 0, function () {
-        var a, e_12, l, no_1, k, e_13;
-        var _a;
-        return __generator(this, function (_b) {
-            switch (_b.label) {
+        var l, _a, no, o, k;
+        var _b;
+        return __generator(this, function (_c) {
+            switch (_c.label) {
                 case 0:
-                    _b.trys.push([0, 6, , 7]);
-                    a = void 0;
-                    _b.label = 1;
-                case 1:
-                    _b.trys.push([1, 3, , 4]);
+                    _a = names;
                     return [4, ask([msg(ch, 2)])];
-                case 2:
-                    a = _b.sent();
-                    return [3, 4];
-                case 3:
-                    e_12 = _b.sent();
-                    throw /No answer/.test(e_12.message) ? Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.') : e_12;
-                case 4:
-                    l = names(a[0]);
+                case 1:
+                    l = _a.apply(void 0, [(_c.sent())[0]]);
                     if (!l.length)
                         throw Error('No programs in memory yet. Load a sound first.');
                     return [4, ask(l.map(function (_, i) { return part(ch, 0x27, i, 0, 15, 1); }))];
-                case 5:
-                    no_1 = (_b.sent()).map(function (m) { return piece(m, 1)[0] + 1; });
-                    (_a = $('p')).replaceChildren.apply(_a, __spreadArray([], __read(l.map(function (n, i) { return new Option(no_1[i] + '  ' + n, i); })), false));
-                    k = __spreadArray([], __read($('p').options), false).findIndex(function (o) { return o.text == keep('prog'); });
+                case 2:
+                    no = (_c.sent()).map(function (m) { return piece(m, 1)[0] + 1; });
+                    (_b = $('p')).replaceChildren.apply(_b, __spreadArray([], __read(l.map(function (n, i) { return new Option(no[i] + '  ' + n, i); })), false));
+                    o = __spreadArray([], __read($('p').options), false);
+                    k = o.findIndex(function (x) { return x.text == t; });
+                    if (k < 0 && t)
+                        k = o.findIndex(function (x) { return bare(x.text) == bare(t); });
                     $('p').value = Math.max(0, k);
+                    return [2, k];
+            }
+        });
+    });
+}
+function start() {
+    return __awaiter(this, void 0, void 0, function () {
+        var e_12, e_13;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    _a.trys.push([0, 5, , 6]);
+                    _a.label = 1;
+                case 1:
+                    _a.trys.push([1, 3, , 4]);
+                    return [4, list(keep('prog'))];
+                case 2:
+                    _a.sent();
+                    return [3, 4];
+                case 3:
+                    e_12 = _a.sent();
+                    throw /No answer/.test(e_12.message) ? Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.') : e_12;
+                case 4:
                     $('p').disabled = 0;
                     open();
-                    return [3, 7];
-                case 6:
-                    e_13 = _b.sent();
+                    return [3, 6];
+                case 5:
+                    e_13 = _a.sent();
                     say(e_13.message + ' Trying again.', 1);
                     setTimeout(start, 3000);
-                    return [3, 7];
-                case 7: return [2];
+                    return [3, 6];
+                case 6: return [2];
             }
         });
     });
@@ -3416,7 +3497,7 @@ function guest(e) {
     });
 }
 LIB.forEach(function (e) { var b = document.createElement('button'); b.innerHTML = "".concat(e.n, "<br><small style=\"font-weight:500;color:#3a3d41\">").concat(e.t, "</small>"); b.onclick = function () { return guest(e); }; $('gl').append(b); });
-function show2(t) { tab = t; keep('tab', t); $('snd').hidden = t != 's'; $('fx').hidden = t != 'x'; $('ts').setAttribute('aria-pressed', t == 's'); $('tx').setAttribute('aria-pressed', t == 'x'); if (t == 'x')
+function show2(t) { tab = t; keep('ktab', t); $('snd').hidden = t != 's'; $('fx').hidden = t != 'x'; $('ts').setAttribute('aria-pressed', t == 's'); $('tx').setAttribute('aria-pressed', t == 'x'); if (t == 'x')
     xload(); }
 $('ts').onclick = function () { return show2('s'); };
 $('tx').onclick = function () { return show2('x'); };
@@ -3442,11 +3523,11 @@ catch (e) { } })();
     addEventListener('blur', off);
 });
 $('k').oncontextmenu = function (e) { return e.preventDefault(); };
-if (keep('tab') == 'x')
+if (keep('ktab') == 'x')
     show2('x');
 start();
 </script><script src=/rs.js></script></html>)WKNOB";
-static const char WEB_SPACE[] PROGMEM = R"WSPAC(<!doctype html><html lang=en><meta charset=utf-8><script>window.__TA=["#sp"];window.__AR=[["#sp",1]];window.__GF=[[".r5","",[1,1,1,1,1],6],[".r4","",[1,1,1,1],6],[".r3","",[1,1,1],6],[".r2","",[1,1],6],[".r6","",[1,1,1,1,1,1],6]];(function () {
+static const char WEB_SPACE[] PROGMEM = R"WSPAC(<!doctype html><html lang=en><meta charset=utf-8><script>window.__TA=["#sp"];window.__AR=[["#sp",1]];window.__GF=[[".r5","",[1,1,1,1,1],6],[".r4","",[1,1,1,1],6],[".r3","",[1,1,1],6],[".r2","",[1,1],6],[".r6","",[1,1,1,1,1,1],6],[".r5,.r6","(max-width:350px)",[1,1,1],0]];(function () {
     var W = window, D = document, O = Object;
     function def(o, n, v) { if (o && !(n in o))
         try {
@@ -4312,6 +4393,7 @@ button:focus-visible,select:focus-visible{outline:2px solid #fff;outline-offset:
 .r3{grid-template-columns:repeat(3,1fr)}
 .r2{grid-template-columns:1fr 1fr}
 .r6{grid-template-columns:repeat(6,1fr)}
+@media(max-width:350px){.r5,.r6{grid-template-columns:repeat(3,1fr)}}
 #sp{display:block;width:100%;aspect-ratio:1;border-radius:50%;touch-action:none;background:radial-gradient(circle,#1b2a24 0,#121c19 60%,#0c1210 100%);margin:4px 0 10px}
 .zoo button{font-size:24px;padding:4px}
 .places button{font-size:11px;padding:4px 2px;letter-spacing:.3px}
@@ -4358,6 +4440,10 @@ small{color:#9fb3bf;font-weight:500}
 .r6>*:nth-child(6n+5){width:calc((100% - 30px) * 0.16667);-webkit-flex:none;flex:none;margin-right:6px;margin-top:0;margin-left:0}
 .r6>*:nth-child(6n+6){width:calc((100% - 30px) * 0.16667);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
 .r6>*:nth-child(n+7){margin-top:6px}
+@media(max-width:350px){.r5,.r6{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+.r5>*:nth-child(3n+1),.r6>*:nth-child(3n+1){width:calc((100% - 0px) * 0.33333);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
+.r5>*:nth-child(3n+2),.r6>*:nth-child(3n+2){width:calc((100% - 0px) * 0.33333);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
+.r5>*:nth-child(3n+3),.r6>*:nth-child(3n+3){width:calc((100% - 0px) * 0.33333);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}}
 .f{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap;-webkit-align-items:center;align-items:center}
 .f>*:nth-child(3n+1){width:86px;-webkit-flex:none;flex:none;margin-right:8px;margin-top:0;margin-left:0}
 .f>*:nth-child(3n+2){width:calc((100% - 142px) * 1);-webkit-flex:none;flex:none;margin-right:8px;margin-top:0;margin-left:0}
@@ -4387,7 +4473,7 @@ small{color:#9fb3bf;font-weight:500}
 <div class="row r2"><button id=setup>SET UP SOUNDS</button><button id=give>GIVE MY SOUNDS BACK</button></div>
 <p><small>The animals share one sound (RS SINE: crickets, birds, drips). Each thing that moves gets its own channel and sound (car RS SAW, dragon WILD GROWL...): SET UP SOUNDS puts them together on the S2000 as program 100, GIVE MY SOUNDS BACK undoes it (a power-off does too). Moving things glide left and right, get quieter far away and bend as they pass (Doppler). Up is in front of you;
 behind you is only quieter, stereo can't do more (headphones help). It plays while this page is open and the phone is awake.<br>
-A place sets the S2000's effect for everything it plays, and stays after you leave. Damping darkens the animals' channels; STOP and ALL QUIET give them their own filter back.</small></p>
+A place sets the S2000's effect for everything it plays, and stays after you leave. Damping darkens the animals' channels. STOP, ALL QUIET and leaving this page put filter, left / right, volume and bend back.</small></p>
 <script>var __assign = (this && this.__assign) || function () {
     __assign = Object.assign || function(t) {
         for (var s, i = 1, n = arguments.length; i < n; i++) {
@@ -4478,13 +4564,21 @@ var $ = function (i) { return document.getElementById(i); }, all = function (s) 
 }
 catch (e) { } };
 var ws, up = 0;
-(function go() { try {
-    ws = new WebSocket('ws://' + location.hostname + ':81/');
-    ws.binaryType = 'arraybuffer';
-    ws.onopen = function () { up = 1; say(playing ? 'Playing.' : 'Connected. Press PLAY.'); };
-    ws.onclose = function () { up = 0; say('Not connected to the panel. Trying again.', 1); setTimeout(go, 1500); };
-}
-catch (e) { } })();
+(function go() {
+    try {
+        ws = new WebSocket('ws://' + location.hostname + ':81/');
+        ws.binaryType = 'arraybuffer';
+        ws.onopen = function () { up = 1; if (playing) {
+            dampNow();
+            plays();
+        }
+        else
+            say('Connected. Press PLAY.'); };
+        ws.onclose = function () { up = 0; A.forEach(function (a) { a.on = 0; }); say('Not connected to the panel. Trying again.', 1); setTimeout(go, 1500); };
+    }
+    catch (e) { }
+})();
+document.addEventListener('freeze', function () { return ws && ws.close(); });
 var tx = function (a, b, c) { if (ws && ws.readyState == 1)
     ws.send(new Uint8Array([a, b, c])); };
 function say(t, bad) { $('say').textContent = t; $('say').classList.toggle('bad', !!bad); }
@@ -4510,7 +4604,7 @@ var KIND = {
 };
 var SCALE = 60, SOUND = 343;
 var A = JSON.parse(keep('space') || '[]');
-A.forEach(function (a) { a.t0 = 0; a.next = 0; });
+A.forEach(function (a) { a.t0 = a.next = a.on = 0; });
 var sel = -1, pick = null, playing = 0, on = 0, drag = null;
 var save = function () { return keep('space', JSON.stringify(A.map(function (a) { return (__assign(__assign({}, a), { next: 0 })); }))); };
 var cv = $('sp'), g = cv.getContext('2d'), W = 600, C = 300, RAD = 280;
@@ -4888,9 +4982,7 @@ for (var c = 0; c < 16; c++)
 function freeCh() { var u = new Set(A.map(function (a) { return a.ch & 15; })); u.add(+(keep('sch') || 0)); for (var c = 1; c < 16; c++)
     if (!u.has(c))
         return c; return -1; }
-function freeProg(h) { if (!progs)
-    return undefined; var u = new Set(A.map(function (a) { return a.prog; })); u.add(+$('apg').value); var i = progs.findIndex(function (p) { return p.name == h; }); if (i >= 0 && !u.has(i))
-    return i; i = progs.findIndex(function (p, j) { return !u.has(j); }); return i < 0 ? undefined : i; }
+function freeProg(h) { var u = new Set(A.map(function (a) { return a.prog; })); u.add($('apg').value); var f = (progs || []).filter(function (p) { return !u.has(p.name); }); return (f.find(function (p) { return p.name == h; }) || f[0] || {}).name; }
 function editor() {
     var _a;
     var a = A[sel];
@@ -4935,7 +5027,7 @@ else {
     a.t0 = performance.now();
 } save(); editor(); };
 $('mpg').onchange = function () { var a = A[sel]; if (!a)
-    return; a.prog = +$('mpg').value; save(); say('SET UP SOUNDS to hear the new sound.'); };
+    return; a.prog = $('mpg').value; save(); say('SET UP SOUNDS to hear the new sound.'); };
 $('ech').onchange = function () { var a = A[sel]; if (!a)
     return; if (a.on)
     moverOff(a); a.ch = +$('ech').value; if (!KIND[a.k].m)
@@ -5081,13 +5173,16 @@ function quiet() {
     }
     voices = 0;
 }
-$('go').onclick = function () { playing = !playing; if (playing && A.some(function (a) { return KIND[a.k].m; }) && !keep('orig'))
-    say('Moving things need SET UP SOUNDS first.', 1); $('go').textContent = playing ? 'STOP' : 'PLAY'; $('go').classList.toggle('l', !!playing); if (!playing)
+var plays = function () { return A.some(function (a) { return KIND[a.k].m; }) && !keep('orig') ? say('Playing. Moving things need SET UP SOUNDS first.', 1) : say('Playing.'); };
+$('go').onclick = function () { playing = !playing; $('go').textContent = playing ? 'STOP' : 'PLAY'; $('go').classList.toggle('l', !!playing); if (!playing)
     quiet();
 else {
     A.forEach(function (a) { return a.next = 0; });
     dampNow();
-    say(up ? 'Playing.' : 'Not connected to the panel yet.', !up);
+    if (up)
+        plays();
+    else
+        say('Not connected to the panel yet.', 1);
 } };
 $('rec').onclick = function () { on = !on; $('rec').classList.toggle('l', !!on); $('rec').setAttribute('aria-pressed', !!on); say(on ? 'REC: drag an animal the way it should walk, then let go.' : 'REC off: dragging moves an animal and stops its path.'); };
 $('hush').onclick = function () { if (playing)
@@ -5105,7 +5200,7 @@ all('[data-s]').forEach(function (b) { return b.onclick = function () {
     quiet();
     var o = JSON.parse(s);
     A = Array.isArray(o) ? o : o.A;
-    A.forEach(function (a) { a.next = 0; a.t0 = performance.now(); });
+    A.forEach(function (a) { a.next = a.on = 0; a.t0 = performance.now(); named(a); });
     if (!Array.isArray(o)) {
         size = o.size;
         damp = o.damp;
@@ -5247,54 +5342,81 @@ function selected() {
 }
 var SN = 99;
 var progs = null;
-function loadProgs() {
+var named = function (a) { if (progs && typeof a.prog == 'number')
+    a.prog = (progs[a.prog] || {}).name; };
+function list() {
     return __awaiter(this, void 0, void 0, function () {
-        var _a, m, nm, r_2, opts, k, d, e_15;
+        var _a, m, nm, r, opts, k, by;
         var _b, _c;
         return __generator(this, function (_d) {
             switch (_d.label) {
-                case 0:
-                    _d.trys.push([0, 3, , 4]);
-                    return [4, ask([msg(0, 2)])];
+                case 0: return [4, ask([msg(0, 2)])];
                 case 1:
                     _a = __read.apply(void 0, [_d.sent(), 1]), m = _a[0], nm = pnames(m);
+                    if (!nm.length)
+                        throw Error('No programs in memory yet. Load a sound first.');
                     return [4, ask(nm.map(function (_, i) { return part(0, 0x27, i, 0, 0x0F, 2); }))];
                 case 2:
-                    r_2 = _d.sent();
-                    progs = nm.map(function (n, i) { var p = piece(r_2[i], 2); return { name: n, no: p[0], ch: p[1] }; });
-                    opts = function () { return progs.map(function (p, i) { return new Option(p.name, i); }); };
+                    r = _d.sent();
+                    progs = nm.map(function (n, i) { var p = piece(r[i], 2); return { name: n, no: p[0], ch: p[1] }; });
+                    A.forEach(named);
+                    opts = function () { return progs.map(function (p) { return new Option(p.name, p.name); }); };
                     (_b = $('apg')).replaceChildren.apply(_b, __spreadArray([], __read(opts()), false));
                     (_c = $('mpg')).replaceChildren.apply(_c, __spreadArray([], __read(opts()), false));
-                    k = keep('apg'), d = progs.findIndex(function (p) { return p.name == 'RS SINE'; });
-                    $('apg').value = k !== undefined && progs[+k] ? k : Math.max(0, d);
+                    k = keep('apg'), by = function (n) { return progs.find(function (p) { return p.name == n; }); };
+                    $('apg').value = (by(k) || progs[k] || by('RS SINE') || progs[0]).name;
                     editor();
-                    return [3, 4];
-                case 3:
-                    e_15 = _d.sent();
+                    return [2];
+            }
+        });
+    });
+}
+function loadProgs() {
+    return __awaiter(this, void 0, void 0, function () {
+        var e_15;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    _a.trys.push([0, 2, , 3]);
+                    return [4, list()];
+                case 1:
+                    _a.sent();
+                    return [3, 3];
+                case 2:
+                    e_15 = _a.sent();
                     $('apg').replaceChildren(new Option('No answer: ' + e_15.message));
                     setTimeout(loadProgs, 4000);
-                    return [3, 4];
-                case 4: return [2];
+                    return [3, 3];
+                case 3: return [2];
             }
         });
     });
 }
 $('apg').onchange = function () { return keep('apg', $('apg').value); };
+var ours = function (n) { return progs.findIndex(function (p) { return p.name == n && p.no == SN; }); }, spot = function (n) { var i = ours(n); return i < 0 ? progs.findIndex(function (p) { return p.name == n; }) : i; };
+var kept = function () { var o = JSON.parse(keep('orig') || '[]'); return Array.isArray(o) ? o : Object.keys(o).filter(function (i) { return progs[i] && progs[i].no == SN; }).map(function (i) { return __spreadArray([progs[i].name], __read(o[i]), false); }); };
 $('setup').onclick = function () { return __awaiter(void 0, void 0, void 0, function () {
-    var ach, plan, A_4, A_4_1, a, seen, plan_1, plan_1_1, _a, i, orig, n, e_16, plan_2, plan_2_1, _b, i, i, plan_3, plan_3_1, _c, i, c, i, e_17;
-    var e_18, _d, e_19, _e, e_20, _f, e_21, _g;
-    return __generator(this, function (_h) {
-        switch (_h.label) {
+    var plan, A_4, A_4_1, a, seen_1, plan_1, plan_1_1, _a, n, set_1, back, orig, n, e_16, e_17;
+    var e_18, _b, e_19, _c;
+    return __generator(this, function (_d) {
+        switch (_d.label) {
             case 0:
                 if (!progs)
                     return [2, say('Still asking the S2000 for its programs.', 1)];
-                ach = +(keep('sch') || 0), plan = [[+$('apg').value, ach]];
+                say('Asking the S2000...');
+                _d.label = 1;
+            case 1:
+                _d.trys.push([1, 9, , 10]);
+                return [4, list()];
+            case 2:
+                _d.sent();
+                plan = [[$('apg').value, +(keep('sch') || 0)]];
                 try {
                     for (A_4 = __values(A), A_4_1 = A_4.next(); !A_4_1.done; A_4_1 = A_4.next()) {
                         a = A_4_1.value;
                         if (KIND[a.k].m) {
-                            if (a.prog === undefined)
-                                return [2, say('Pick a sound for the ' + a.k + '.', 1)];
+                            if (spot(a.prog) < 0)
+                                return [2, say((a.prog ? a.prog + " isn't in the S2000 any more. " : '') + 'Pick a sound for the ' + a.k + '.', 1)];
                             plan.push([a.prog, a.ch & 15]);
                         }
                     }
@@ -5302,146 +5424,110 @@ $('setup').onclick = function () { return __awaiter(void 0, void 0, void 0, func
                 catch (e_18_1) { e_18 = { error: e_18_1 }; }
                 finally {
                     try {
-                        if (A_4_1 && !A_4_1.done && (_d = A_4.return)) _d.call(A_4);
+                        if (A_4_1 && !A_4_1.done && (_b = A_4.return)) _b.call(A_4);
                     }
                     finally { if (e_18) throw e_18.error; }
                 }
-                seen = new Set();
+                seen_1 = new Set();
                 try {
                     for (plan_1 = __values(plan), plan_1_1 = plan_1.next(); !plan_1_1.done; plan_1_1 = plan_1.next()) {
-                        _a = __read(plan_1_1.value, 1), i = _a[0];
-                        if (seen.has(i))
-                            return [2, say(progs[i].name + ' is used twice: each moving thing needs its own sound.', 1)];
-                        seen.add(i);
+                        _a = __read(plan_1_1.value, 1), n = _a[0];
+                        if (seen_1.has(n))
+                            return [2, say(n + ' is used twice: each moving thing needs its own sound.', 1)];
+                        seen_1.add(n);
                     }
                 }
                 catch (e_19_1) { e_19 = { error: e_19_1 }; }
                 finally {
                     try {
-                        if (plan_1_1 && !plan_1_1.done && (_e = plan_1.return)) _e.call(plan_1);
+                        if (plan_1_1 && !plan_1_1.done && (_c = plan_1.return)) _c.call(plan_1);
                     }
                     finally { if (e_19) throw e_19.error; }
                 }
-                orig = JSON.parse(keep('orig') || '{}');
-                if (!(keep('orignum') === undefined)) return [3, 4];
-                _h.label = 1;
-            case 1:
-                _h.trys.push([1, 3, , 4]);
-                return [4, selected()];
-            case 2:
-                n = _h.sent();
-                keep('orignum', n == SN ? progs[plan[0][0]].no : n);
-                return [3, 4];
+                set_1 = kept().filter(function (o) { return ours(o[0]) >= 0; }), back = set_1.filter(function (o) { return !seen_1.has(o[0]); }), orig = plan.map(function (_a) {
+                    var _b = __read(_a, 1), n = _b[0];
+                    var p = progs[spot(n)];
+                    return set_1.find(function (o) { return o[0] == n; }) || [n, p.no, p.ch];
+                });
+                if (!(!set_1.length || keep('orignum') === undefined)) return [3, 7];
+                n = SN;
+                _d.label = 3;
             case 3:
-                e_16 = _h.sent();
-                keep('orignum', progs[plan[0][0]].no);
-                return [3, 4];
+                _d.trys.push([3, 5, , 6]);
+                return [4, selected()];
             case 4:
-                try {
-                    for (plan_2 = __values(plan), plan_2_1 = plan_2.next(); !plan_2_1.done; plan_2_1 = plan_2.next()) {
-                        _b = __read(plan_2_1.value, 1), i = _b[0];
-                        if (!(i in orig))
-                            orig[i] = [progs[i].no, progs[i].ch];
-                    }
-                }
-                catch (e_20_1) { e_20 = { error: e_20_1 }; }
-                finally {
-                    try {
-                        if (plan_2_1 && !plan_2_1.done && (_f = plan_2.return)) _f.call(plan_2);
-                    }
-                    finally { if (e_20) throw e_20.error; }
-                }
-                for (i in orig)
-                    if (!seen.has(+i)) {
-                        plan.push([+i, orig[i][1]]);
-                    }
-                _h.label = 5;
+                n = _d.sent();
+                return [3, 6];
             case 5:
-                _h.trys.push([5, 7, , 8]);
-                keep('orig', JSON.stringify(orig));
-                return [4, ask(plan.map(function (_a) {
-                        var _b = __read(_a, 2), i = _b[0], c = _b[1];
-                        return put(0, 0x28, i, 0, 0x0F, seen.has(i) ? [SN, c] : orig[i]);
-                    }))];
+                e_16 = _d.sent();
+                return [3, 6];
             case 6:
-                _h.sent();
-                try {
-                    for (plan_3 = __values(plan), plan_3_1 = plan_3.next(); !plan_3_1.done; plan_3_1 = plan_3.next()) {
-                        _c = __read(plan_3_1.value, 2), i = _c[0], c = _c[1];
-                        progs[i].no = seen.has(i) ? SN : orig[i][0];
-                        progs[i].ch = c;
-                    }
-                }
-                catch (e_21_1) { e_21 = { error: e_21_1 }; }
-                finally {
-                    try {
-                        if (plan_3_1 && !plan_3_1.done && (_g = plan_3.return)) _g.call(plan_3);
-                    }
-                    finally { if (e_21) throw e_21.error; }
-                }
-                for (i in orig)
-                    if (!seen.has(+i))
-                        delete orig[i];
+                keep('orignum', n == SN ? orig[0][1] : n);
+                _d.label = 7;
+            case 7:
+                keep('orig', JSON.stringify(__spreadArray(__spreadArray([], __read(orig), false), __read(back), false)));
+                return [4, ask(__spreadArray(__spreadArray([], __read(plan.map(function (_a) {
+                        var _b = __read(_a, 2), n = _b[0], c = _b[1];
+                        return put(0, 0x28, spot(n), 0, 0x0F, [SN, c]);
+                    })), false), __read(back.map(function (_a) {
+                        var _b = __read(_a, 3), n = _b[0], no = _b[1], c = _b[2];
+                        return put(0, 0x28, ours(n), 0, 0x0F, [no, c]);
+                    })), false))];
+            case 8:
+                _d.sent();
                 keep('orig', JSON.stringify(orig));
                 tx(0xC0, SN, 0);
-                say('Set up: ' + __spreadArray([], __read(seen), false).map(function (i) { return progs[i].name; }).join(', ') + ' play together (program 100).');
-                return [3, 8];
-            case 7:
-                e_17 = _h.sent();
+                say('Set up: ' + __spreadArray([], __read(seen_1), false).join(', ') + ' play together (program 100).');
+                return [3, 10];
+            case 9:
+                e_17 = _d.sent();
                 say('Could not set up: ' + e_17.message, 1);
-                return [3, 8];
-            case 8: return [2];
+                return [3, 10];
+            case 10: return [2];
         }
     });
 }); };
 $('give').onclick = function () { return __awaiter(void 0, void 0, void 0, function () {
-    var orig, ks, ks_1, ks_1_1, i, n, e_22;
-    var e_23, _a;
-    return __generator(this, function (_b) {
-        switch (_b.label) {
+    var o, mine, gone, n, e_20;
+    return __generator(this, function (_a) {
+        switch (_a.label) {
             case 0:
-                orig = JSON.parse(keep('orig') || '{}'), ks = Object.keys(orig);
                 if ($('go').textContent == 'STOP')
                     $('go').onclick();
                 quiet();
-                if (!ks.length)
+                if (!keep('orig'))
                     return [2, say('Nothing to give back.')];
-                _b.label = 1;
+                say('Asking the S2000...');
+                _a.label = 1;
             case 1:
-                _b.trys.push([1, 3, , 4]);
-                return [4, ask(ks.map(function (i) { return put(0, 0x28, +i, 0, 0x0F, orig[i]); }))];
+                _a.trys.push([1, 5, , 6]);
+                return [4, list()];
             case 2:
-                _b.sent();
-                if (progs)
-                    try {
-                        for (ks_1 = __values(ks), ks_1_1 = ks_1.next(); !ks_1_1.done; ks_1_1 = ks_1.next()) {
-                            i = ks_1_1.value;
-                            progs[i].no = orig[i][0];
-                            progs[i].ch = orig[i][1];
-                        }
-                    }
-                    catch (e_23_1) { e_23 = { error: e_23_1 }; }
-                    finally {
-                        try {
-                            if (ks_1_1 && !ks_1_1.done && (_a = ks_1.return)) _a.call(ks_1);
-                        }
-                        finally { if (e_23) throw e_23.error; }
-                    }
+                _a.sent();
+                o = kept(), mine = o.filter(function (x) { return ours(x[0]) >= 0; }), gone = o.filter(function (x) { return spot(x[0]) < 0; }).map(function (x) { return x[0]; });
+                if (!mine.length) return [3, 4];
+                return [4, ask(mine.map(function (_a) {
+                        var _b = __read(_a, 3), n = _b[0], no = _b[1], c = _b[2];
+                        return put(0, 0x28, ours(n), 0, 0x0F, [no, c]);
+                    }))];
+            case 3:
+                _a.sent();
                 n = +keep('orignum');
                 tx(0xC0, isNaN(n) ? 0 : n, 0);
-                keep('orig', '');
+                _a.label = 4;
+            case 4:
                 try {
                     localStorage.removeItem('orig');
                     localStorage.removeItem('orignum');
                 }
                 catch (e) { }
-                say('Your sounds are back as they were.');
-                return [3, 4];
-            case 3:
-                e_22 = _b.sent();
-                say('Could not give them back: ' + e_22.message, 1);
-                return [3, 4];
-            case 4: return [2];
+                say(gone.length ? (mine.length ? 'Given back. ' : '') + 'Not in the S2000 any more: ' + gone.join(', ') + '.' : 'Your sounds are back as they were.', gone.length);
+                return [3, 6];
+            case 5:
+                e_20 = _a.sent();
+                say('Could not give them back: ' + e_20.message, 1);
+                return [3, 6];
+            case 6: return [2];
         }
     });
 }); };
@@ -6326,6 +6412,7 @@ small{color:#9d97b8;font-weight:500}
 #s{min-height:44px;margin:12px 0;white-space:pre-line}
 #s.bad{color:#ff9b8a}
 #s.ok{color:#7dea9c}
+#kp{min-height:4.1em;margin:10px 0}
 h2{font-size:15px;margin:26px 0 0}
 html{background:#c9cdd1}
 body{--print:#121315;color:var(--print);font-weight:700;letter-spacing:.2px;min-height:100vh;max-width:none;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='200'%3E%3Cfilter id='n' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.006 .75' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .11 0 0 0 0 .13 0 0 0 1.1 -.4'/%3E%3C/filter%3E%3Crect width='600' height='200' filter='url(%23n)'/%3E%3C/svg%3E"),
@@ -6354,8 +6441,8 @@ input[type=range]::-moz-range-thumb{width:20px;height:32px;border-radius:3px;bor
 input[type=range]:disabled{opacity:.45}
 input[type=checkbox]{accent-color:#121315}
 #s,#xs,#gs,.hint,small,li i{color:#3a3d41}
-#s.bad,#xs.bad,#w.x,li button{color:#b3001b}
-#s.ok{color:#0a7d32}
+#s.bad,#xs.bad,#w.x,#kp.bad,li button{color:#b3001b}
+#s.ok,#kp.ok{color:#0a7d32}
 li{border-bottom-color:rgba(0,0,0,0.2)}
 #bar{background:#0b0c0d;box-shadow:inset 0 1px 2px #000,0 1px 0 #fff}
 #bar b{background:linear-gradient(90deg,#1fca4f,#a8ffbf)}
@@ -6391,7 +6478,7 @@ li>*:nth-child(4){-webkit-flex:none;flex:none;min-width:0;width:48px}}</style>
 <div class=two><button id=kit>One sound per pad</button><button id=keys>Across the keys</button></div>
 <ul id=l></ul><label><small>Name on the S2000</small><input id=name maxlength=12 autocomplete=off spellcheck=false></label>
 <label class=c><input type=checkbox id=clr>Empty the S2000's memory first</label><button class=go id=go disabled>Send and load</button><p id=s role=status></p>
-<h2>On the drive</h2><div id=bar><b></b></div><small id=free></small><ul id=v></ul>
+<h2>On the drive</h2><div id=bar><b></b></div><small id=free></small><p id=kp></p><ul id=v></ul>
 <script>var __read = (this && this.__read) || function (o, n) {
     var m = typeof Symbol === "function" && o[Symbol.iterator];
     if (!m) return o;
@@ -6754,11 +6841,52 @@ function drive() {
                         l.append(n, a, b);
                         return l;
                     })), false));
+                    safe();
                     return [2];
             }
         });
     });
 }
+var asks = 0;
+function safe() {
+    return __awaiter(this, void 0, void 0, function () {
+        var r, t, m, k, _a, e_1;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    if (asks || document.hidden)
+                        return [2];
+                    asks = 1;
+                    _b.label = 1;
+                case 1:
+                    _b.trys.push([1, 6, , 7]);
+                    return [4, fetch('/disk')];
+                case 2:
+                    r = _b.sent();
+                    if (!r.ok) return [3, 4];
+                    return [4, r.text()];
+                case 3:
+                    _a = _b.sent();
+                    return [3, 5];
+                case 4:
+                    _a = '';
+                    _b.label = 5;
+                case 5:
+                    t = _a, m = t.match(/^disk: (\d+) KB still/), k = /^disk: kept/.test(t);
+                    $('kp').className = m ? 'bad' : k ? 'ok' : '';
+                    $('kp').textContent = m ? "Leave the power on: ".concat(m[1], " KB are not kept yet. The panel keeps them once nothing has played for about 3 seconds: stop DRUMS and the 303.") : k ? 'All kept. You can switch the power off: the sounds are still here after it.' : /^disk: no flash/.test(t) ? 'This panel can\'t keep sounds: they are gone when its power goes off.' : '';
+                    return [3, 7];
+                case 6:
+                    e_1 = _b.sent();
+                    return [3, 7];
+                case 7:
+                    asks = 0;
+                    return [2];
+            }
+        });
+    });
+}
+setInterval(safe, 2000);
 function erase(v) {
     return __awaiter(this, void 0, void 0, function () {
         var dir, all, d, n, b;
@@ -6818,8 +6946,8 @@ function show() {
 $('kit').onclick = function () { kit = true; show(); };
 $('keys').onclick = function () { kit = false; show(); };
 $('f').onchange = function () { return __awaiter(void 0, void 0, void 0, function () {
-    var fs, bad, C, _loop_1, fs_1, fs_1_1, f, e_1_1;
-    var e_1, _a;
+    var fs, bad, C, _loop_1, fs_1, fs_1_1, f, e_2_1;
+    var e_2, _a;
     return __generator(this, function (_b) {
         switch (_b.label) {
             case 0:
@@ -6828,7 +6956,7 @@ $('f').onchange = function () { return __awaiter(void 0, void 0, void 0, functio
                 bad = [];
                 C = window.OfflineAudioContext || window.webkitOfflineAudioContext;
                 _loop_1 = function (f) {
-                    var c_1, b_1, a, ch, i, pcm, e_2;
+                    var c_1, b_1, a, ch, i, pcm, e_3;
                     return __generator(this, function (_c) {
                         switch (_c.label) {
                             case 0:
@@ -6856,7 +6984,7 @@ $('f').onchange = function () { return __awaiter(void 0, void 0, void 0, functio
                                 S.push({ name: clean(f.name.replace(/\.[^.]*$/, '')), pcm: pcm });
                                 return [3, 5];
                             case 4:
-                                e_2 = _c.sent();
+                                e_3 = _c.sent();
                                 bad.push(f.name);
                                 return [3, 5];
                             case 5: return [2];
@@ -6880,14 +7008,14 @@ $('f').onchange = function () { return __awaiter(void 0, void 0, void 0, functio
                 return [3, 2];
             case 5: return [3, 8];
             case 6:
-                e_1_1 = _b.sent();
-                e_1 = { error: e_1_1 };
+                e_2_1 = _b.sent();
+                e_2 = { error: e_2_1 };
                 return [3, 8];
             case 7:
                 try {
                     if (fs_1_1 && !fs_1_1.done && (_a = fs_1.return)) _a.call(fs_1);
                 }
-                finally { if (e_1) throw e_1.error; }
+                finally { if (e_2) throw e_2.error; }
                 return [7];
             case 8:
                 if (!$('name').value && S[0])
@@ -6899,7 +7027,7 @@ $('f').onchange = function () { return __awaiter(void 0, void 0, void 0, functio
     });
 }); };
 function run(f) {
-    return __awaiter(this, void 0, void 0, function () { var e_3; return __generator(this, function (_a) {
+    return __awaiter(this, void 0, void 0, function () { var e_4; return __generator(this, function (_a) {
         switch (_a.label) {
             case 0:
                 if (busy)
@@ -6914,8 +7042,8 @@ function run(f) {
                 _a.sent();
                 return [3, 4];
             case 3:
-                e_3 = _a.sent();
-                say(e_3.message || 'That did not work.', 'bad');
+                e_4 = _a.sent();
+                say(e_4.message || 'That did not work.', 'bad');
                 return [3, 4];
             case 4:
                 busy = false;
@@ -6925,8 +7053,8 @@ function run(f) {
     }); });
 }
 $('go').onclick = function () { return run(function () { return __awaiter(void 0, void 0, void 0, function () {
-    var nm, old, n, k, slot, h, files, r, tot, done, _loop_2, _a, _b, p, e_4_1;
-    var e_4, _c;
+    var nm, old, n, k, slot, h, files, r, tot, done, _loop_2, _a, _b, p, e_5_1;
+    var e_5, _c;
     return __generator(this, function (_d) {
         switch (_d.label) {
             case 0: return [4, drive()];
@@ -6969,14 +7097,14 @@ $('go').onclick = function () { return run(function () { return __awaiter(void 0
                 return [3, 3];
             case 6: return [3, 9];
             case 7:
-                e_4_1 = _d.sent();
-                e_4 = { error: e_4_1 };
+                e_5_1 = _d.sent();
+                e_5 = { error: e_5_1 };
                 return [3, 9];
             case 8:
                 try {
                     if (_b && !_b.done && (_c = _a.return)) _c.call(_a);
                 }
-                finally { if (e_4) throw e_4.error; }
+                finally { if (e_5) throw e_5.error; }
                 return [7];
             case 9: return [4, put(0, h)];
             case 10:
@@ -6992,7 +7120,7 @@ $('go').onclick = function () { return run(function () { return __awaiter(void 0
         }
     });
 }); }); };
-var text = function () { return __awaiter(void 0, void 0, void 0, function () { var i, t, e_5; return __generator(this, function (_a) {
+var text = function () { return __awaiter(void 0, void 0, void 0, function () { var i, t, e_6; return __generator(this, function (_a) {
     switch (_a.label) {
         case 0:
             i = 0;
@@ -7010,7 +7138,7 @@ var text = function () { return __awaiter(void 0, void 0, void 0, function () { 
                 return [2, String.fromCharCode.apply(String, __spreadArray([], __read(hex(t[4].slice(6, 70))), false))];
             return [3, 6];
         case 5:
-            e_5 = _a.sent();
+            e_6 = _a.sent();
             return [3, 6];
         case 6: return [4, wait(80)];
         case 7:
@@ -7019,7 +7147,7 @@ var text = function () { return __awaiter(void 0, void 0, void 0, function () { 
         case 8:
             i++;
             return [3, 1];
-        case 9: throw Error('The S2000 does not answer. Is it on, with the 0.36 stick?');
+        case 9: throw Error('The S2000 does not answer. Is it on, with Rosetta 0.36 or newer?');
     }
 }); }); };
 var until = function (f, ms) { return __awaiter(void 0, void 0, void 0, function () { var t0, t; return __generator(this, function (_a) {
@@ -7045,13 +7173,13 @@ var until = function (f, ms) { return __awaiter(void 0, void 0, void 0, function
 var atHome = function (t) { return /^.{16}LOAD .{5} EDIT $/.test(t); };
 function load(v) {
     return __awaiter(this, void 0, void 0, function () {
-        var b, prog, e, w, key, wheel, stuck, i, _a, _b, _c, on, t, i, _d, _e, seen, t0, i, _f, _g, is, _h, _j, i, _k, _l;
+        var b, prog, e, w, key, wheel, stuck, home, _a, on, t, i, _b, _c, seen, t0, nm, is, _d, _e, i, _f, _g;
         var _this = this;
-        return __generator(this, function (_m) {
-            switch (_m.label) {
+        return __generator(this, function (_h) {
+            switch (_h.label) {
                 case 0: return [4, get(v.dir * CL, CL)];
                 case 1:
-                    b = _m.sent();
+                    b = _h.sent();
                     prog = '';
                     for (e = 0; e < CL; e += 24)
                         if (b[e + 16] == 0x70 || b[e + 16] == 0xF0) {
@@ -7061,7 +7189,7 @@ function load(v) {
                     w = new WebSocket('ws://' + location.hostname + ':81/');
                     return [4, new Promise(function (y, n) { w.onopen = y; w.onerror = function () { return n(Error('Lost the panel. Try again.')); }; })];
                 case 2:
-                    _m.sent();
+                    _h.sent();
                     key = function (k) { return __awaiter(_this, void 0, void 0, function () { return __generator(this, function (_a) {
                         switch (_a.label) {
                             case 0:
@@ -7094,209 +7222,203 @@ function load(v) {
                             case 1: throw _a.apply(void 0, [_b + (_c.sent()).replace(/ +/g, ' ').trim() + '". Load it by hand: LOAD, HDSK, ' + v.name + '.']);
                         }
                     }); }); };
-                    _m.label = 3;
+                    home = function () { return __awaiter(_this, void 0, void 0, function () { var i, _a, _b; return __generator(this, function (_c) {
+                        switch (_c.label) {
+                            case 0:
+                                i = 0;
+                                _c.label = 1;
+                            case 1:
+                                _a = i < 8;
+                                if (!_a) return [3, 3];
+                                _b = atHome;
+                                return [4, text()];
+                            case 2:
+                                _a = !_b.apply(void 0, [_c.sent()]);
+                                _c.label = 3;
+                            case 3:
+                                if (!_a) return [3, 7];
+                                return [4, key(5)];
+                            case 4:
+                                _c.sent();
+                                return [4, wait(150)];
+                            case 5:
+                                _c.sent();
+                                _c.label = 6;
+                            case 6:
+                                i++;
+                                return [3, 1];
+                            case 7: return [2];
+                        }
+                    }); }); };
+                    _h.label = 3;
                 case 3:
-                    _m.trys.push([3, , 65, 66]);
+                    _h.trys.push([3, , 55, 56]);
                     say('Loading ' + v.name);
-                    i = 0;
-                    _m.label = 4;
+                    return [4, home()];
                 case 4:
-                    _a = i < 8;
-                    if (!_a) return [3, 6];
-                    _b = atHome;
+                    _h.sent();
+                    _a = atHome;
                     return [4, text()];
                 case 5:
-                    _a = !_b.apply(void 0, [_m.sent()]);
-                    _m.label = 6;
+                    if (!!_a.apply(void 0, [_h.sent()])) return [3, 7];
+                    return [4, stuck()];
                 case 6:
-                    if (!_a) return [3, 10];
-                    return [4, key(5)];
-                case 7:
-                    _m.sent();
-                    return [4, wait(150)];
+                    _h.sent();
+                    _h.label = 7;
+                case 7: return [4, key(8)];
                 case 8:
-                    _m.sent();
-                    _m.label = 9;
-                case 9:
-                    i++;
-                    return [3, 4];
-                case 10:
-                    _c = atHome;
-                    return [4, text()];
-                case 11:
-                    if (!!_c.apply(void 0, [_m.sent()])) return [3, 13];
-                    return [4, stuck()];
-                case 12:
-                    _m.sent();
-                    _m.label = 13;
-                case 13: return [4, key(8)];
-                case 14:
-                    _m.sent();
+                    _h.sent();
                     return [4, until(function (t) { return t.includes('HDSK'); }, 2000)];
-                case 15:
-                    if (!!(_m.sent())) return [3, 17];
+                case 9:
+                    if (!!(_h.sent())) return [3, 11];
                     return [4, stuck()];
-                case 16:
-                    _m.sent();
-                    _m.label = 17;
-                case 17: return [4, key(21)];
-                case 18:
-                    _m.sent();
+                case 10:
+                    _h.sent();
+                    _h.label = 11;
+                case 11: return [4, key(21)];
+                case 12:
+                    _h.sent();
                     return [4, until(function (t) { return t.startsWith('Partition Volume'); }, 6000)];
-                case 19:
-                    if (!!(_m.sent())) return [3, 21];
+                case 13:
+                    if (!!(_h.sent())) return [3, 15];
                     return [4, stuck()];
-                case 20:
-                    _m.sent();
-                    _m.label = 21;
-                case 21: return [4, key(21)];
-                case 22:
-                    _m.sent();
+                case 14:
+                    _h.sent();
+                    _h.label = 15;
+                case 15: return [4, key(21)];
+                case 16:
+                    _h.sent();
                     on = function (t) { return t.startsWith('Partition') && dec(enc(t.slice(20, 32))) == v.name; };
                     return [4, text()];
-                case 23:
-                    t = _m.sent();
-                    if (!!on(t)) return [3, 30];
+                case 17:
+                    t = _h.sent();
+                    if (!!on(t)) return [3, 24];
                     return [4, wheel(-60)];
-                case 24:
-                    _m.sent();
+                case 18:
+                    _h.sent();
                     i = 0;
-                    _m.label = 25;
-                case 25:
-                    _d = i < 101;
-                    if (!_d) return [3, 27];
-                    _e = on;
+                    _h.label = 19;
+                case 19:
+                    _b = i < 101;
+                    if (!_b) return [3, 21];
+                    _c = on;
                     return [4, text()];
-                case 26:
-                    _d = !_e.apply(void 0, [t = _m.sent()]);
-                    _m.label = 27;
-                case 27:
-                    if (!_d) return [3, 30];
+                case 20:
+                    _b = !_c.apply(void 0, [t = _h.sent()]);
+                    _h.label = 21;
+                case 21:
+                    if (!_b) return [3, 24];
                     return [4, wheel(1)];
-                case 28:
-                    _m.sent();
-                    _m.label = 29;
-                case 29:
+                case 22:
+                    _h.sent();
+                    _h.label = 23;
+                case 23:
                     i++;
-                    return [3, 25];
-                case 30:
-                    if (!!on(t)) return [3, 32];
+                    return [3, 19];
+                case 24:
+                    if (!!on(t)) return [3, 26];
                     return [4, stuck()];
-                case 31:
-                    _m.sent();
-                    _m.label = 32;
-                case 32: return [4, key(16)];
-                case 33:
-                    _m.sent();
+                case 25:
+                    _h.sent();
+                    _h.label = 26;
+                case 26: return [4, key(16)];
+                case 27:
+                    _h.sent();
                     return [4, until(function (t) { return t.includes('Ent vol'); }, 3000)];
-                case 34:
-                    if (!!(_m.sent())) return [3, 36];
+                case 28:
+                    if (!!(_h.sent())) return [3, 30];
                     return [4, stuck()];
-                case 35:
-                    _m.sent();
-                    _m.label = 36;
-                case 36: return [4, key(21)];
-                case 37:
-                    _m.sent();
+                case 29:
+                    _h.sent();
+                    _h.label = 30;
+                case 30: return [4, key(21)];
+                case 31:
+                    _h.sent();
                     return [4, until(function (t) { return t.startsWith('Clear Mem') || t.startsWith('Loading'); }, 3000)];
-                case 38:
-                    t = _m.sent();
-                    if (!(t && t.startsWith('Clear Mem'))) return [3, 40];
+                case 32:
+                    t = _h.sent();
+                    if (!(t && t.startsWith('Clear Mem'))) return [3, 34];
                     return [4, key($('clr').checked ? 9 : 21)];
-                case 39:
-                    _m.sent();
-                    _m.label = 40;
-                case 40:
+                case 33:
+                    _h.sent();
+                    _h.label = 34;
+                case 34:
                     seen = 0;
                     t0 = Date.now();
-                    _m.label = 41;
-                case 41: return [4, text()];
-                case 42:
-                    t = _m.sent();
+                    _h.label = 35;
+                case 35: return [4, text()];
+                case 36:
+                    t = _h.sent();
                     if (t.startsWith('Loading'))
                         say('Loading ' + t.slice(16).trim());
                     if (t.includes('Ent vol')) {
                         if (++seen > 5)
-                            return [3, 47];
+                            return [3, 43];
                     }
                     else
                         seen = 0;
-                    if (!(Date.now() - t0 > 180000 || /full|error|not enough/i.test(t))) return [3, 44];
+                    nm = t.startsWith('Loading') || t.includes('Ent vol');
+                    if (!(!nm && /^ *(insufficient|too many|not enough)|space full!/i.test(t))) return [3, 38];
+                    return [4, home()];
+                case 37:
+                    _h.sent();
+                    throw Error('The S2000\'s memory is full: ' + v.name + ' did not fit, only some of its sounds are in. Tick "Empty the S2000\'s memory first" and press Load below, or send fewer or shorter sounds.');
+                case 38:
+                    if (!(Date.now() - t0 > 180000 || !nm && /error/i.test(t))) return [3, 40];
                     return [4, stuck()];
-                case 43:
-                    _m.sent();
-                    _m.label = 44;
-                case 44: return [4, wait(250)];
-                case 45:
-                    _m.sent();
-                    _m.label = 46;
-                case 46: return [3, 41];
-                case 47:
-                    i = 0;
-                    _m.label = 48;
-                case 48:
-                    _f = i < 8;
-                    if (!_f) return [3, 50];
-                    _g = atHome;
+                case 39:
+                    _h.sent();
+                    _h.label = 40;
+                case 40: return [4, wait(250)];
+                case 41:
+                    _h.sent();
+                    _h.label = 42;
+                case 42: return [3, 35];
+                case 43: return [4, home()];
+                case 44:
+                    _h.sent();
+                    is = function (t) { return t.startsWith(prog.padEnd(12)); };
+                    _d = prog;
+                    if (!_d) return [3, 46];
+                    _e = is;
                     return [4, text()];
+                case 45:
+                    _d = !_e.apply(void 0, [_h.sent()]);
+                    _h.label = 46;
+                case 46:
+                    if (!_d) return [3, 54];
+                    return [4, wheel(-60)];
+                case 47:
+                    _h.sent();
+                    return [4, wheel(-60)];
+                case 48:
+                    _h.sent();
+                    i = 0;
+                    _h.label = 49;
                 case 49:
-                    _f = !_g.apply(void 0, [_m.sent()]);
-                    _m.label = 50;
+                    _f = i < 128;
+                    if (!_f) return [3, 51];
+                    _g = is;
+                    return [4, text()];
                 case 50:
-                    if (!_f) return [3, 54];
-                    return [4, key(5)];
+                    _f = !_g.apply(void 0, [t = _h.sent()]);
+                    _h.label = 51;
                 case 51:
-                    _m.sent();
-                    return [4, wait(150)];
+                    if (!_f) return [3, 54];
+                    return [4, wheel(1)];
                 case 52:
-                    _m.sent();
-                    _m.label = 53;
+                    _h.sent();
+                    _h.label = 53;
                 case 53:
                     i++;
-                    return [3, 48];
+                    return [3, 49];
                 case 54:
-                    is = function (t) { return t.startsWith(prog.padEnd(12)); };
-                    _h = prog;
-                    if (!_h) return [3, 56];
-                    _j = is;
-                    return [4, text()];
-                case 55:
-                    _h = !_j.apply(void 0, [_m.sent()]);
-                    _m.label = 56;
-                case 56:
-                    if (!_h) return [3, 64];
-                    return [4, wheel(-60)];
-                case 57:
-                    _m.sent();
-                    return [4, wheel(-60)];
-                case 58:
-                    _m.sent();
-                    i = 0;
-                    _m.label = 59;
-                case 59:
-                    _k = i < 128;
-                    if (!_k) return [3, 61];
-                    _l = is;
-                    return [4, text()];
-                case 60:
-                    _k = !_l.apply(void 0, [t = _m.sent()]);
-                    _m.label = 61;
-                case 61:
-                    if (!_k) return [3, 64];
-                    return [4, wheel(1)];
-                case 62:
-                    _m.sent();
-                    _m.label = 63;
-                case 63:
-                    i++;
-                    return [3, 59];
-                case 64:
                     say(v.name + ' is on the pads.', 'ok');
-                    return [3, 66];
-                case 65:
+                    return [3, 56];
+                case 55:
                     w.close();
                     return [7];
-                case 66: return [2];
+                case 56: return [2];
             }
         });
     });
@@ -9917,6 +10039,7 @@ function start() {
                         knobs();
                         toPanel();
                         ws.send('bplay');
+                        mine(2);
                         runs(1);
                         return [2];
                     }
@@ -9958,14 +10081,16 @@ function start() {
         });
     });
 }
-function stop() {
+function stop(stay) {
     var e_8, _a;
     clearInterval(timer);
     timer = 0;
     jobs.forEach(clearTimeout);
     jobs.clear();
-    if (S.out && up)
+    if ((S.out || own) && up && !stay) {
         ws.send('bstop');
+        mine(0);
+    }
     for (var c in sent)
         delete sent[c];
     held = null;
@@ -9997,6 +10122,10 @@ addEventListener('keydown', function (e) { if (e.key == ' ' && e.target.tagName 
 } });
 document.addEventListener('visibilitychange', function () { if (document.hidden && timer && !S.out)
     stop(); });
+var leave = function () { if (timer && !S.out)
+    stop(1); };
+addEventListener('pagehide', leave);
+$('back').onclick = leave;
 var ws, up = 0, held = null;
 var jobs = new Set(), tx = function (a, b, c) { if (ws && ws.readyState == 1)
     ws.send(new Uint8Array([a | Math.max(0, Math.min(15, +(keep('ch') || 0))), b, c])); };
@@ -10027,30 +10156,55 @@ function heard(k) { if (!S.out || !timer)
     hz = freq(LOW + s.p + 12 * s.o + semi());
     env = { t: performance.now() / 1000, acc: s.a };
 } }
-function panelRuns(on) { if (on && !timer && !busy && up) {
-    if (!S.out) {
-        S.out = 1;
-        outs();
-        live();
-    }
-    sentLine = riff();
-    timer = setInterval(knobs, 25);
-    runs(1);
-}
-else if (!on && timer && S.out) {
-    clearInterval(timer);
-    timer = 0;
-    for (var c in sent)
-        delete sent[c];
-    lamp(-1);
-    runs(0);
-} }
-function knobs() {
+var own = keep('303own') == '1' ? 1 : 0;
+var mine = function (v) { return keep('303own', (own = v) ? '1' : ''); };
+function panelRuns(on) {
     var e_9, _a;
+    if (on) {
+        if (own)
+            mine(1);
+    }
+    else if (own < 2)
+        mine(0);
+    if (on && !timer && !busy && up) {
+        if (!S.out) {
+            S.out = 1;
+            outs();
+            live();
+        }
+        sentLine = riff();
+        if (!own)
+            try {
+                for (var CC_1 = __values(CC), CC_1_1 = CC_1.next(); !CC_1_1.done; CC_1_1 = CC_1.next()) {
+                    var _b = __read(CC_1_1.value, 2), c = _b[0], k = _b[1];
+                    sent[c] = Math.round(S.k[k] * 127);
+                }
+            }
+            catch (e_9_1) { e_9 = { error: e_9_1 }; }
+            finally {
+                try {
+                    if (CC_1_1 && !CC_1_1.done && (_a = CC_1.return)) _a.call(CC_1);
+                }
+                finally { if (e_9) throw e_9.error; }
+            }
+        timer = setInterval(knobs, 25);
+        runs(1);
+    }
+    else if (!on && timer && S.out) {
+        clearInterval(timer);
+        timer = 0;
+        for (var c in sent)
+            delete sent[c];
+        lamp(-1);
+        runs(0);
+    }
+}
+function knobs() {
+    var e_10, _a;
     if (S.out && timer)
         try {
-            for (var CC_1 = __values(CC), CC_1_1 = CC_1.next(); !CC_1_1.done; CC_1_1 = CC_1.next()) {
-                var _b = __read(CC_1_1.value, 2), c = _b[0], k = _b[1];
+            for (var CC_2 = __values(CC), CC_2_1 = CC_2.next(); !CC_2_1.done; CC_2_1 = CC_2.next()) {
+                var _b = __read(CC_2_1.value, 2), c = _b[0], k = _b[1];
                 if (c == 75 && S.df)
                     continue;
                 var v = Math.round(S.k[k] * 127);
@@ -10058,12 +10212,12 @@ function knobs() {
                     tx(0xB0, c, sent[c] = v);
             }
         }
-        catch (e_9_1) { e_9 = { error: e_9_1 }; }
+        catch (e_10_1) { e_10 = { error: e_10_1 }; }
         finally {
             try {
-                if (CC_1_1 && !CC_1_1.done && (_a = CC_1.return)) _a.call(CC_1);
+                if (CC_2_1 && !CC_2_1.done && (_a = CC_2.return)) _a.call(CC_2);
             }
-            finally { if (e_9) throw e_9.error; }
+            finally { if (e_10) throw e_10.error; }
         }
 }
 function rest() { off(); tx(0xB0, 65, 0); tx(0xB0, 121, 0); for (var c in sent)
@@ -10096,7 +10250,8 @@ $('out').onclick = function () { if (!S.out && !up)
         heard(+d.slice(6));
     else if (d.startsWith('brun '))
         panelRuns(d[5] == '1'); };
-    ws.onclose = function () { up = 0; if (timer && S.out) {
+    ws.onclose = function () { up = 0; if (own)
+        own = 1; if (timer && S.out) {
         clearInterval(timer);
         timer = 0;
         lamp(-1);
@@ -10124,7 +10279,7 @@ function ask(ms) {
                 case 0:
                     out = [];
                     _loop_4 = function (i) {
-                        var q, c, t, a, x, e_10, m;
+                        var q, c, t, a, x, e_11, m;
                         return __generator(this, function (_b) {
                             switch (_b.label) {
                                 case 0:
@@ -10141,7 +10296,7 @@ function ask(ms) {
                                     x = _b.sent();
                                     return [3, 6];
                                 case 4:
-                                    e_10 = _b.sent();
+                                    e_11 = _b.sent();
                                     throw Error('The panel does not answer.');
                                 case 5:
                                     clearTimeout(t);
@@ -10183,10 +10338,25 @@ var bytes = function (ms) { return __awaiter(void 0, void 0, void 0, function ()
                 throw Error('The answer was cut short.'); return m[12] | m[13] << 4; })];
     }
 }); }); }, tell = function (t, bad) { $('say').textContent = t; $('say').className = bad ? 'bad' : ''; };
+var who = function (i) { return __awaiter(void 0, void 0, void 0, function () { var d; return __generator(this, function (_a) {
+    switch (_a.label) {
+        case 0: return [4, ask([sx.apply(void 0, __spreadArray(__spreadArray([0x27], __read(two(i)), false), [0, 3, 0, 13, 0], false))])];
+        case 1:
+            d = (_a.sent())[0].slice(12, -1);
+            return [2, Array.from({ length: 13 }, function (_, x) { return d[2 * x] | d[2 * x + 1] << 4; }) + ''];
+    }
+}); }); }, title = function (b) { return b.map(function (c) { return AK[c] || ' '; }).join('').trim(); }, progs = function () { return __awaiter(void 0, void 0, void 0, function () { var m; return __generator(this, function (_a) {
+    switch (_a.label) {
+        case 0: return [4, ask([sx(2)])];
+        case 1:
+            m = (_a.sent())[0];
+            return [2, Array.from({ length: m[5] | m[6] << 7 }, function (_, k) { return m.slice(7 + 12 * k, 19 + 12 * k); })];
+    }
+}); }); };
 var opened = 0;
 function sounds() {
     return __awaiter(this, void 0, void 0, function () {
-        var me, m_1, n, names, b_1, e_11;
+        var me, l, names, b_1, tags_1, e_12;
         var _this = this;
         return __generator(this, function (_a) {
             switch (_a.label) {
@@ -10200,18 +10370,19 @@ function sounds() {
                     _a.label = 1;
                 case 1:
                     _a.trys.push([1, 4, , 5]);
-                    return [4, ask([sx(2)])];
+                    return [4, progs()];
                 case 2:
-                    m_1 = (_a.sent())[0], n = m_1[5] | m_1[6] << 7, names = Array.from({ length: n }, function (_, k) { return m_1.slice(7 + 12 * k, 19 + 12 * k).map(function (c) { return AK[c] || ' '; }).join('').trim(); });
-                    if (!n)
+                    l = _a.sent(), names = l.map(title);
+                    if (!l.length)
                         throw Error('No programs in memory yet. Load a sound first.');
                     return [4, bytes(names.flatMap(function (_, i) { return [peek(i, 15), peek(i, 0x48)]; }))];
                 case 3:
                     b_1 = _a.sent();
                     if (me != opened)
                         return [2];
+                    tags_1 = l.map(function (x, i) { return __spreadArray(__spreadArray([], __read(x), false), [b_1[2 * i]], false) + ''; });
                     names.forEach(function (t, i) {
-                        var k = el('button', '', $('list')), l = el('span', 'led', k), id = i + ' ' + t;
+                        var k = el('button', '', $('list')), l = el('span', 'led', k), id = tags_1[i] + ' ' + tags_1.slice(0, i).filter(function (x) { return x == tags_1[i]; }).length;
                         el('span', '', k).textContent = b_1[2 * i] + 1 + '  ' + t;
                         var e = el('em', '', k), lit = function (v) { l.classList.toggle('on', !!v); e.textContent = v ? was[id] ? 'UNDO' : 'SLIDE' : ''; k.setAttribute('aria-pressed', !!v); };
                         lit(b_1[2 * i + 1]);
@@ -10224,25 +10395,33 @@ function sounds() {
                                         all.forEach(function (x) { return x.disabled = 1; });
                                         _a.label = 1;
                                     case 1:
-                                        _a.trys.push([1, 5, , 6]);
+                                        _a.trys.push([1, 8, , 9]);
+                                        return [4, who(i)];
+                                    case 2:
+                                        if (!((_a.sent()) != tags_1[i])) return [3, 4];
+                                        return [4, sounds()];
+                                    case 3:
+                                        _a.sent();
+                                        return [2, tell('The programs in the S2000 have changed. This is the list now.', 1)];
+                                    case 4:
                                         old = was[id];
                                         return [4, bytes(NEED.map(function (_a) {
                                                 var _b = __read(_a, 1), a = _b[0];
                                                 return peek(i, a);
                                             }))];
-                                    case 2:
+                                    case 5:
                                         now = _a.sent(), to_1 = old || NEED.map(function (x) { return x[1]; });
                                         return [4, ask(NEED.map(function (_a, j) {
                                                 var _b = __read(_a, 1), a = _b[0];
                                                 return poke(i, a, to_1[j]);
                                             }))];
-                                    case 3:
+                                    case 6:
                                         _a.sent();
                                         return [4, bytes(NEED.map(function (_a) {
                                                 var _b = __read(_a, 1), a = _b[0];
                                                 return peek(i, a);
                                             }))];
-                                    case 4:
+                                    case 7:
                                         if ((_a.sent()) + '' != to_1 + '')
                                             throw Error('The S2000 did not take it.');
                                         if (old)
@@ -10251,12 +10430,12 @@ function sounds() {
                                             was[id] = now;
                                         lit(to_1[0]);
                                         tell(old ? t + ' is back to how it was.' : t + ' slides now. Select it on the S2000 and turn S2000 OUT on. To keep it, save it on the S2000.');
-                                        return [3, 6];
-                                    case 5:
+                                        return [3, 9];
+                                    case 8:
                                         x_1 = _a.sent();
                                         tell(x_1.message, 1);
-                                        return [3, 6];
-                                    case 6:
+                                        return [3, 9];
+                                    case 9:
                                         all.forEach(function (x) { return x.disabled = 0; });
                                         return [2];
                                 }
@@ -10266,9 +10445,9 @@ function sounds() {
                     tell('Tap a program to make it slide like a 303: one note at a time, with glide.');
                     return [3, 5];
                 case 4:
-                    e_11 = _a.sent();
+                    e_12 = _a.sent();
                     if (me == opened)
-                        tell(e_11.message, 1);
+                        tell(e_12.message, 1);
                     return [3, 5];
                 case 5: return [2];
             }
@@ -10278,7 +10457,7 @@ function sounds() {
 var picking = 0;
 function pick() {
     return __awaiter(this, void 0, void 0, function () {
-        var want, m, n, i_1, k, _a, no, have, e_12;
+        var want, i_1, _a, no, have, e_13;
         return __generator(this, function (_b) {
             switch (_b.label) {
                 case 0:
@@ -10289,13 +10468,9 @@ function pick() {
                     _b.label = 1;
                 case 1:
                     _b.trys.push([1, 6, , 7]);
-                    return [4, ask([sx(2)])];
+                    return [4, progs()];
                 case 2:
-                    m = (_b.sent())[0], n = m[5] | m[6] << 7;
-                    i_1 = -1;
-                    for (k = 0; k < n && i_1 < 0; k++)
-                        if (m.slice(7 + 12 * k, 19 + 12 * k).map(function (c) { return AK[c] || ' '; }).join('').trim() == want)
-                            i_1 = k;
+                    i_1 = (_b.sent()).map(title).indexOf(want);
                     if (i_1 < 0)
                         throw Error(want + ' is not in the S2000. It comes from the Rosetta stick at power-on.');
                     return [4, bytes(__spreadArray([peek(i_1, 15)], __read(NEED.map(function (_a) {
@@ -10319,10 +10494,10 @@ function pick() {
                         setTimeout(dfProg, 0);
                     return [3, 7];
                 case 6:
-                    e_12 = _b.sent();
+                    e_13 = _b.sent();
                     $('box').hidden = 0;
                     $('list').replaceChildren();
-                    tell(e_12.message, 1);
+                    tell(e_13.message, 1);
                     return [3, 7];
                 case 7:
                     picking = 0;
@@ -10335,7 +10510,7 @@ var kpeek = function (i, g, at) { return sx.apply(void 0, __spreadArray(__spread
 var dfBusy = 0, dfAgain = 0;
 function dfProg() {
     return __awaiter(this, void 0, void 0, function () {
-        var _loop_5, e_13;
+        var _loop_5, e_14;
         return __generator(this, function (_a) {
             switch (_a.label) {
                 case 0:
@@ -10350,22 +10525,36 @@ function dfProg() {
                 case 1:
                     _a.trys.push([1, 6, , 7]);
                     _loop_5 = function () {
-                        var _loop_6, _b, _c, _d, _i, id_1, want, m, n, i, k, id, _e, g, r, b_2, _f;
+                        var l, _loop_6, _b, _c, _d, _i, t, want, i, _e, g, r, b_2, _f;
                         return __generator(this, function (_g) {
                             switch (_g.label) {
                                 case 0:
                                     dfAgain = 0;
-                                    if (!!S.df) return [3, 5];
-                                    _loop_6 = function (id_1) {
-                                        var w;
-                                        return __generator(this, function (_h) {
-                                            switch (_h.label) {
+                                    if (!!S.df) return [3, 6];
+                                    if (!Object.keys(dfWas).length) return [3, 5];
+                                    return [4, progs()];
+                                case 1:
+                                    l = (_g.sent()).map(title);
+                                    _loop_6 = function (t) {
+                                        var w, i_2, _h;
+                                        return __generator(this, function (_j) {
+                                            switch (_j.label) {
                                                 case 0:
-                                                    w = dfWas[id_1];
-                                                    return [4, ask(__spreadArray([poke(w.i, 0x6E, w.r)], __read(w.o.flatMap(function (v, g) { return [kpoke(w.i, g, 8, v[0]), kpoke(w.i, g, 12, v[1])]; })), false))];
+                                                    w = dfWas[t], i_2 = l.indexOf(t);
+                                                    _h = i_2 >= 0;
+                                                    if (!_h) return [3, 2];
+                                                    return [4, bytes([peek(i_2, 0x2A)])];
                                                 case 1:
-                                                    _h.sent();
-                                                    delete dfWas[id_1];
+                                                    _h = (_j.sent())[0] == w.o.length;
+                                                    _j.label = 2;
+                                                case 2:
+                                                    if (!_h) return [3, 4];
+                                                    return [4, ask(__spreadArray([poke(i_2, 0x6E, w.r)], __read(w.o.flatMap(function (v, g) { return [kpoke(i_2, g, 8, v[0]), kpoke(i_2, g, 12, v[1])]; })), false))];
+                                                case 3:
+                                                    _j.sent();
+                                                    _j.label = 4;
+                                                case 4:
+                                                    delete dfWas[t];
                                                     return [2];
                                             }
                                         });
@@ -10375,50 +10564,45 @@ function dfProg() {
                                     for (_d in _b)
                                         _c.push(_d);
                                     _i = 0;
-                                    _g.label = 1;
-                                case 1:
-                                    if (!(_i < _c.length)) return [3, 4];
-                                    _d = _c[_i];
-                                    if (!(_d in _b)) return [3, 3];
-                                    id_1 = _d;
-                                    return [5, _loop_6(id_1)];
+                                    _g.label = 2;
                                 case 2:
-                                    _g.sent();
-                                    _g.label = 3;
+                                    if (!(_i < _c.length)) return [3, 5];
+                                    _d = _c[_i];
+                                    if (!(_d in _b)) return [3, 4];
+                                    t = _d;
+                                    return [5, _loop_6(t)];
                                 case 3:
+                                    _g.sent();
+                                    _g.label = 4;
+                                case 4:
                                     _i++;
-                                    return [3, 1];
-                                case 4: return [2, "continue"];
-                                case 5:
-                                    want = S.w ? 'RS SQUARE' : 'RS SAW';
-                                    return [4, ask([sx(2)])];
+                                    return [3, 2];
+                                case 5: return [2, "continue"];
                                 case 6:
-                                    m = (_g.sent())[0], n = m[5] | m[6] << 7;
-                                    i = -1;
-                                    for (k = 0; k < n && i < 0; k++)
-                                        if (m.slice(7 + 12 * k, 19 + 12 * k).map(function (c) { return AK[c] || ' '; }).join('').trim() == want)
-                                            i = k;
+                                    want = S.w ? 'RS SQUARE' : 'RS SAW';
+                                    return [4, progs()];
+                                case 7:
+                                    i = (_g.sent()).map(title).indexOf(want);
                                     if (i < 0)
                                         throw Error(want + ' is not in the S2000. It comes from the Rosetta stick at power-on.');
-                                    id = i + ' ' + want;
-                                    if (!!dfWas[id]) return [3, 11];
                                     return [4, bytes([peek(i, 0x2A), peek(i, 0x6E)])];
-                                case 7:
-                                    _e = __read.apply(void 0, [_g.sent(), 2]), g = _e[0], r = _e[1];
-                                    if (!g) return [3, 9];
-                                    return [4, bytes(Array.from({ length: g }, function (_, k) { return [kpeek(i, k, 8), kpeek(i, k, 12)]; }).flat())];
                                 case 8:
-                                    _f = _g.sent();
-                                    return [3, 10];
+                                    _e = __read.apply(void 0, [_g.sent(), 2]), g = _e[0], r = _e[1];
+                                    if (!(!dfWas[want] || dfWas[want].o.length != g)) return [3, 12];
+                                    if (!g) return [3, 10];
+                                    return [4, bytes(Array.from({ length: g }, function (_, k) { return [kpeek(i, k, 8), kpeek(i, k, 12)]; }).flat())];
                                 case 9:
-                                    _f = [];
-                                    _g.label = 10;
+                                    _f = _g.sent();
+                                    return [3, 11];
                                 case 10:
-                                    b_2 = _f;
-                                    dfWas[id] = { i: i, r: r, o: Array.from({ length: g }, function (_, k) { return [b_2[2 * k], b_2[2 * k + 1]]; }) };
+                                    _f = [];
                                     _g.label = 11;
-                                case 11: return [4, ask(__spreadArray([poke(i, 0x6E, Math.round(90 - S.k.sld * 80))], __read(dfWas[id].o.flatMap(function (_, g) { return [kpoke(i, g, 8, Math.round(S.k.trk * 24)), kpoke(i, g, 12, Math.round(S.k.atk * 15))]; })), false))];
-                                case 12:
+                                case 11:
+                                    b_2 = _f;
+                                    dfWas[want] = { r: r, o: Array.from({ length: g }, function (_, k) { return [b_2[2 * k], b_2[2 * k + 1]]; }) };
+                                    _g.label = 12;
+                                case 12: return [4, ask(__spreadArray([poke(i, 0x6E, Math.round(84 * Math.pow(S.k.sld, 1.58)))], __read(dfWas[want].o.flatMap(function (_, g) { return [kpoke(i, g, 8, Math.round(S.k.trk * 24)), kpoke(i, g, 12, Math.round(S.k.atk * 15))]; })), false))];
+                                case 13:
                                     _g.sent();
                                     return [2];
                             }
@@ -10434,10 +10618,10 @@ function dfProg() {
                     _a.label = 5;
                 case 5: return [3, 7];
                 case 6:
-                    e_13 = _a.sent();
+                    e_14 = _a.sent();
                     $('box').hidden = 0;
                     $('list').replaceChildren();
-                    tell(e_13.message, 1);
+                    tell(e_14.message, 1);
                     return [3, 7];
                 case 7:
                     dfBusy = 0;
@@ -13281,7 +13465,7 @@ function scope(T, vs, now) {
     cx.fillStyle = "hsl(".concat(hue, ",70%,70%)");
     cx.font = "700 ".concat(big ? 12 : 10, "px Arial");
     cx.fillText(ch < 0 ? 'ALL' : 'CH ' + (ch + 1), x + 6, y + (big ? 16 : 13));
-    var names = __spreadArray([], __read(new Set(vs.filter(function (v) { return v.lvl > .02; }).sort(function (a, b) { return a.key - b.key; }).map(function (v) { return NAMES[v.key % 12] + (Math.floor(v.key / 12) - 1); }))), false).slice(0, big ? 8 : 3).join(' ');
+    var names = __spreadArray([], __read(new Set(vs.filter(function (v) { return v.lvl > .02; }).sort(function (a, b) { return a.key - b.key; }).map(function (v) { return NAMES[v.key % 12] + (Math.floor(v.key / 12) - 2); }))), false).slice(0, big ? 8 : 3).join(' ');
     cx.fillStyle = '#8fb39c';
     cx.font = "400 ".concat(big ? 11 : 9, "px Consolas,monospace");
     cx.fillText(names, x + (big ? 60 : 6), y + (big ? 16 : h - 6));
@@ -13294,7 +13478,7 @@ function scope(T, vs, now) {
 requestAnimationFrame(draw);
 </script><script src=/rs.js></script></html>
 )WSCOP";
-static const char WEB_MODS[] PROGMEM = R"WMODS(<!doctype html><html lang=en><meta charset=utf-8><script>window.__CSSV=[["body",{"--print":"#121315"}]];window.__TA=["#k"];window.__GF=[[".pick","",[1,1],8],[".quick","",[1,1,1],8],[".quick.q4","",[1,1,1,1],0]];(function () {
+static const char WEB_MODS[] PROGMEM = R"WMODS(<!doctype html><html lang=en><meta charset=utf-8><script>window.__CSSV=[["body",{"--print":"#121315"}]];window.__TA=["#k"];window.__GF=[[".pick","",[1,1],8],[".quick","",[1,1,1],8],[".quick.q4","",[1,1,1,1],0],[".quick.q4","(max-width:350px)",[1,1],0]];(function () {
     var W = window, D = document, O = Object;
     function def(o, n, v) { if (o && !(n in o))
         try {
@@ -14159,7 +14343,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 #s{min-height:22px;margin:10px 0 0;font-weight:500;color:#9d97b8}
 #s.bad{color:#ff9b8a}
 .hint{font-weight:500;color:#9d97b8;font-size:13px;margin:2px 0 6px}
-#mx{display:grid;grid-template-columns:70px repeat(14,1fr);gap:2px;margin-top:6px;font-size:10px;touch-action:manipulation}
+#mx{display:grid;grid-template-columns:70px repeat(14,minmax(0,1fr));gap:2px;margin-top:6px;font-size:10px;touch-action:manipulation}
 #mx span{display:flex;align-items:center;justify-content:center;min-height:30px;color:#9d97b8}
 #mx .d{justify-content:flex-start;font-size:12px;color:#eceaf6;cursor:pointer}
 #mx .t{writing-mode:vertical-rl;-webkit-transform:rotate(180deg);transform:rotate(180deg);min-height:44px;font-size:10px}
@@ -14178,6 +14362,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid 
 input[type=range]{width:100%;height:44px;margin:0;background:rgba(0,0,0,0);accent-color:#6b4be8;touch-action:pan-y}
 .quick{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 .quick.q4{grid-template-columns:repeat(4,1fr)}
+@media(max-width:350px){.quick.q4{grid-template-columns:1fr 1fr}}
 .quick small{display:block;font-weight:500;color:#9d97b8;font-size:12px}
 #k{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;padding:8px 8px calc(8px + 0px);padding:8px 8px calc(8px + env(safe-area-inset-bottom));background:#0d0b15;touch-action:none;-webkit-user-select:none;-webkit-user-select:none;user-select:none}
 #k button{flex:1;padding:0;min-height:62px;background:#eceaf6;color:#15131f;border-radius:5px}
@@ -14222,6 +14407,9 @@ li{border-bottom-color:rgba(0,0,0,0.2)}
 #mx .d{color:#e4e6e8}
 #mx .c{background:#2a2c2f}
 #mx .c.no{background:#1e1f21}
+@media(max-width:460px){header{flex-wrap:wrap}
+h1{flex:1 0 calc(100% - 160px)}
+header a{flex:1;justify-content:center;margin-top:7px}}
 #mx .c i{background:#3ddc84;box-shadow:0 0 6px #3ddc84}
 #mx .c i.n{background:#ffb300;box-shadow:0 0 6px #ffb300}
 #mx .c i.z{background:none;border-color:#e4e6e8;box-shadow:none}
@@ -14271,7 +14459,10 @@ button[aria-pressed=true],details[open] summary,.two .l{color:#121315}
 .quick.q4>*:nth-child(4n+1){width:calc((100% - 0px) * 0.25);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
 .quick.q4>*:nth-child(4n+2){width:calc((100% - 0px) * 0.25);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
 .quick.q4>*:nth-child(4n+3){width:calc((100% - 0px) * 0.25);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
-.quick.q4>*:nth-child(4n+4){width:calc((100% - 0px) * 0.25);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}}</style>
+.quick.q4>*:nth-child(4n+4){width:calc((100% - 0px) * 0.25);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
+@media(max-width:350px){.quick.q4{display:-webkit-flex;display:flex;-webkit-flex-wrap:wrap;flex-wrap:wrap}
+.quick.q4>*:nth-child(2n+1){width:calc((100% - 0px) * 0.5);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}
+.quick.q4>*:nth-child(2n+2){width:calc((100% - 0px) * 0.5);-webkit-flex:none;flex:none;margin-right:0;margin-top:0;margin-left:0}}}</style>
 <header><h1>Mod matrix</h1><span id=rsslot></span><a href="/analog">Analog</a>&nbsp;&nbsp;<a href="/knobs">Knobs</a>&nbsp;&nbsp;<a href="/">Pads</a></header>
 <div class=pick><select id=p aria-label=Program disabled></select><select id=g aria-label=Keygroup disabled></select><button id=u disabled>Undo all</button></div>
 <p id=s role=status>Asking the S2000...</p>
@@ -14404,7 +14595,7 @@ var KN = [['Filter', 'Cutoff', 'k', 7, 0, 99], ['Filter', 'Resonance', 'k', 0x95
     ['LFO 1', 'Wave', 'h', 0x61, 0, 3, 'w'], ['LFO 1', 'Speed', 'h', 0x21, 0, 99], ['LFO 1', 'Depth', 'h', 0x22, 0, 99], ['LFO 1', 'Delay', 'h', 0x23, 0, 99], ['LFO 1', 'Mod wheel', 'h', 0x24, 0, 99],
     ['LFO 2', 'Wave', 'h', 0x62, 0, 3, 'w'], ['LFO 2', 'Speed', 'h', 0x1D, 0, 99], ['LFO 2', 'Depth', 'h', 0x1E, 0, 99], ['LFO 2', 'Delay', 'h', 0x1F, 0, 99]];
 var WAVES = ['Triangle', 'Saw', 'Square', 'Random'];
-var HP = [0x1D, 70], KP = [[7, 1], [0x95, 7]];
+var HP = [0x1D, 70], KP = [[7, 1], [0x95, 11]];
 var sgn = function (v) { return v > 127 ? v - 256 : v; }, byte = function (v) { return v & 255; }, lim = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
 var $ = function (i) { return document.getElementById(i); }, say = function (t, bad) { $('s').textContent = t; $('s').className = bad ? 'bad' : ''; };
 var ch = 0, was = null, now = null, item = 0, busy = 0, want = {}, gen = 0;
@@ -14472,7 +14663,7 @@ var ask = function (ms) { return line = line.catch(function () { return 0; }).th
                     for (r_1 = __values(r), r_1_1 = r_1.next(); !r_1_1.done; r_1_1 = r_1.next()) {
                         m = r_1_1.value;
                         if (m[3] == 0x16 && m[5])
-                            throw Error('The S2000 said no. Was the program deleted? Reload the page.');
+                            throw Error('The S2000 said no.');
                     }
                 }
                 catch (e_2_1) { e_2 = { error: e_2_1 }; }
@@ -14486,18 +14677,62 @@ var ask = function (ms) { return line = line.catch(function () { return 0; }).th
         }
     });
 }); }); };
+var WHO = [3, 40], who = function (m) { return piece(m, WHO[1]).filter(function (_, x) { return x < 13 || x == 39; }) + ''; };
+var okAt = 0;
+function sure() {
+    return __awaiter(this, void 0, void 0, function () {
+        var id, t, at, k, _a;
+        var _this = this;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    if (Date.now() - okAt < 2000)
+                        return [2];
+                    id = now && now.id, t = $('p').selectedOptions[0].text, at = function (i) { return __awaiter(_this, void 0, void 0, function () { var _a; return __generator(this, function (_b) {
+                        switch (_b.label) {
+                            case 0:
+                                _a = who;
+                                return [4, ask([part.apply(void 0, __spreadArray([ch, 0x27, i, 0], __read(WHO), false))])];
+                            case 1: return [2, _a.apply(void 0, [(_b.sent())[0]])];
+                        }
+                    }); }); };
+                    return [4, at(item)];
+                case 1:
+                    if (!((_b.sent()) !== id)) return [3, 5];
+                    return [4, list(t)];
+                case 2:
+                    k = _b.sent();
+                    if (k < 0)
+                        throw Error(bare(t) + " isn't in the S2000 any more.");
+                    _a = __spreadArray([], __read($('p').options), false).filter(function (o) { return o.text == t; }).length != 1;
+                    if (_a) return [3, 4];
+                    return [4, at(k)];
+                case 3:
+                    _a = (_b.sent()) !== id;
+                    _b.label = 4;
+                case 4:
+                    if (_a)
+                        throw Error("The programs in the S2000 have changed. This is what it has now.");
+                    item = k;
+                    _b.label = 5;
+                case 5:
+                    okAt = Date.now();
+                    return [2];
+            }
+        });
+    });
+}
 function readProg(i) {
     return __awaiter(this, void 0, void 0, function () {
-        var s, _a, n, q, k, KP_1, KP_1_1, _b, o, c, b, _loop_2, k;
+        var _a, w, a, s, n, q, k, KP_1, KP_1_1, _b, o, c, b, _loop_2, k;
         var e_4, _c;
         return __generator(this, function (_d) {
             switch (_d.label) {
-                case 0:
-                    s = { h: {}, k: [] };
-                    _a = piece;
-                    return [4, ask([part(ch, 0x27, i, 0, HP[0], HP[1])])];
+                case 0: return [4, ask([part.apply(void 0, __spreadArray([ch, 0x27, i, 0], __read(WHO), false)), part.apply(void 0, __spreadArray([ch, 0x27, i, 0], __read(HP), false))])];
                 case 1:
-                    _a.apply(void 0, [(_d.sent())[0], HP[1]]).forEach(function (v, x) { return s.h[HP[0] + x] = v; });
+                    _a = __read.apply(void 0, [_d.sent(), 2]), w = _a[0], a = _a[1], s = { id: who(w), h: {}, k: [] };
+                    piece(a, HP[1]).forEach(function (v, x) { return s.h[HP[0] + x] = v; });
+                    okAt = Date.now();
                     n = s.h[0x2A], q = [];
                     for (k = 0; k < n; k++)
                         try {
@@ -14558,9 +14793,29 @@ function change(c) {
                 }
                 finally { if (e_5) throw e_5.error; }
             }
-    };
-    if (c.t == 's')
+    }, peak = function () { return now.k.forEach(function (o, i) {
+        var e_6, _a;
+        if (!o[0x9C] && !o[0x9E])
+            try {
+                for (var _b = __values([0x9C, 0x9E]), _c = _b.next(); !_c.done; _c = _b.next()) {
+                    var at = _c.value;
+                    o[at] = 99;
+                    out.push(put(ch, 0x2A, item, i, at, [99]));
+                }
+            }
+            catch (e_6_1) { e_6 = { error: e_6_1 }; }
+            finally {
+                try {
+                    if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+                }
+                finally { if (e_6) throw e_6.error; }
+            }
+    }); };
+    if (c.t == 's') {
         h(RT[c.i][2], c.v);
+        if (c.v == 10)
+            peak();
+    }
     else if (c.t == 'a') {
         var r = RT[c.i];
         r[3] == 'h' ? h(r[4], byte(lim(c.v, -50, 50))) : k(r[4], c.v, -50, 50, 1);
@@ -14637,7 +14892,7 @@ function show() {
 }
 function pump() {
     return __awaiter(this, void 0, void 0, function () {
-        var mine, w, c, before, m, e_6, e_7;
+        var mine, w, c, before, m, e_7, e_8;
         return __generator(this, function (_a) {
             switch (_a.label) {
                 case 0:
@@ -14647,49 +14902,54 @@ function pump() {
                     mine = gen;
                     _a.label = 1;
                 case 1:
-                    _a.trys.push([1, 9, 10, 11]);
+                    _a.trys.push([1, 10, 11, 12]);
                     w = void 0;
                     _a.label = 2;
                 case 2:
-                    if (!(mine == gen && (w = Object.keys(want)[0]) !== undefined)) return [3, 8];
-                    c = want[w], before = copy(now), m = change(c);
-                    if (!m.length) return [3, 6];
-                    _a.label = 3;
+                    if (!(mine == gen && Object.keys(want).length)) return [3, 9];
+                    return [4, sure()];
                 case 3:
-                    _a.trys.push([3, 5, , 6]);
-                    return [4, ask(m)];
-                case 4:
                     _a.sent();
-                    return [3, 6];
+                    if (mine != gen || (w = Object.keys(want)[0]) === undefined)
+                        return [3, 9];
+                    c = want[w], before = copy(now), m = change(c);
+                    if (!m.length) return [3, 7];
+                    _a.label = 4;
+                case 4:
+                    _a.trys.push([4, 6, , 7]);
+                    return [4, ask(m)];
                 case 5:
-                    e_6 = _a.sent();
-                    now = before;
-                    throw e_6;
+                    _a.sent();
+                    return [3, 7];
                 case 6:
+                    e_7 = _a.sent();
+                    now = before;
+                    throw e_7;
+                case 7:
                     if (want[w] === c)
                         delete want[w];
                     if (mine == gen)
                         show();
-                    _a.label = 7;
-                case 7: return [3, 2];
-                case 8:
+                    _a.label = 8;
+                case 8: return [3, 2];
+                case 9:
                     if (mine == gen && was)
                         say('You hear it on the next note. Nothing is saved to disk.');
-                    return [3, 11];
-                case 9:
-                    e_7 = _a.sent();
+                    return [3, 12];
+                case 10:
+                    e_8 = _a.sent();
                     if (mine == gen) {
                         want = {};
-                        say(e_7.message, 1);
+                        say(e_8.message, 1);
                         openProg(1);
                     }
-                    return [3, 11];
-                case 10:
+                    return [3, 12];
+                case 11:
                     busy = 0;
                     if (Object.keys(want).length)
                         pump();
                     return [7];
-                case 11: return [2];
+                case 12: return [2];
             }
         });
     });
@@ -14738,7 +14998,7 @@ QS.forEach(function (f, q) { return $('q' + q).onclick = function () { if (now)
     f(); }; });
 function openProg(quiet) {
     return __awaiter(this, void 0, void 0, function () {
-        var mine, s, e_8;
+        var mine, s, e_9;
         var _a;
         return __generator(this, function (_b) {
             switch (_b.label) {
@@ -14770,9 +15030,9 @@ function openProg(quiet) {
                         say('Select the same program on the S2000 to hear it. The keys below play it.');
                     return [3, 4];
                 case 3:
-                    e_8 = _b.sent();
+                    e_9 = _b.sent();
                     if (mine == gen)
-                        say(e_8.message, 1);
+                        say(e_9.message, 1);
                     return [3, 4];
                 case 4: return [2];
             }
@@ -14781,68 +15041,90 @@ function openProg(quiet) {
 }
 $('p').onchange = function () { return openProg(); };
 $('g').onchange = function () { return show(); };
-$('u').onclick = function () { return __awaiter(void 0, void 0, void 0, function () { var m, e_9; return __generator(this, function (_a) {
+$('u').onclick = function () { return __awaiter(void 0, void 0, void 0, function () { var mine, e_10; return __generator(this, function (_a) {
     switch (_a.label) {
         case 0:
+            mine = gen;
             want = {};
-            m = undoMsgs();
             $('u').disabled = 1;
             _a.label = 1;
         case 1:
-            _a.trys.push([1, 3, , 4]);
-            return [4, ask(m)];
+            _a.trys.push([1, 4, , 5]);
+            return [4, sure()];
         case 2:
+            _a.sent();
+            if (mine != gen)
+                return [2];
+            return [4, ask(undoMsgs())];
+        case 3:
             _a.sent();
             now = copy(was);
             show();
             say('Back to how it was.');
-            return [3, 4];
-        case 3:
-            e_9 = _a.sent();
-            say(e_9.message, 1);
+            return [3, 5];
+        case 4:
+            e_10 = _a.sent();
+            say(e_10.message, 1);
             openProg(1);
-            return [3, 4];
-        case 4: return [2];
+            return [3, 5];
+        case 5: return [2];
     }
 }); }); };
-function start() {
+var bare = function (t) { return t.replace(/^\d+\s+/, ''); };
+function list(t) {
     return __awaiter(this, void 0, void 0, function () {
-        var a, e_10, l, no_1, k, e_11;
-        var _a;
-        return __generator(this, function (_b) {
-            switch (_b.label) {
+        var l, _a, no, o, k;
+        var _b;
+        return __generator(this, function (_c) {
+            switch (_c.label) {
                 case 0:
-                    _b.trys.push([0, 6, , 7]);
-                    a = void 0;
-                    _b.label = 1;
-                case 1:
-                    _b.trys.push([1, 3, , 4]);
+                    _a = names;
                     return [4, ask([msg(ch, 2)])];
-                case 2:
-                    a = _b.sent();
-                    return [3, 4];
-                case 3:
-                    e_10 = _b.sent();
-                    throw /No answer/.test(e_10.message) ? Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.') : e_10;
-                case 4:
-                    l = names(a[0]);
+                case 1:
+                    l = _a.apply(void 0, [(_c.sent())[0]]);
                     if (!l.length)
                         throw Error('No programs in memory yet. Load a sound first.');
                     return [4, ask(l.map(function (_, i) { return part(ch, 0x27, i, 0, 15, 1); }))];
-                case 5:
-                    no_1 = (_b.sent()).map(function (m) { return piece(m, 1)[0] + 1; });
-                    (_a = $('p')).replaceChildren.apply(_a, __spreadArray([], __read(l.map(function (n, i) { return new Option(no_1[i] + '  ' + n, i); })), false));
-                    k = __spreadArray([], __read($('p').options), false).findIndex(function (o) { return o.text == keep('prog'); });
+                case 2:
+                    no = (_c.sent()).map(function (m) { return piece(m, 1)[0] + 1; });
+                    (_b = $('p')).replaceChildren.apply(_b, __spreadArray([], __read(l.map(function (n, i) { return new Option(no[i] + '  ' + n, i); })), false));
+                    o = __spreadArray([], __read($('p').options), false);
+                    k = o.findIndex(function (x) { return x.text == t; });
+                    if (k < 0 && t)
+                        k = o.findIndex(function (x) { return bare(x.text) == bare(t); });
                     $('p').value = Math.max(0, k);
+                    return [2, k];
+            }
+        });
+    });
+}
+function start() {
+    return __awaiter(this, void 0, void 0, function () {
+        var e_11, e_12;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    _a.trys.push([0, 5, , 6]);
+                    _a.label = 1;
+                case 1:
+                    _a.trys.push([1, 3, , 4]);
+                    return [4, list(keep('prog'))];
+                case 2:
+                    _a.sent();
+                    return [3, 4];
+                case 3:
+                    e_11 = _a.sent();
+                    throw /No answer/.test(e_11.message) ? Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.') : e_11;
+                case 4:
                     $('p').disabled = 0;
                     openProg();
-                    return [3, 7];
-                case 6:
-                    e_11 = _b.sent();
-                    say(e_11.message + ' Trying again.', 1);
+                    return [3, 6];
+                case 5:
+                    e_12 = _a.sent();
+                    say(e_12.message + ' Trying again.', 1);
                     setTimeout(start, 3000);
-                    return [3, 7];
-                case 7: return [2];
+                    return [3, 6];
+                case 6: return [2];
             }
         });
     });
@@ -16000,7 +16282,7 @@ var ask = function (ms) { return line = line.catch(function () { return 0; }).th
                     for (r_1 = __values(r), r_1_1 = r_1.next(); !r_1_1.done; r_1_1 = r_1.next()) {
                         m = r_1_1.value;
                         if (m[3] == 0x16 && m[5])
-                            throw Error('The S2000 said no. Was the program deleted? Reload the page.');
+                            throw Error('The S2000 said no.');
                     }
                 }
                 catch (e_2_1) { e_2 = { error: e_2_1 }; }
@@ -16014,18 +16296,62 @@ var ask = function (ms) { return line = line.catch(function () { return 0; }).th
         }
     });
 }); }); };
+var WHO = [3, 40], who = function (m) { return piece(m, WHO[1]).filter(function (_, x) { return x < 13 || x == 39; }) + ''; };
+var okAt = 0;
+function sure() {
+    return __awaiter(this, void 0, void 0, function () {
+        var id, t, at, k, _a;
+        var _this = this;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    if (Date.now() - okAt < 2000)
+                        return [2];
+                    id = now && now.id, t = $('p').selectedOptions[0].text, at = function (i) { return __awaiter(_this, void 0, void 0, function () { var _a; return __generator(this, function (_b) {
+                        switch (_b.label) {
+                            case 0:
+                                _a = who;
+                                return [4, ask([part.apply(void 0, __spreadArray([ch, 0x27, i, 0], __read(WHO), false))])];
+                            case 1: return [2, _a.apply(void 0, [(_b.sent())[0]])];
+                        }
+                    }); }); };
+                    return [4, at(item)];
+                case 1:
+                    if (!((_b.sent()) !== id)) return [3, 5];
+                    return [4, list(t)];
+                case 2:
+                    k = _b.sent();
+                    if (k < 0)
+                        throw Error(bare(t) + " isn't in the S2000 any more.");
+                    _a = __spreadArray([], __read($('p').options), false).filter(function (o) { return o.text == t; }).length != 1;
+                    if (_a) return [3, 4];
+                    return [4, at(k)];
+                case 3:
+                    _a = (_b.sent()) !== id;
+                    _b.label = 4;
+                case 4:
+                    if (_a)
+                        throw Error("The programs in the S2000 have changed. This is what it has now.");
+                    item = k;
+                    _b.label = 5;
+                case 5:
+                    okAt = Date.now();
+                    return [2];
+            }
+        });
+    });
+}
 function readProg(i) {
     return __awaiter(this, void 0, void 0, function () {
-        var s, _a, n, q, k, KP_1, KP_1_1, _b, o, c, b, _loop_2, k;
+        var _a, w, a, s, n, q, k, KP_1, KP_1_1, _b, o, c, b, _loop_2, k;
         var e_4, _c;
         return __generator(this, function (_d) {
             switch (_d.label) {
-                case 0:
-                    s = { h: {}, k: [] };
-                    _a = piece;
-                    return [4, ask([part(ch, 0x27, i, 0, HP[0], HP[1])])];
+                case 0: return [4, ask([part.apply(void 0, __spreadArray([ch, 0x27, i, 0], __read(WHO), false)), part.apply(void 0, __spreadArray([ch, 0x27, i, 0], __read(HP), false))])];
                 case 1:
-                    _a.apply(void 0, [(_d.sent())[0], HP[1]]).forEach(function (v, x) { return s.h[HP[0] + x] = v; });
+                    _a = __read.apply(void 0, [_d.sent(), 2]), w = _a[0], a = _a[1], s = { id: who(w), h: {}, k: [] };
+                    piece(a, HP[1]).forEach(function (v, x) { return s.h[HP[0] + x] = v; });
+                    okAt = Date.now();
                     n = s.h[0x2A], q = [];
                     for (k = 0; k < n; k++)
                         try {
@@ -16088,16 +16414,28 @@ function change(c) {
                 }
                 finally { if (e_5) throw e_5.error; }
             }
-    }, every = function (at, v) { return now.k.forEach(function (o, i) { if (o[at] !== v) {
-        o[at] = v;
-        out.push(put(ch, 0x2A, item, i, at, [v]));
-    } }); };
+    }, peak = function () { return now.k.forEach(function (o, i) {
+        var e_6, _a;
+        if (!o[0x9C] && !o[0x9E])
+            try {
+                for (var _b = __values([0x9C, 0x9E]), _c = _b.next(); !_c.done; _c = _b.next()) {
+                    var at = _c.value;
+                    o[at] = 99;
+                    out.push(put(ch, 0x2A, item, i, at, [99]));
+                }
+            }
+            catch (e_6_1) { e_6 = { error: e_6_1 }; }
+            finally {
+                try {
+                    if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+                }
+                finally { if (e_6) throw e_6.error; }
+            }
+    }); };
     if (c.t == 's') {
         h(IN[c.i][1], c.v);
-        if (c.v == 10 && now.k.some(function (o) { return !o[0x9C] && !o[0x9E]; })) {
-            every(0x9C, 99);
-            every(0x9E, 99);
-        }
+        if (c.v == 10)
+            peak();
     }
     else if (c.t == 'a') {
         var r = IN[c.i];
@@ -16121,7 +16459,7 @@ var undoMsgs = function () {
 };
 function pump() {
     return __awaiter(this, void 0, void 0, function () {
-        var mine, w, c, before, m, e_6, e_7;
+        var mine, w, c, before, m, e_7, e_8;
         return __generator(this, function (_a) {
             switch (_a.label) {
                 case 0:
@@ -16131,49 +16469,54 @@ function pump() {
                     mine = gen;
                     _a.label = 1;
                 case 1:
-                    _a.trys.push([1, 9, 10, 11]);
+                    _a.trys.push([1, 10, 11, 12]);
                     w = void 0;
                     _a.label = 2;
                 case 2:
-                    if (!(mine == gen && (w = Object.keys(want)[0]) !== undefined)) return [3, 8];
-                    c = want[w], before = copy(now), m = change(c);
-                    if (!m.length) return [3, 6];
-                    _a.label = 3;
+                    if (!(mine == gen && Object.keys(want).length)) return [3, 9];
+                    return [4, sure()];
                 case 3:
-                    _a.trys.push([3, 5, , 6]);
-                    return [4, ask(m)];
-                case 4:
                     _a.sent();
-                    return [3, 6];
+                    if (mine != gen || (w = Object.keys(want)[0]) === undefined)
+                        return [3, 9];
+                    c = want[w], before = copy(now), m = change(c);
+                    if (!m.length) return [3, 7];
+                    _a.label = 4;
+                case 4:
+                    _a.trys.push([4, 6, , 7]);
+                    return [4, ask(m)];
                 case 5:
-                    e_6 = _a.sent();
-                    now = before;
-                    throw e_6;
+                    _a.sent();
+                    return [3, 7];
                 case 6:
+                    e_7 = _a.sent();
+                    now = before;
+                    throw e_7;
+                case 7:
                     if (want[w] === c)
                         delete want[w];
                     if (mine == gen)
                         show();
-                    _a.label = 7;
-                case 7: return [3, 2];
-                case 8:
+                    _a.label = 8;
+                case 8: return [3, 2];
+                case 9:
                     if (mine == gen && was)
                         say('You hear it on the next note. Nothing is saved to disk.');
-                    return [3, 11];
-                case 9:
-                    e_7 = _a.sent();
+                    return [3, 12];
+                case 10:
+                    e_8 = _a.sent();
                     if (mine == gen) {
                         want = {};
-                        say(e_7.message, 1);
+                        say(e_8.message, 1);
                         openProg(1);
                     }
-                    return [3, 11];
-                case 10:
+                    return [3, 12];
+                case 11:
                     busy = 0;
                     if (Object.keys(want).length)
                         pump();
                     return [7];
-                case 11: return [2];
+                case 12: return [2];
             }
         });
     });
@@ -16344,7 +16687,7 @@ rig.addEventListener('pointercancel', function () { drag = null; cables(); });
 function show() { document.querySelectorAll('.k').forEach(knobShow); $('u').disabled = !now || !undoMsgs().length; cables(); }
 function openProg(quiet) {
     return __awaiter(this, void 0, void 0, function () {
-        var mine, s, e_8;
+        var mine, s, e_9;
         var _a;
         return __generator(this, function (_b) {
             switch (_b.label) {
@@ -16373,12 +16716,12 @@ function openProg(quiet) {
                     $('g').disabled = s.k.length < 2;
                     show();
                     if (!quiet)
-                        say('Drag a cable from an output to an input. Tap an input to pull its cable.');
+                        say('Drag a cable from an output to an input. Tap an input to pull its cable. To hear it, select this program on the S2000.');
                     return [3, 4];
                 case 3:
-                    e_8 = _b.sent();
+                    e_9 = _b.sent();
                     if (mine == gen)
-                        say(e_8.message, 1);
+                        say(e_9.message, 1);
                     return [3, 4];
                 case 4: return [2];
             }
@@ -16387,68 +16730,90 @@ function openProg(quiet) {
 }
 $('p').onchange = function () { return openProg(); };
 $('g').onchange = function () { return show(); };
-$('u').onclick = function () { return __awaiter(void 0, void 0, void 0, function () { var m, e_9; return __generator(this, function (_a) {
+$('u').onclick = function () { return __awaiter(void 0, void 0, void 0, function () { var mine, e_10; return __generator(this, function (_a) {
     switch (_a.label) {
         case 0:
+            mine = gen;
             want = {};
-            m = undoMsgs();
             $('u').disabled = 1;
             _a.label = 1;
         case 1:
-            _a.trys.push([1, 3, , 4]);
-            return [4, ask(m)];
+            _a.trys.push([1, 4, , 5]);
+            return [4, sure()];
         case 2:
+            _a.sent();
+            if (mine != gen)
+                return [2];
+            return [4, ask(undoMsgs())];
+        case 3:
             _a.sent();
             now = copy(was);
             show();
             say('Back to how it was.');
-            return [3, 4];
-        case 3:
-            e_9 = _a.sent();
-            say(e_9.message, 1);
+            return [3, 5];
+        case 4:
+            e_10 = _a.sent();
+            say(e_10.message, 1);
             openProg(1);
-            return [3, 4];
-        case 4: return [2];
+            return [3, 5];
+        case 5: return [2];
     }
 }); }); };
-function start() {
+var bare = function (t) { return t.replace(/^\d+\s+/, ''); };
+function list(t) {
     return __awaiter(this, void 0, void 0, function () {
-        var a, e_10, l, no_1, k, e_11;
-        var _a;
-        return __generator(this, function (_b) {
-            switch (_b.label) {
+        var l, _a, no, o, k;
+        var _b;
+        return __generator(this, function (_c) {
+            switch (_c.label) {
                 case 0:
-                    _b.trys.push([0, 6, , 7]);
-                    a = void 0;
-                    _b.label = 1;
-                case 1:
-                    _b.trys.push([1, 3, , 4]);
+                    _a = names;
                     return [4, ask([msg(ch, 2)])];
-                case 2:
-                    a = _b.sent();
-                    return [3, 4];
-                case 3:
-                    e_10 = _b.sent();
-                    throw /No answer/.test(e_10.message) ? Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.') : e_10;
-                case 4:
-                    l = names(a[0]);
+                case 1:
+                    l = _a.apply(void 0, [(_c.sent())[0]]);
                     if (!l.length)
                         throw Error('No programs in memory yet. Load a sound first.');
                     return [4, ask(l.map(function (_, i) { return part(ch, 0x27, i, 0, 15, 1); }))];
-                case 5:
-                    no_1 = (_b.sent()).map(function (m) { return piece(m, 1)[0] + 1; });
-                    (_a = $('p')).replaceChildren.apply(_a, __spreadArray([], __read(l.map(function (n, i) { return new Option(no_1[i] + '  ' + n, i); })), false));
-                    k = __spreadArray([], __read($('p').options), false).findIndex(function (o) { return o.text == keep('prog'); });
+                case 2:
+                    no = (_c.sent()).map(function (m) { return piece(m, 1)[0] + 1; });
+                    (_b = $('p')).replaceChildren.apply(_b, __spreadArray([], __read(l.map(function (n, i) { return new Option(no[i] + '  ' + n, i); })), false));
+                    o = __spreadArray([], __read($('p').options), false);
+                    k = o.findIndex(function (x) { return x.text == t; });
+                    if (k < 0 && t)
+                        k = o.findIndex(function (x) { return bare(x.text) == bare(t); });
                     $('p').value = Math.max(0, k);
+                    return [2, k];
+            }
+        });
+    });
+}
+function start() {
+    return __awaiter(this, void 0, void 0, function () {
+        var e_11, e_12;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    _a.trys.push([0, 5, , 6]);
+                    _a.label = 1;
+                case 1:
+                    _a.trys.push([1, 3, , 4]);
+                    return [4, list(keep('prog'))];
+                case 2:
+                    _a.sent();
+                    return [3, 4];
+                case 3:
+                    e_11 = _a.sent();
+                    throw /No answer/.test(e_11.message) ? Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.') : e_11;
+                case 4:
                     $('p').disabled = 0;
                     openProg();
-                    return [3, 7];
-                case 6:
-                    e_11 = _b.sent();
-                    say(e_11.message + ' Trying again.', 1);
+                    return [3, 6];
+                case 5:
+                    e_12 = _a.sent();
+                    say(e_12.message + ' Trying again.', 1);
                     setTimeout(start, 3000);
-                    return [3, 7];
-                case 7: return [2];
+                    return [3, 6];
+                case 6: return [2];
             }
         });
     });
@@ -17450,7 +17815,18 @@ body{margin:0;height:100vh;overflow:hidden;background:#0c0c0d;color:#f0f0ea;font
 <div id=secs></div>
 <div id=keys></div>
 </div>
-<script>var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
+<script>var __assign = (this && this.__assign) || function () {
+    __assign = Object.assign || function(t) {
+        for (var s, i = 1, n = arguments.length; i < n; i++) {
+            s = arguments[i];
+            for (var p in s) if (Object.prototype.hasOwnProperty.call(s, p))
+                t[p] = s[p];
+        }
+        return t;
+    };
+    return __assign.apply(this, arguments);
+};
+var __awaiter = (this && this.__awaiter) || function (thisArg, _arguments, P, generator) {
     function adopt(value) { return value instanceof P ? value : new P(function (resolve) { resolve(value); }); }
     return new (P || (P = Promise))(function (resolve, reject) {
         function fulfilled(value) { try { step(generator.next(value)); } catch (e) { reject(e); } }
@@ -17578,6 +17954,9 @@ var WAVE = [['SAW', 'RS SAW'], ['SQR', 'RS SQUARE'], ['PULSE', 'RS PULSE'], ['TR
 var $ = function (i) { return document.getElementById(i); }, say = function (t, bad) { $('say').textContent = t; $('say').className = bad ? 'bad' : ''; };
 var ch = 0, was = null, now = null, item = 0, busy = 0, want = {}, gen = 0, progs = [], nums = [], last = null, lastT = 0, oct = 48, cho = 1, fxl = null;
 var cc = { 20: 0, 22: 0, 23: 0, 24: 0, 129: 64 };
+var cc0 = __assign({}, cc);
+var fx0 = null, choSent = 0, choT = 0;
+var moved = function () { return choSent || [20, 22, 23, 24].some(function (c) { return cc[c] !== cc0[c]; }); }, canUndo = function () { return !!(now && undoMsgs().length) || !!moved(); };
 var bpm = function () { return 40 + Math.floor(cc[129] * 200 / 127); };
 var copy = function (o) { return JSON.parse(JSON.stringify(o)); }, keep = function (k, v) { try {
     return v === undefined ? localStorage[k] : localStorage[k] = v;
@@ -17642,7 +18021,7 @@ var ask = function (ms) { return line = line.catch(function () { return 0; }).th
                     for (r_1 = __values(r), r_1_1 = r_1.next(); !r_1_1.done; r_1_1 = r_1.next()) {
                         m = r_1_1.value;
                         if (m[3] == 0x16 && m[5])
-                            throw Error('The S2000 said no. Was the program deleted? Reload the page.');
+                            throw Error('The S2000 said no.');
                     }
                 }
                 catch (e_2_1) { e_2 = { error: e_2_1 }; }
@@ -17656,18 +18035,62 @@ var ask = function (ms) { return line = line.catch(function () { return 0; }).th
         }
     });
 }); }); };
+var WHO = [3, 40], who = function (m) { return piece(m, WHO[1]).filter(function (_, x) { return x < 13 || x == 39; }) + ''; };
+var okAt = 0;
+function sure() {
+    return __awaiter(this, void 0, void 0, function () {
+        var id, t, at, k, _a;
+        var _this = this;
+        return __generator(this, function (_b) {
+            switch (_b.label) {
+                case 0:
+                    if (Date.now() - okAt < 2000)
+                        return [2];
+                    id = now && now.id, t = $('p').selectedOptions[0].text, at = function (i) { return __awaiter(_this, void 0, void 0, function () { var _a; return __generator(this, function (_b) {
+                        switch (_b.label) {
+                            case 0:
+                                _a = who;
+                                return [4, ask([part.apply(void 0, __spreadArray([ch, 0x27, i, 0], __read(WHO), false))])];
+                            case 1: return [2, _a.apply(void 0, [(_b.sent())[0]])];
+                        }
+                    }); }); };
+                    return [4, at(item)];
+                case 1:
+                    if (!((_b.sent()) !== id)) return [3, 5];
+                    return [4, list(t)];
+                case 2:
+                    k = _b.sent();
+                    if (k < 0)
+                        throw Error(bare(t) + " isn't in the S2000 any more.");
+                    _a = __spreadArray([], __read($('p').options), false).filter(function (o) { return o.text == t; }).length != 1;
+                    if (_a) return [3, 4];
+                    return [4, at(k)];
+                case 3:
+                    _a = (_b.sent()) !== id;
+                    _b.label = 4;
+                case 4:
+                    if (_a)
+                        throw Error("The programs in the S2000 have changed. This is what it has now.");
+                    item = k;
+                    _b.label = 5;
+                case 5:
+                    okAt = Date.now();
+                    return [2];
+            }
+        });
+    });
+}
 function readProg(i) {
     return __awaiter(this, void 0, void 0, function () {
-        var s, _a, n, q, k, KP_1, KP_1_1, _b, o, c, b, _loop_2, k;
+        var _a, w, a, s, n, q, k, KP_1, KP_1_1, _b, o, c, b, _loop_2, k;
         var e_4, _c;
         return __generator(this, function (_d) {
             switch (_d.label) {
-                case 0:
-                    s = { h: {}, k: [] };
-                    _a = piece;
-                    return [4, ask([part(ch, 0x27, i, 0, HP[0], HP[1])])];
+                case 0: return [4, ask([part.apply(void 0, __spreadArray([ch, 0x27, i, 0], __read(WHO), false)), part.apply(void 0, __spreadArray([ch, 0x27, i, 0], __read(HP), false))])];
                 case 1:
-                    _a.apply(void 0, [(_d.sent())[0], HP[1]]).forEach(function (v, x) { return s.h[HP[0] + x] = v; });
+                    _a = __read.apply(void 0, [_d.sent(), 2]), w = _a[0], a = _a[1], s = { id: who(w), h: {}, k: [] };
+                    piece(a, HP[1]).forEach(function (v, x) { return s.h[HP[0] + x] = v; });
+                    okAt = Date.now();
                     n = s.h[0x2A], q = [];
                     for (k = 0; k < n; k++)
                         try {
@@ -17705,11 +18128,12 @@ var kgs = function () { var g = +$('g').value; return now.k.map(function (_, i) 
 var pv = function (s, id) { var p = P[id], v = p[0] == 'h' ? s.h[p[1]] : kv(s, p[1]); return p[2] < 0 ? sgn(v) : v; };
 var gate = function (s) { return pv(s, 'a1') == 0 && pv(s, 's1') == 99 && pv(s, 'r1') <= 5 && (pv(s, 'a2') || pv(s, 'd2') != 99 || pv(s, 's2') != 99 || pv(s, 'r2') > 5); };
 function change(c) {
+    var e_5, _a, e_6, _b;
     var out = [], h = function (at, v) { if (now.h[at] !== v) {
         now.h[at] = v;
         out.push(put(ch, 0x28, item, 0, at, [v]));
     } }, k = function (at, v, lo, hi) {
-        var e_5, _a;
+        var e_7, _a;
         var f = function (x) { return lo < 0 ? sgn(x) : x; }, d = v - f(kv(now, at));
         if (d)
             try {
@@ -17722,15 +18146,45 @@ function change(c) {
                     }
                 }
             }
-            catch (e_5_1) { e_5 = { error: e_5_1 }; }
+            catch (e_7_1) { e_7 = { error: e_7_1 }; }
             finally {
                 try {
                     if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
                 }
-                finally { if (e_5) throw e_5.error; }
+                finally { if (e_7) throw e_7.error; }
             }
     };
     var p = P[c.id];
+    if (c.id == 'env' && c.v != pv(now, 'env')) {
+        h(0x56, 10);
+        try {
+            for (var _c = __values(kgs()), _d = _c.next(); !_d.done; _d = _c.next()) {
+                var i = _d.value;
+                if (!now.k[i][0x9C] && !now.k[i][0x9E])
+                    try {
+                        for (var _e = (e_6 = void 0, __values([0x9C, 0x9E])), _f = _e.next(); !_f.done; _f = _e.next()) {
+                            var at = _f.value;
+                            now.k[i][at] = 99;
+                            out.push(put(ch, 0x2A, item, i, at, [99]));
+                        }
+                    }
+                    catch (e_6_1) { e_6 = { error: e_6_1 }; }
+                    finally {
+                        try {
+                            if (_f && !_f.done && (_b = _e.return)) _b.call(_e);
+                        }
+                        finally { if (e_6) throw e_6.error; }
+                    }
+            }
+        }
+        catch (e_5_1) { e_5 = { error: e_5_1 }; }
+        finally {
+            try {
+                if (_d && !_d.done && (_a = _c.return)) _a.call(_c);
+            }
+            finally { if (e_5) throw e_5.error; }
+        }
+    }
     p[0] == 'h' ? h(p[1], byte(lim(c.v, p[2], p[3]))) : k(p[1], c.v, p[2], p[3]);
     return out;
 }
@@ -17746,7 +18200,7 @@ var undoMsgs = function () {
 };
 function pump() {
     return __awaiter(this, void 0, void 0, function () {
-        var mine, w, c, before, m, e_6, e_7;
+        var mine, w, c, before, m, e_8, e_9;
         return __generator(this, function (_a) {
             switch (_a.label) {
                 case 0:
@@ -17756,49 +18210,54 @@ function pump() {
                     mine = gen;
                     _a.label = 1;
                 case 1:
-                    _a.trys.push([1, 9, 10, 11]);
+                    _a.trys.push([1, 10, 11, 12]);
                     w = void 0;
                     _a.label = 2;
                 case 2:
-                    if (!(mine == gen && (w = Object.keys(want)[0]) !== undefined)) return [3, 8];
-                    c = want[w], before = copy(now), m = change(c);
-                    if (!m.length) return [3, 6];
-                    _a.label = 3;
+                    if (!(mine == gen && Object.keys(want).length)) return [3, 9];
+                    return [4, sure()];
                 case 3:
-                    _a.trys.push([3, 5, , 6]);
-                    return [4, ask(m)];
-                case 4:
                     _a.sent();
-                    return [3, 6];
+                    if (mine != gen || (w = Object.keys(want)[0]) === undefined)
+                        return [3, 9];
+                    c = want[w], before = copy(now), m = change(c);
+                    if (!m.length) return [3, 7];
+                    _a.label = 4;
+                case 4:
+                    _a.trys.push([4, 6, , 7]);
+                    return [4, ask(m)];
                 case 5:
-                    e_6 = _a.sent();
-                    now = before;
-                    throw e_6;
+                    _a.sent();
+                    return [3, 7];
                 case 6:
+                    e_8 = _a.sent();
+                    now = before;
+                    throw e_8;
+                case 7:
                     if (want[w] === c)
                         delete want[w];
                     if (mine == gen)
                         show();
-                    _a.label = 7;
-                case 7: return [3, 2];
-                case 8:
+                    _a.label = 8;
+                case 8: return [3, 2];
+                case 9:
                     if (mine == gen && was)
                         say('You hear it on the next note. Nothing is saved to disk.');
-                    return [3, 11];
-                case 9:
-                    e_7 = _a.sent();
+                    return [3, 12];
+                case 10:
+                    e_9 = _a.sent();
                     if (mine == gen) {
                         want = {};
-                        say(e_7.message, 1);
+                        say(e_9.message, 1);
                         openProg(1);
                     }
-                    return [3, 11];
-                case 10:
+                    return [3, 12];
+                case 11:
                     busy = 0;
                     if (Object.keys(want).length)
                         pump();
                     return [7];
-                case 11: return [2];
+                case 12: return [2];
             }
         });
     });
@@ -17875,18 +18334,19 @@ function setF(f, v) {
     show();
 }
 var fx = function () { return __awaiter(void 0, void 0, void 0, function () {
-    var r, t, b, l, i;
-    return __generator(this, function (_a) {
-        switch (_a.label) {
+    var r, t, b, l, i, _a, _b, _c, c, i;
+    var e_10, _d;
+    return __generator(this, function (_e) {
+        switch (_e.label) {
             case 0:
                 if (fxl)
                     return [2, fxl];
                 return [4, fetch('/fx?n=all')];
             case 1:
-                r = _a.sent();
+                r = _e.sent();
                 return [4, r.text()];
             case 2:
-                t = _a.sent();
+                t = _e.sent();
                 if (!r.ok)
                     throw Error(t);
                 b = fromHex(t), l = [];
@@ -17894,14 +18354,81 @@ var fx = function () { return __awaiter(void 0, void 0, void 0, function () {
                     l.push(String.fromCharCode.apply(String, __spreadArray([], __read(b.slice(i + 23, i + 31)), false)).replace(/\0/g, '').trim().toUpperCase());
                 if (b[0] != 70 || l.length != b[2])
                     throw Error('The S2000 is busy');
+                if (!fx0) {
+                    fx0 = { on: b[1], of: b[2], k: [[103, b[3], 0, 99], [104, b[8] | b[9] << 8, 25, 200], [105, b[4], 0, b[5]], [106, b[10] | b[11] << 8, 10, 400]] };
+                    try {
+                        for (_a = __values([[20, 12], [22, 14], [23, 15], [24, 16]]), _b = _a.next(); !_b.done; _b = _a.next()) {
+                            _c = __read(_b.value, 2), c = _c[0], i = _c[1];
+                            if (cc[c] === cc0[c])
+                                cc[c] = cc0[c] = b[i];
+                        }
+                    }
+                    catch (e_10_1) { e_10 = { error: e_10_1 }; }
+                    finally {
+                        try {
+                            if (_b && !_b.done && (_d = _a.return)) _d.call(_a);
+                        }
+                        finally { if (e_10) throw e_10.error; }
+                    }
+                    fxl = l;
+                    lamp0();
+                }
                 return [2, fxl = l];
         }
     });
 }); };
+var CHT = [0, 54, 71, 25], CHR = [0, 29, 51, 127], knob = function (x, lo, hi) { return lo + Math.floor(x * (hi - lo) / 127); };
 var fxOn = -1;
+var lamp0 = function () { fxOn = !fx0.on ? 0 : fxl[fx0.on] == 'JUNO' && CHR.findIndex(function (r, m) { return m && knob(r, 10, 400) == fx0.k[3][1]; }) || -1; if (fxOn > 0)
+    cho = fxOn; };
+function ctlBack() {
+    var e_11, _a;
+    clearTimeout(choT);
+    try {
+        for (var _b = __values([20, 22, 23, 24]), _c = _b.next(); !_c.done; _c = _b.next()) {
+            var c = _c.value;
+            if (cc[c] !== cc0[c])
+                tx(0xB0, c, cc[c] = cc0[c]);
+        }
+    }
+    catch (e_11_1) { e_11 = { error: e_11_1 }; }
+    finally {
+        try {
+            if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+        }
+        finally { if (e_11) throw e_11.error; }
+    }
+    if (!choSent)
+        return;
+    choSent = 0;
+    lamp0();
+    tx(0xB0, 102, Math.ceil(fx0.on * 128 / fx0.of));
+    choT = setTimeout(function () {
+        var e_12, _a;
+        var _loop_3 = function (c, v, lo, hi) {
+            if (hi > lo) {
+                var x = Math.floor((v - lo) * 127 / (hi - lo)), off = function (x) { return Math.abs(knob(x, lo, hi) - v); };
+                tx(0xB0, c, off(x + 1) < off(x) ? x + 1 : x);
+            }
+        };
+        try {
+            for (var _b = __values(fx0.k), _c = _b.next(); !_c.done; _c = _b.next()) {
+                var _d = __read(_c.value, 4), c = _d[0], v = _d[1], lo = _d[2], hi = _d[3];
+                _loop_3(c, v, lo, hi);
+            }
+        }
+        catch (e_12_1) { e_12 = { error: e_12_1 }; }
+        finally {
+            try {
+                if (_c && !_c.done && (_a = _b.return)) _a.call(_b);
+            }
+            finally { if (e_12) throw e_12.error; }
+        }
+    }, 700);
+}
 function chorus(m) {
     return __awaiter(this, void 0, void 0, function () {
-        var l, k, T_1, R_1, e_8;
+        var l, k, e_13;
         return __generator(this, function (_a) {
             switch (_a.label) {
                 case 0:
@@ -17911,18 +18438,19 @@ function chorus(m) {
                     l = _a.sent(), k = m ? l.indexOf('JUNO') : 0;
                     if (k < 0)
                         return [2, say('This S2000 has no JUNO effect (Rosetta 0.27+).', 1)];
+                    clearTimeout(choT);
+                    choSent = 1;
                     tx(0xB0, 102, Math.ceil(k * 128 / l.length));
                     fxOn = m;
                     if (m) {
                         cho = m;
-                        T_1 = [0, 54, 71, 25], R_1 = [0, 29, 51, 127];
-                        setTimeout(function () { tx(0xB0, 103, 103); tx(0xB0, 104, T_1[m]); tx(0xB0, 106, R_1[m]); }, 700);
+                        choT = setTimeout(function () { tx(0xB0, 103, 103); tx(0xB0, 104, CHT[m]); tx(0xB0, 106, CHR[m]); }, 700);
                     }
                     show();
                     return [3, 3];
                 case 2:
-                    e_8 = _a.sent();
-                    say(e_8.message, 1);
+                    e_13 = _a.sent();
+                    say(e_13.message, 1);
                     return [3, 3];
                 case 3: return [2];
             }
@@ -18004,7 +18532,7 @@ $('mp').onpointerdown = function (e) { e.preventDefault(); mode(1); };
 var arp = 0, arpR = 1, hold = 0, aCur = -1, aIdx = 0, aDir = 1, aT = null, aNext = 0;
 var aset = new Set();
 function arpTick() {
-    var e_9, _a;
+    var e_14, _a;
     aT = null;
     if (!(jup && arp && aset.size)) {
         aIdx = 0;
@@ -18014,18 +18542,18 @@ function arpTick() {
     var b = __spreadArray([], __read(aset), false).sort(function (x, y) { return x - y; }), L = [];
     for (var o = 0; o < arpR; o++)
         try {
-            for (var b_2 = (e_9 = void 0, __values(b)), b_2_1 = b_2.next(); !b_2_1.done; b_2_1 = b_2.next()) {
+            for (var b_2 = (e_14 = void 0, __values(b)), b_2_1 = b_2.next(); !b_2_1.done; b_2_1 = b_2.next()) {
                 var n_1 = b_2_1.value;
                 if (n_1 + 12 * o <= 127)
                     L.push(n_1 + 12 * o);
             }
         }
-        catch (e_9_1) { e_9 = { error: e_9_1 }; }
+        catch (e_14_1) { e_14 = { error: e_14_1 }; }
         finally {
             try {
                 if (b_2_1 && !b_2_1.done && (_a = b_2.return)) _a.call(b_2);
             }
-            finally { if (e_9) throw e_9.error; }
+            finally { if (e_14) throw e_14.error; }
         }
     var m = L.length, step = 60000 / (bpm() * 4);
     if (arp == 4)
@@ -18103,7 +18631,7 @@ function show() {
     document.querySelectorAll('[data-ar]').forEach(function (b) { return b.classList.toggle('on', arpR == +b.dataset.ar); });
     if ($('hold'))
         $('hold').classList.toggle('on', !!hold);
-    $('u').disabled = !now || !undoMsgs().length;
+    $('u').disabled = !canUndo();
     if (jup)
         return;
     var g = now && gate(now);
@@ -18111,13 +18639,12 @@ function show() {
     $('vgate').classList.toggle('on', !!g);
     document.querySelectorAll('[data-c]').forEach(function (b) { var i = +b.dataset.c; b.classList.toggle('on', fxOn >= 0 && (i ? fxOn == i && cho == i : fxOn == 0)); b.classList.toggle('dim', !fxl || (i && fxl.indexOf('JUNO') < 0)); });
     $('chn').textContent = !fxl ? 'asking the S2000 for its effects...' : fxl.indexOf('JUNO') < 0 ? 'this S2000 has no JUNO effect (Rosetta 0.27+)' : "Rosetta's JUNO effect: one BBD-style line, L = +wet, R = -wet";
-    $('u').disabled = !now || !undoMsgs().length;
 }
 setInterval(function () { if (last && Date.now() - lastT > 2400 && Date.now() - lastT < 3200)
     show(); }, 400);
 function openProg(quiet) {
     return __awaiter(this, void 0, void 0, function () {
-        var mine, s, e_10;
+        var mine, s, e_15;
         var _a;
         return __generator(this, function (_b) {
             switch (_b.label) {
@@ -18147,12 +18674,12 @@ function openProg(quiet) {
                     $('g').disabled = s.k.length < 2;
                     show();
                     if (!quiet)
-                        say('Slide the faders; you hear it on the next note. WAVE picks an RS program.');
+                        say('Slide the faders. You hear it on the next note if the S2000 plays this program: select it there, or tap a WAVE.');
                     return [3, 4];
                 case 3:
-                    e_10 = _b.sent();
+                    e_15 = _b.sent();
                     if (mine == gen)
-                        say(e_10.message, 1);
+                        say(e_15.message, 1);
                     return [3, 4];
                 case 4: return [2];
             }
@@ -18161,67 +18688,98 @@ function openProg(quiet) {
 }
 $('p').onchange = function () { return openProg(); };
 $('g').onchange = function () { return show(); };
-$('u').onclick = function () { return __awaiter(void 0, void 0, void 0, function () { var m, e_11; return __generator(this, function (_a) {
+$('u').onclick = function () { return __awaiter(void 0, void 0, void 0, function () { var mine, e_16; return __generator(this, function (_a) {
     switch (_a.label) {
         case 0:
+            if (moved() && !(ws && ws.readyState == 1))
+                return [2, say('The panel is gone. Try again in a moment.', 1)];
+            mine = gen;
             want = {};
-            m = undoMsgs();
+            ctlBack();
             $('u').disabled = 1;
             _a.label = 1;
         case 1:
-            _a.trys.push([1, 3, , 4]);
-            return [4, ask(m)];
+            _a.trys.push([1, 5, , 6]);
+            if (!(now && undoMsgs().length)) return [3, 4];
+            return [4, sure()];
         case 2:
             _a.sent();
+            if (mine != gen)
+                return [2];
+            return [4, ask(undoMsgs())];
+        case 3:
+            _a.sent();
             now = copy(was);
+            _a.label = 4;
+        case 4:
             show();
             say('Back to how it was.');
-            return [3, 4];
-        case 3:
-            e_11 = _a.sent();
-            say(e_11.message, 1);
+            return [3, 6];
+        case 5:
+            e_16 = _a.sent();
+            say(e_16.message, 1);
             openProg(1);
-            return [3, 4];
-        case 4: return [2];
+            return [3, 6];
+        case 6: return [2];
     }
 }); }); };
-function start() {
+var bare = function (t) { return t.replace(/^\d+\s+/, ''); };
+function list(t) {
     return __awaiter(this, void 0, void 0, function () {
-        var a, e_12, l, k, e_13;
-        var _a;
-        return __generator(this, function (_b) {
-            switch (_b.label) {
+        var l, _a, o, k;
+        var _b;
+        return __generator(this, function (_c) {
+            switch (_c.label) {
                 case 0:
-                    _b.trys.push([0, 6, , 7]);
-                    a = void 0;
-                    _b.label = 1;
-                case 1:
-                    _b.trys.push([1, 3, , 4]);
+                    _a = names;
                     return [4, ask([msg(ch, 2)])];
-                case 2:
-                    a = _b.sent();
-                    return [3, 4];
-                case 3:
-                    e_12 = _b.sent();
-                    throw /No answer/.test(e_12.message) ? Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.') : e_12;
-                case 4:
-                    l = names(a[0]);
+                case 1:
+                    l = _a.apply(void 0, [(_c.sent())[0]]);
                     if (!l.length)
                         throw Error('No programs in memory yet. Load a sound first.');
                     return [4, ask(l.map(function (_, i) { return part(ch, 0x27, i, 0, 15, 1); }))];
-                case 5:
-                    nums = (_b.sent()).map(function (m) { return piece(m, 1)[0] + 1; });
+                case 2:
+                    nums = (_c.sent()).map(function (m) { return piece(m, 1)[0] + 1; });
                     progs = l;
-                    (_a = $('p')).replaceChildren.apply(_a, __spreadArray([], __read(l.map(function (n, i) { return new Option(nums[i] + '  ' + n, i); })), false));
-                    k = __spreadArray([], __read($('p').options), false).findIndex(function (o) { return o.text == keep('prog'); });
+                    (_b = $('p')).replaceChildren.apply(_b, __spreadArray([], __read(l.map(function (n, i) { return new Option(nums[i] + '  ' + n, i); })), false));
+                    o = __spreadArray([], __read($('p').options), false);
+                    k = o.findIndex(function (x) { return x.text == t; });
+                    if (k < 0 && t)
+                        k = o.findIndex(function (x) { return bare(x.text) == bare(t); });
                     $('p').value = Math.max(0, k);
+                    return [2, k];
+            }
+        });
+    });
+}
+function start() {
+    return __awaiter(this, void 0, void 0, function () {
+        var e_17, e_18;
+        return __generator(this, function (_a) {
+            switch (_a.label) {
+                case 0:
+                    _a.trys.push([0, 6, , 7]);
+                    return [4, fx().catch(function () { return 0; })];
+                case 1:
+                    _a.sent();
+                    _a.label = 2;
+                case 2:
+                    _a.trys.push([2, 4, , 5]);
+                    return [4, list(keep('prog'))];
+                case 3:
+                    _a.sent();
+                    return [3, 5];
+                case 4:
+                    e_17 = _a.sent();
+                    throw /No answer/.test(e_17.message) ? Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.') : e_17;
+                case 5:
                     $('p').disabled = 0;
                     openProg();
                     fx().then(show, function () { return 0; });
                     return [3, 7];
                 case 6:
-                    e_13 = _b.sent();
-                    say(e_13.message + ' Trying again.', 1);
+                    e_18 = _a.sent();
+                    say(e_18.message + ' Trying again.', 1);
                     setTimeout(start, 3000);
                     return [3, 7];
                 case 7: return [2];
@@ -18238,7 +18796,7 @@ var arpOn = function () { return jup && arp; };
 (function keys() {
     var K = $('keys'), W = 15, bw = 100 / W;
     var wi = 0;
-    var _loop_3 = function (i) {
+    var _loop_4 = function (i) {
         var blk = [1, 3, 6, 8, 10].includes(i % 12), b = document.createElement('button');
         if (blk) {
             b.className = 'bk';
@@ -18280,7 +18838,7 @@ var arpOn = function () { return jup && arp; };
         K.append(b);
     };
     for (var i = 0; i < 25; i++) {
-        _loop_3(i);
+        _loop_4(i);
     }
 })();
 addEventListener('blur', allOff);

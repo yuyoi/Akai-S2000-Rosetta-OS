@@ -45,6 +45,8 @@ input[type=checkbox]{accent-color:#121315}
 li{border-bottom-color:#0003}#bar{background:#0b0c0d;box-shadow:inset 0 1px 2px #000,0 1px 0 #fff}#bar b{background:linear-gradient(90deg,#1fca4f,#a8ffbf)}
 /* the keys at the bottom: a black strip, white keys, a red lamp when played */
 #k{max-width:none;background:#141516;box-shadow:0 -1px 0 #fff}
+/* a very small phone: the links get a row of their own, as on /mods */
+@media(max-width:350px){header{flex-wrap:wrap}h1{flex:1 0 calc(100% - 160px)}header a{flex:1;justify-content:center;margin-top:7px}}
 #k button{color:#121315;background:linear-gradient(#fff,#e6e8ea 80%,#c9cdd1);box-shadow:inset 0 -3px 0 #b3b8bd,0 0 0 1px #000;border-radius:0 0 4px 4px}
 #k button.d{color:#fff;background:linear-gradient(#ffb3bd,#ff2d46);box-shadow:0 0 0 1px #000,0 0 12px 2px #ff2d4699}
 /* the mod matrix on black glass, LED dots */
@@ -118,15 +120,20 @@ let line=Promise.resolve();                                            // one re
 const ask=ms=>line=line.catch(()=>0).then(async()=>{const r=[];for(let i=0;i<ms.length;i+=24){const p=ms.slice(i,i+24);
  const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);let a,x;try{a=await fetch('/sx',{method:'POST',headers:{'Content-Type':'text/plain'},body:toHex(p.flat()),signal:c.signal});x=await a.text()}catch(e){throw Error('The panel is gone')}finally{clearTimeout(t)}
  if(!a.ok)throw Error(x);const s=split(fromHex(x));if(s.length!=p.length)throw Error('An answer is missing');r.push(...s)}
- for(const m of r)if(m[3]==0x16&&m[5])throw Error('The S2000 said no. Was the program deleted? Reload the page.');return r});
-async function read(i){const a=await ask([...HR.map(([o,n])=>part(ch,0x27,i,0,o,n))]),s={h:{},k:[]};HR.forEach(([o,n],j)=>piece(a[j],n).forEach((v,x)=>s.h[o+x]=v));
+ for(const m of r)if(m[3]==0x16&&m[5])throw Error('The S2000 said no.');return r});
+// Who it is: name, number, keygroups. Its place in the S2000's list changes with every load and every deleted program, and a place past the end answers with the LAST one: look before a change.
+const WHO=[3,40],who=m=>piece(m,WHO[1]).filter((_,x)=>x<13||x==39)+'';let okAt=0;
+async function sure(){if(Date.now()-okAt<2000)return;const id=now&&now.id,t=$('p').selectedOptions[0].text,at=async i=>who((await ask([part(ch,0x27,i,0,...WHO)]))[0]);
+ if(await at(item)!==id){const k=await list(t);if(k<0)throw Error(bare(t)+" isn't in the S2000 any more.");if([...$('p').options].filter(o=>o.text==t).length!=1||await at(k)!==id)throw Error("The programs in the S2000 have changed. This is what it has now.");item=k}
+ okAt=Date.now()}
+async function read(i){const[w,...a]=await ask([WHO,...HR].map(([o,n])=>part(ch,0x27,i,0,o,n))),s={id:who(w),h:{},k:[]};okAt=Date.now();HR.forEach(([o,n],j)=>piece(a[j],n).forEach((v,x)=>s.h[o+x]=v));
  const n=s.h[42],q=[];for(let k=0;k<n;k++)for(const[o,c]of KR)q.push(part(ch,0x29,i,k,o,c));const b=await ask(q);
  for(let k=0;k<n;k++){s.k[k]={};KR.forEach(([o,c],j)=>piece(b[k*KR.length+j],c).forEach((v,x)=>s.k[k][o+x]=v))}return s}
 const kg=()=>+$('g').value,val=(s,f)=>sgn(f[2]=='h'?s.h[f[3]]:s.k[Math.max(0,kg())][f[3]],f),sign=(v,f)=>f[4]<0&&v>0?'+'+v:''+v;
 function show(){F.forEach((f,i)=>{const r=$('r'+i),v=val(now,f);if(want[i]===undefined)r.value=v;r.nextSibling.value=sign(+r.value,f);r.parentNode.classList.toggle('new',+r.value!=val(was,f));r.disabled=0});
  $('u').disabled=!undo(0,0,was,now).length;$('w').disabled=$('m').disabled=0}
 let h='';F.forEach((f,i)=>{if(!i||F[i-1][0]!=f[0])h+=`<h2>${f[0]}</h2>`;h+=`<div class=f><label for=r${i}>${f[1]}</label><input type=range id=r${i} min=${f[4]} max=${f[5]} disabled><output></output></div>`});$('f').innerHTML=h;
-async function pump(){if(busy)return;busy=1;const mine=gen;try{for(let i;mine==gen&&(i=Object.keys(want)[0])!==undefined;){const v=want[i],before=copy(now),m=change(ch,item,was,now,F[i],v,kg());
+async function pump(){if(busy)return;busy=1;const mine=gen;try{for(let i;mine==gen&&Object.keys(want).length;){await sure();if(mine!=gen||(i=Object.keys(want)[0])===undefined)break;const v=want[i],before=copy(now),m=change(ch,item,was,now,F[i],v,kg());
   if(m.length)try{await ask(m)}catch(e){now=before;throw e}if(want[i]===v)delete want[i];if(mine==gen)show()}if(mine==gen&&was)say('You hear a change on the next note. Nothing is saved to disk.')}
  catch(e){if(mine==gen){want={};say(e.message,1);open(1)}}finally{busy=0;if(Object.keys(want).length)pump()}}
 F.forEach((f,i)=>$('r'+i).oninput=()=>{want[i]=+$('r'+i).value;$('r'+i).nextSibling.value=sign(want[i],f);pump()});
@@ -136,19 +143,21 @@ async function open(quiet){const mine=++gen;want={};item=+$('p').value;keep('pro
  catch(e){if(mine==gen)say(e.message,1)}}
 const keep=(k,v)=>{try{return v===undefined?localStorage[k]:localStorage[k]=v}catch(e){}};
 $('p').onchange=()=>open();$('g').onchange=()=>show();
-$('u').onclick=async()=>{want={};const m=undo(ch,item,was,now);$('u').disabled=1;try{await ask(m);now=copy(was);show();say('Back to how it was.')}catch(e){say(e.message,1);open(1)}};
+$('u').onclick=async()=>{const mine=gen;want={};$('u').disabled=1;try{await sure();if(mine!=gen)return;await ask(undo(ch,item,was,now));now=copy(was);show();say('Back to how it was.')}catch(e){say(e.message,1);open(1)}};
 // ---- sounds kept on this phone. Picking one puts it on the open program; while it is picked, the button deletes it.
 const saved=()=>{try{const o=JSON.parse(keep('sounds')||'{}');return o&&typeof o=='object'?o:{}}catch(e){return{}}};
 function picked(n){const l=Object.keys(saved()).sort((a,b)=>a.localeCompare(b));$('m').replaceChildren(new Option(l.length?'Saved sounds':'No saved sounds',''),...l.map(x=>new Option(x,x)));$('m').value=l.includes(n)?n:'';
  const x=!!$('m').value;$('w').textContent=x?'Delete saved':'Save sound';$('w').classList.toggle('x',x)}
-$('m').onchange=async()=>{const n=$('m').value;picked(n);if(!n)return;const p=saved()[n];if(!fits(p))return say('That saved sound is damaged.',1);want={};const mine=gen,before=copy(now),m=recall(ch,item,now,p);$('m').disabled=$('w').disabled=1;
- try{await ask(m);if(mine!=gen)return;show();say(n+' is on this program now. Undo all takes it back.')}catch(e){if(mine==gen){now=before;say(e.message,1);open(1)}}};
+$('m').onchange=async()=>{const n=$('m').value;picked(n);if(!n)return;const p=saved()[n];if(!fits(p))return say('That saved sound is damaged.',1);want={};const mine=gen,before=copy(now);$('m').disabled=$('w').disabled=1;
+ try{await sure();if(mine!=gen)return;await ask(recall(ch,item,now,p));if(mine!=gen)return;show();say(n+' is on this program now. Undo all takes it back.')}catch(e){if(mine==gen){now=before;say(e.message,1);open(1)}}};
 $('w').onclick=()=>{const o=saved(),n=$('m').value;if(n){delete o[n];keep('sounds',JSON.stringify(o));picked('');return say(n+' is deleted from this phone.')}
  let x=prompt('Name for this sound',$('p').selectedOptions[0].text.replace(/^\d+\s+/,''));x=x&&x.trim().slice(0,24);if(!x)return;if(x in o&&!confirm('Replace '+x+'?'))return;
  Object.defineProperty(o,x,{value:grab(now),enumerable:true,configurable:true,writable:true});const t=JSON.stringify(o);keep('sounds',t);if(keep('sounds')!==t)return say('This phone has no room to save it.',1);picked(x);say(x+' is saved on this phone.')};
-async function start(){try{let a;try{a=await ask([msg(ch,2)])}catch(e){throw/No answer/.test(e.message)?Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.'):e}
-  const l=names(a[0]);if(!l.length)throw Error('No programs in memory yet. Load a sound first.');const no=(await ask(l.map((_,i)=>part(ch,0x27,i,0,15,1)))).map(m=>piece(m,1)[0]+1);
-  $('p').replaceChildren(...l.map((n,i)=>new Option(no[i]+'  '+n,i)));const k=[...$('p').options].findIndex(o=>o.text==keep('prog'));$('p').value=Math.max(0,k);$('p').disabled=0;open()}
+const bare=t=>t.replace(/^\d+\s+/,'');
+// the S2000's programs into the menu. t = the one to pick: by number and name, else by name. -1 = it isn't there, the first one is picked
+async function list(t){const l=names((await ask([msg(ch,2)]))[0]);if(!l.length)throw Error('No programs in memory yet. Load a sound first.');const no=(await ask(l.map((_,i)=>part(ch,0x27,i,0,15,1)))).map(m=>piece(m,1)[0]+1);
+ $('p').replaceChildren(...l.map((n,i)=>new Option(no[i]+'  '+n,i)));const o=[...$('p').options];let k=o.findIndex(x=>x.text==t);if(k<0&&t)k=o.findIndex(x=>bare(x.text)==bare(t));$('p').value=Math.max(0,k);return k}
+async function start(){try{try{await list(keep('prog'))}catch(e){throw/No answer/.test(e.message)?Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.'):e}$('p').disabled=0;open()}
  catch(e){say(e.message+' Trying again.',1);setTimeout(start,3000)}}
 // ---- the effect. group, label, CC, byte of /fx's answer, lowest, highest (none = the CC's own 0-127, 0 = a switch)
 const X=[['Effect','Wet',103,3,0,99],['Effect','Time',104,8,25,200],['Effect','Feedback',105,4,0,'fb'],['Effect','Speed',106,10,10,400],['Effect','Input',107,6,0,99],['Effect','Wild',108,7,0,0],
@@ -179,13 +188,13 @@ async function guest(e){const all=[...$('gl').children];all.forEach(b=>b.disable
   keep('slot',s);hot=Date.now();cc[102]=Math.ceil((N-ng+s)*128/N);xnames=null;gsay(e.n+' is on. It stays in the list until the S2000 is switched off.');setTimeout(xload,700)}
  catch(x){gsay(x.message,1)}finally{all.forEach(b=>b.disabled=0)}}
 LIB.forEach(e=>{const b=document.createElement('button');b.innerHTML=`${e.n}<br><small style="font-weight:500;color:#3a3d41">${e.t}</small>`;b.onclick=()=>guest(e);$('gl').append(b)});
-function show2(t){tab=t;keep('tab',t);$('snd').hidden=t!='s';$('fx').hidden=t!='x';$('ts').setAttribute('aria-pressed',t=='s');$('tx').setAttribute('aria-pressed',t=='x');if(t=='x')xload()}
+function show2(t){tab=t;keep('ktab',t);$('snd').hidden=t!='s';$('fx').hidden=t!='x';$('ts').setAttribute('aria-pressed',t=='s');$('tx').setAttribute('aria-pressed',t=='x');if(t=='x')xload()}
 $('ts').onclick=()=>show2('s');$('tx').onclick=()=>show2('x');
 // ---- one octave, so you can hear it
 let ws;const held={},mc=()=>Math.max(0,Math.min(15,+(keep('ch')||0))),tx=(s,n,v)=>{if(ws&&ws.readyState==1)ws.send(new Uint8Array([s|mc(),n,v]))};
 (function go(){try{ws=new WebSocket('ws://'+location.hostname+':81/');ws.onclose=()=>setTimeout(go,1500)}catch(e){}})();
 ['C','D','E','F','G','A','B','C'].forEach((t,i)=>{const b=document.createElement('button'),n=60+[0,2,4,5,7,9,11,12][i];b.textContent=t;$('k').append(b);const off=()=>{if(held[i]){held[i]=0;tx(0x80,n,0);b.classList.remove('d')}};
  b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);held[i]=1;tx(0x90,n,100);b.classList.add('d')};b.onpointerup=b.onpointercancel=off;addEventListener('blur',off)});$('k').oncontextmenu=e=>e.preventDefault();
-if(keep('tab')=='x')show2('x');
+if(keep('ktab')=='x')show2('x');
 start();
 </script><script src=/rs.js></script></html>)HTML";

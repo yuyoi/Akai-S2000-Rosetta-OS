@@ -110,7 +110,7 @@ K.forEach(([name,key,def,text,box],i)=>{const d=el('div','k'+(i==6||i==7?' big':
 $('wave').onclick=()=>{S.w^=1;waves();live();save();pick()};const waves=()=>$('wave').setAttribute('aria-checked',!!S.w);
 // ---- DEVILFISH (OG SYSTEMs): the well-known 303 mod as an option; CLASSIC = the 303 as it was. Its drawer drops down over the scope and knobs.
 // ACC DECAY = accents get their own decay (on the S2000: CC 75 just before each note, sent by the panel's clock, bass.h).
-// SLIDE = glide time (on the S2000: the RS program's portamento rate +6Eh, higher = faster; 40 = about 0.1 s an octave, as CLASSIC).
+// SLIDE = glide time (on the S2000: the RS program's portamento rate +6Eh, higher = SLOWER: 0 = 0.06 s an octave, 40 = 0.1 s, as CLASSIC, 84 = 0.35 s: the Devil Fish's range).
 // SOFT ATK = a softer start on notes without accent (on the S2000: ENV1 attack, so every note). TRACK = how much the cutoff follows the notes
 // (filter key track 0-24; the middle = 12 = 1:1, what the RS programs have). DRIVE = overdrive on this phone only (the S2000 has its own DRIVE effect). S2000 values: emulator only, not heard yet.
 function devil(on){S.df=on?1:0;lampDF();delete sent[75];live();save();toPanel();dfProg()}
@@ -179,10 +179,11 @@ function play(i,t,d){const p=pat(),s=p.n[i],n=LOW+s.p+12*s.o+semi(),hold=s.s||af
 let gap=1e9,busy=0;const look=()=>gap=Math.min(gap,performance.now()-ac.currentTime*1000);
 const run=()=>{look();knobs();while(next<ac.currentTime+.12){const d=15/bpm(S.k.bpm);if(pos>=pat().len)pos=0;play(pos,next,d);next+=d;pos++}};
 const runs=v=>{$('play').setAttribute('aria-pressed',!!v);$('play').querySelector('.led').classList.toggle('on',!!v);lit($('play'),[!!v])},lamp=i=>{at=i;cell.forEach((x,k)=>{x.led.classList.toggle('on',k==i);x.led.parentNode.classList.toggle('now',k==i)});notes()};
-async function start(){if(S.out&&up){if(timer)return;for(const c in sent)delete sent[c];held=null;sentLine='';timer=setInterval(knobs,25);knobs();toPanel();ws.send('bplay');runs(1);return}   // the S2000: the panel keeps time (bass.h)
+async function start(){if(S.out&&up){if(timer)return;for(const c in sent)delete sent[c];held=null;sentLine='';timer=setInterval(knobs,25);knobs();toPanel();ws.send('bplay');mine(2);runs(1);return}   // the S2000: the panel keeps time (bass.h)
  if(busy)return;busy=1;if(!ac)wire();await ac.resume();gap=1e9;for(let i=0;i<12;i++){look();await new Promise(r=>setTimeout(r,5))}busy=0;if(document.hidden)return;live();pos=0;tied=null;marks=[];next=ac.currentTime+.06;timer=setInterval(run,25);run();runs(1)}
-function stop(){clearInterval(timer);timer=0;jobs.forEach(clearTimeout);jobs.clear();if(S.out&&up)ws.send('bstop');for(const c in sent)delete sent[c];held=null;if(ac){amp.gain.cancelScheduledValues(0);amp.gain.setTargetAtTime(0,ac.currentTime,.01);for(const f of[f1,f2,osc])f.frequency.cancelScheduledValues(0)}marks=[];lamp(-1);runs(0)}
-$('play').onclick=()=>timer?stop():start();addEventListener('keydown',e=>{if(e.key==' '&&e.target.tagName!='BUTTON'){e.preventDefault();$('play').click()}});document.addEventListener('visibilitychange',()=>{if(document.hidden&&timer&&!S.out)stop()});   // on the S2000 it keeps going with the screen offaddEventListener('pagehide',()=>timer&&stop());$('back').onclick=()=>{if(timer)stop()};
+function stop(stay){clearInterval(timer);timer=0;jobs.forEach(clearTimeout);jobs.clear();if((S.out||own)&&up&&!stay){ws.send('bstop');mine(0)}for(const c in sent)delete sent[c];held=null;if(ac){amp.gain.cancelScheduledValues(0);amp.gain.setTargetAtTime(0,ac.currentTime,.01);for(const f of[f1,f2,osc])f.frequency.cancelScheduledValues(0)}marks=[];lamp(-1);runs(0)}
+$('play').onclick=()=>timer?stop():start();addEventListener('keydown',e=>{if(e.key==' '&&e.target.tagName!='BUTTON'){e.preventDefault();$('play').click()}});document.addEventListener('visibilitychange',()=>{if(document.hidden&&timer&&!S.out)stop()});   // on the S2000 it keeps going with the screen off
+const leave=()=>{if(timer&&!S.out)stop(1)};addEventListener('pagehide',leave);$('back').onclick=leave;      // leaving ends the phone's own sound. On the S2000 the riff plays on, like the drums: open this page again to stop it
 // ---- the S2000: the same socket and the same 3 bytes as the pads. A slide = CC 65 on, then the next note starts before the old one ends.
 // Rosetta 0.39C: CC 74 cutoff, 71 resonance, 12 env mod, 75 decay, on notes that already sound. 64 = what the program says. CC 121 = all back to 64.
 let ws,up=0,held=null;const jobs=new Set(),tx=(a,b,c)=>{if(ws&&ws.readyState==1)ws.send(new Uint8Array([a|Math.max(0,Math.min(15,+(keep('ch')||0))),b,c]))};
@@ -193,31 +194,39 @@ function riff(){const p=pat(),o=[];for(let i=0;i<p.len;i++){const s=p.n[i],h=s.s
  return 'bass '+Math.round(bpm(S.k.bpm)*10)+' '+Math.max(0,Math.min(15,+(keep('ch')||0)))+' '+p.len+' '+o.join(' ')}
 let sentLine='';function toPanel(){try{if(!S.out||!timer||!up)return;const l=riff();if(l!=sentLine){sentLine=l;ws.send(l)}}catch(e){}}   // every change goes over at once, the panel takes it at the next step
 function heard(k){if(!S.out||!timer)return;const p=pat(),i=k%p.len,s=p.n[i];lamp(i);if(s.on==1){hz=freq(LOW+s.p+12*s.o+semi());env={t:performance.now()/1000,acc:s.a}}}   // the lamps and the little screen follow the panel's steps
-function panelRuns(on){if(on&&!timer&&!busy&&up){if(!S.out){S.out=1;outs();live()}sentLine=riff();timer=setInterval(knobs,25);runs(1)}else if(!on&&timer&&S.out){clearInterval(timer);timer=0;for(const c in sent)delete sent[c];lamp(-1);runs(0)}}
+// own: this phone pressed RUN (2 = the panel has not answered yet), so the riff has its knobs: it sends them again when it comes back. STOP ends that riff also when the
+// phone's own sound plays by now (the connection blinked). Kept in the browser: a phone may drop the page while its screen is dark. A phone that only looks on sends no knob until one is turned there.
+let own=keep('303own')=='1'?1:0;const mine=v=>keep('303own',(own=v)?'1':'');
+function panelRuns(on){if(on){if(own)mine(1)}else if(own<2)mine(0);
+ if(on&&!timer&&!busy&&up){if(!S.out){S.out=1;outs();live()}sentLine=riff();if(!own)for(const[c,k]of CC)sent[c]=Math.round(S.k[k]*127);timer=setInterval(knobs,25);runs(1)}else if(!on&&timer&&S.out){clearInterval(timer);timer=0;for(const c in sent)delete sent[c];lamp(-1);runs(0)}}
 function knobs(){if(S.out&&timer)for(const[c,k]of CC){if(c==75&&S.df)continue;const v=Math.round(S.k[k]*127);if(sent[c]!==v)tx(0xB0,c,sent[c]=v)}}      // only what changed, at most every 25 ms
 function rest(){off();tx(0xB0,65,0);tx(0xB0,121,0);for(const c in sent)delete sent[c]}                                // the program is itself again
 function note(n,v){const old=held;if(old===n)return;held=n;tx(0xB0,65,old===null?0:127);tx(0x90,n,v);if(old!==null)tx(0x80,old,0)}   // a slide to the same note just rings on
 function off(n){if(held!==null&&(n===undefined||n===held)){tx(0x80,held,0);held=null}}
 const outs=()=>{$('out').setAttribute('aria-pressed',!!S.out);$('out').querySelector('.led').classList.toggle('on',!!S.out);$('out').disabled=!up&&!S.out;$('snd').disabled=!up};
 $('out').onclick=()=>{if(!S.out&&!up)return;if(timer)stop();if(S.out){jobs.forEach(clearTimeout);jobs.clear();rest()}S.out^=1;outs();live();save();if(S.out&&S.df)dfProg()};
-(function go(){if(!/^http/.test(location.protocol))return;$('back').hidden=0;try{ws=new WebSocket('ws://'+location.hostname+':81/');ws.binaryType='arraybuffer';ws.onopen=()=>{up=1;outs();ws.send('303')};ws.onmessage=e=>{const d=e.data;if(typeof d!='string')return;if(d.startsWith('theme '))theme(+d.slice(6));else if(d.startsWith('bstep '))heard(+d.slice(6));else if(d.startsWith('brun '))panelRuns(d[5]=='1')};ws.onclose=()=>{up=0;if(timer&&S.out){clearInterval(timer);timer=0;lamp(-1);runs(0)}held=null;for(const c in sent)delete sent[c];if(S.out){S.out=0;live()}outs();setTimeout(go,2000)}}catch(e){}})();
+(function go(){if(!/^http/.test(location.protocol))return;$('back').hidden=0;try{ws=new WebSocket('ws://'+location.hostname+':81/');ws.binaryType='arraybuffer';ws.onopen=()=>{up=1;outs();ws.send('303')};ws.onmessage=e=>{const d=e.data;if(typeof d!='string')return;if(d.startsWith('theme '))theme(+d.slice(6));else if(d.startsWith('bstep '))heard(+d.slice(6));else if(d.startsWith('brun '))panelRuns(d[5]=='1')};ws.onclose=()=>{up=0;if(own)own=1;if(timer&&S.out){clearInterval(timer);timer=0;lamp(-1);runs(0)}held=null;for(const c in sent)delete sent[c];if(S.out){S.out=0;live()}outs();setTimeout(go,2000)}}catch(e){}})();
 // ---- SOUND: the S2000's programs, over the same SysEx as /knobs. A tap gives one what slide needs, a second tap gives it its old values back.
 const AK='0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ#+-.',two=v=>[v&127,v>>7],sx=(op,...a)=>[0xF0,0x47,0,op,0x48,...a,0xF7],NEED=[[0x48,1],[0x6E,40],[0x70,0]];   // Mono Legato on, glide time, the program's own glide off (CC 65 decides)
 const peek=(i,at)=>sx(0x27,...two(i),0,...two(at),1,0),poke=(i,at,v)=>sx(0x28,...two(i),0,...two(at),1,0,v&15,v>>4),was={};
 async function ask(ms){const out=[];for(let i=0;i<ms.length;i+=24){const q=ms.slice(i,i+24),c=new AbortController(),t=setTimeout(()=>c.abort(),15000);let a,x;try{a=await fetch('/sx',{method:'POST',headers:{'Content-Type':'text/plain'},body:q.flat().map(b=>b.toString(16).padStart(2,0)).join(''),signal:c.signal});x=await a.text()}catch(e){throw Error('The panel does not answer.')}finally{clearTimeout(t)}
  if(!a.ok)throw Error(x);const m=(x.match(/f0.*?f7/gi)||[]).map(y=>y.match(/../g).map(b=>parseInt(b,16)));if(m.length!=q.length)throw Error('An answer is missing.');out.push(...m)}if(out.some(m=>m[3]==0x16&&m[5]))throw Error('The S2000 said no.');return out}
 const bytes=async ms=>(await ask(ms)).map(m=>{if(m.length!=15)throw Error('The answer was cut short.');return m[12]|m[13]<<4}),tell=(t,bad)=>{$('say').textContent=t;$('say').className=bad?'bad':''};
+// who is at place i: 12 letters and the number. Places change with every load and every deleted program, and one past the end answers with the LAST program
+const who=async i=>{const d=(await ask([sx(0x27,...two(i),0,3,0,13,0)]))[0].slice(12,-1);return Array.from({length:13},(_,x)=>d[2*x]|d[2*x+1]<<4)+''},title=b=>b.map(c=>AK[c]||' ').join('').trim(),
+ progs=async()=>{const m=(await ask([sx(2)]))[0];return Array.from({length:m[5]|m[6]<<7},(_,k)=>m.slice(7+12*k,19+12*k))};
 let opened=0;async function sounds(){if(timer)stop();const me=++opened;$('box').hidden=0;$('list').replaceChildren();tell('Asking the S2000...');
- try{const m=(await ask([sx(2)]))[0],n=m[5]|m[6]<<7,names=Array.from({length:n},(_,k)=>m.slice(7+12*k,19+12*k).map(c=>AK[c]||' ').join('').trim());if(!n)throw Error('No programs in memory yet. Load a sound first.');
+ try{const l=await progs(),names=l.map(title);if(!l.length)throw Error('No programs in memory yet. Load a sound first.');
   const b=await bytes(names.flatMap((_,i)=>[peek(i,15),peek(i,0x48)]));if(me!=opened)return;
-  names.forEach((t,i)=>{const k=el('button','',$('list')),l=el('span','led',k),id=i+' '+t;el('span','',k).textContent=b[2*i]+1+'  '+t;const e=el('em','',k),lit=v=>{l.classList.toggle('on',!!v);e.textContent=v?was[id]?'UNDO':'SLIDE':'';k.setAttribute('aria-pressed',!!v)};lit(b[2*i+1]);
-   k.onclick=async()=>{const all=[...$('list').children];all.forEach(x=>x.disabled=1);try{const old=was[id],now=await bytes(NEED.map(([a])=>peek(i,a))),to=old||NEED.map(x=>x[1]);await ask(NEED.map(([a],j)=>poke(i,a,to[j])));
+  const tags=l.map((x,i)=>[...x,b[2*i]]+'');
+  names.forEach((t,i)=>{const k=el('button','',$('list')),l=el('span','led',k),id=tags[i]+' '+tags.slice(0,i).filter(x=>x==tags[i]).length;el('span','',k).textContent=b[2*i]+1+'  '+t;const e=el('em','',k),lit=v=>{l.classList.toggle('on',!!v);e.textContent=v?was[id]?'UNDO':'SLIDE':'';k.setAttribute('aria-pressed',!!v)};lit(b[2*i+1]);
+   k.onclick=async()=>{const all=[...$('list').children];all.forEach(x=>x.disabled=1);try{if(await who(i)!=tags[i]){await sounds();return tell('The programs in the S2000 have changed. This is the list now.',1)}const old=was[id],now=await bytes(NEED.map(([a])=>peek(i,a))),to=old||NEED.map(x=>x[1]);await ask(NEED.map(([a],j)=>poke(i,a,to[j])));
      if(await bytes(NEED.map(([a])=>peek(i,a)))+''!=to+'')throw Error('The S2000 did not take it.');if(old)delete was[id];else if(now+''!=to+'')was[id]=now;lit(to[0]);
      tell(old?t+' is back to how it was.':t+' slides now. Select it on the S2000 and turn S2000 OUT on. To keep it, save it on the S2000.')}catch(x){tell(x.message,1)}all.forEach(x=>x.disabled=0)}});
   tell('Tap a program to make it slide like a 303: one note at a time, with glide.')}catch(e){if(me==opened)tell(e.message,1)}}
 // ---- WAVE on the S2000: RS SAW or RS SQUARE (the Rosetta ROM, programs 1 and 2 from the stick), found by name, made ready to slide, picked by program change
 let picking=0;async function pick(){if(!S.out||!up||picking)return;picking=1;const want=S.w?'RS SQUARE':'RS SAW';
- try{const m=(await ask([sx(2)]))[0],n=m[5]|m[6]<<7;let i=-1;for(let k=0;k<n&&i<0;k++)if(m.slice(7+12*k,19+12*k).map(c=>AK[c]||' ').join('').trim()==want)i=k;
+ try{const i=(await progs()).map(title).indexOf(want);
   if(i<0)throw Error(want+' is not in the S2000. It comes from the Rosetta stick at power-on.');
   const[no,...have]=await bytes([peek(i,15),...NEED.map(([a])=>peek(i,a))]);if(have+''!=NEED.map(x=>x[1])+'')await ask(NEED.map(([a,v])=>poke(i,a,v)));
   off();tx(0xC0,no,0);if(S.df)setTimeout(dfProg,0)}catch(e){$('box').hidden=0;$('list').replaceChildren();tell(e.message,1)}picking=0}
@@ -225,11 +234,11 @@ let picking=0;async function pick(){if(!S.out||!up||picking)return;picking=1;con
 const kpeek=(i,g,at)=>sx(0x29,...two(i),g,...two(at),1,0),kpoke=(i,g,at,v)=>sx(0x2A,...two(i),g,...two(at),1,0,v&15,v>>4),dfWas={};let dfBusy=0,dfAgain=0;
 async function dfProg(){if(!S.out||!up)return;if(dfBusy){dfAgain=1;return}dfBusy=1;
  try{do{dfAgain=0;
-  if(!S.df){for(const id in dfWas){const w=dfWas[id];await ask([poke(w.i,0x6E,w.r),...w.o.flatMap((v,g)=>[kpoke(w.i,g,8,v[0]),kpoke(w.i,g,12,v[1])])]);delete dfWas[id]}continue}
-  const want=S.w?'RS SQUARE':'RS SAW',m=(await ask([sx(2)]))[0],n=m[5]|m[6]<<7;let i=-1;for(let k=0;k<n&&i<0;k++)if(m.slice(7+12*k,19+12*k).map(c=>AK[c]||' ').join('').trim()==want)i=k;
+  if(!S.df){if(Object.keys(dfWas).length){const l=(await progs()).map(title);for(const t in dfWas){const w=dfWas[t],i=l.indexOf(t);if(i>=0&&(await bytes([peek(i,0x2A)]))[0]==w.o.length)await ask([poke(i,0x6E,w.r),...w.o.flatMap((v,g)=>[kpoke(i,g,8,v[0]),kpoke(i,g,12,v[1])])]);delete dfWas[t]}}continue}
+  const want=S.w?'RS SQUARE':'RS SAW',i=(await progs()).map(title).indexOf(want);
   if(i<0)throw Error(want+' is not in the S2000. It comes from the Rosetta stick at power-on.');
-  const id=i+' '+want;if(!dfWas[id]){const[g,r]=await bytes([peek(i,0x2A),peek(i,0x6E)]),b=g?await bytes(Array.from({length:g},(_,k)=>[kpeek(i,k,8),kpeek(i,k,12)]).flat()):[];dfWas[id]={i,r,o:Array.from({length:g},(_,k)=>[b[2*k],b[2*k+1]])}}
-  await ask([poke(i,0x6E,Math.round(90-S.k.sld*80)),...dfWas[id].o.flatMap((_,g)=>[kpoke(i,g,8,Math.round(S.k.trk*24)),kpoke(i,g,12,Math.round(S.k.atk*15))])])}while(dfAgain)}
+  const[g,r]=await bytes([peek(i,0x2A),peek(i,0x6E)]);if(!dfWas[want]||dfWas[want].o.length!=g){const b=g?await bytes(Array.from({length:g},(_,k)=>[kpeek(i,k,8),kpeek(i,k,12)]).flat()):[];dfWas[want]={r,o:Array.from({length:g},(_,k)=>[b[2*k],b[2*k+1]])}}
+  await ask([poke(i,0x6E,Math.round(84*S.k.sld**1.58)),...dfWas[want].o.flatMap((_,g)=>[kpoke(i,g,8,Math.round(S.k.trk*24)),kpoke(i,g,12,Math.round(S.k.atk*15))])])}while(dfAgain)}
  catch(e){$('box').hidden=0;$('list').replaceChildren();tell(e.message,1)}dfBusy=0}
 $('snd').onclick=sounds;$('shut').onclick=()=>{opened++;$('box').hidden=1};addEventListener('keydown',e=>{if(e.key=='Escape'){$('shut').click();drawer(false)}});
 if(S.out)S.out=0;                                        // always starts on the phone: the S2000 is a choice, once it answers

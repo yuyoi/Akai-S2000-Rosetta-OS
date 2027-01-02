@@ -8,7 +8,7 @@ namespace akai {
 enum State : uint8_t { AWAY, OLD_OS, READY };                         // OLD_OS = it answers, but it isn't Rosetta 0.36 or newer
 static volatile State state = AWAY; static volatile uint16_t version = 0;   // 0x0036 = 0.36
 static volatile char letter = 0;                                      // C = the colour line (0.36C)
-static volatile uint32_t polls = 0, sent = 0, lost = 0, waitMax = 0, deepMax = 0;   // waitMax: ms from a phone to the S2000, deepMax: queue; /stat reads and clears them static volatile uint8_t mode = 0, pageNo = 0;
+static volatile uint32_t polls = 0, sent = 0, lost = 0, waitMax = 0, deepMax = 0;   // waitMax: ms from a phone to the S2000, deepMax: queue; /stat reads and clears them
 
 static const uint8_t ID = 6, KEY = 1, WHEEL = 2;                      // the Akai's SCSI ID from the factory
 struct Ev { uint8_t a, b, c; uint32_t born; };                        // a >= 80h: MIDI. KEY, number, down. WHEEL, steps. born = when (ms)

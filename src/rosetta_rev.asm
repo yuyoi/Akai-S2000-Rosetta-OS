@@ -88,10 +88,7 @@ rev_params:
         mov ax, MENU_SEG
         mov es, ax
         mov bl, [es:LO_fxon]
-        xor bh, bh
-        shl bx, 1
-        shl bx, 1
-        mov al, [cs:rev_tab + bx]
+        call rv_kind
         mov [cs:rp_on], al
         or al, al
         jz .pd
@@ -130,6 +127,16 @@ rev_params:
 .f:     mov [cs:rp_oct], al
 .pd:    pop es
         ret
+
+; bl = an effect's number -> al = its kind (0; 1 = REVERSE; 2 = CRUSH), bx = its line in rev_tab
+rv_kind:
+        xor bh, bh
+        shl bx, 2
+        xor al, al
+        sub bx, REV_FIRST * 4
+        jb .r
+        mov al, [cs:rev_tab + bx]
+.r:     ret
 
 rev_start:
         mov byte [cs:rv_act], 1

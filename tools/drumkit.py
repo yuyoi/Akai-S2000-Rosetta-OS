@@ -9,7 +9,7 @@ project (another sampler, a game, a page) can just copy them. This script is the
 
 The program: one keygroup per drum on the General MIDI drum keys the phone's DRUMS page plays (KICK 36, SNARE 38,
 CLAP 39, CLOSED HAT 42, OPEN HAT 46, LOW TOM 41, HIGH TOM 45, CRASH 49), each played to its end, so the page's
-short gates don't cut a crash. The closed hat cuts the open one only by sounding over it (no choke groups on the S2000).
+short gates don't cut a crash. The closed hat cuts the open one only by sounding over it (the S2000 has mute groups; the kit doesn't use them).
 """
 import os
 import sys

@@ -48,7 +48,10 @@ static int jLo(int i) { return jS[i].key >= 0 ? F[jS[i].key].lo : 0; }
 static int jHi(int i) { return jS[i].key >= 0 ? F[jS[i].key].hi : 127; }
 static int jVal(const Snd* v, int i) { return jS[i].key >= 0 ? valOf(v, jS[i].key) : jCC[jS[i].cc]; }
 static int jBpm(void) { return 40 + jCC[129] * 200 / 127; }      /* the arpeggiator: 40..240 a minute, 4 steps a beat */
-static int jGate(const Snd* v) { return valOf(v, 4) == 0 && valOf(v, 6) == 99 && valOf(v, 7) <= 5 && (valOf(v, 8) || valOf(v, 9) != 99 || valOf(v, 10) != 99 || valOf(v, 11) > 5); }
+/* ENV or GATE: the button is remembered for each program (jVcaOf, pages2.h). The first time it is guessed from the sound as it was read */
+static int jFlat(const Snd* v) { return valOf(v, 4) == 0 && valOf(v, 6) == 99 && valOf(v, 7) <= 5; }       /* the loudness just follows the key */
+static void jGuess(void) { jVcaOf[kItem] = jFlat(&was) && (valOf(&was, 8) || valOf(&was, 9) != 99 || valOf(&was, 10) != 99 || valOf(&was, 11) > 5) ? 2 : 1; }
+static int jGate(void) { return jVcaOf[kItem] == 2 && jFlat(&view); }
 static int jProgIdx(const char* nm) {
   int i, n = (int)strlen(nm);
   for (i = 0; i < nProg; i++) { const char* p = progName[i]; int k = n; if (strncmp(p, nm, n)) continue;
@@ -58,39 +61,40 @@ static int jProgIdx(const char* nm) {
 }
 static int jJunoFx(void) { int k; for (k = 1; k < fxCount; k++) if (!strcmp(fxName[k], "JUNO")) return k; return -1; }
 
-static RECT jPanel, jBand, jSeg, jDisp; static int jLast = -1; static DWORD jLastT;
+static RECT jPanel, jBand, jSeg, jDisp; static int jLast = -1, jTight = 0; static DWORD jLastT;        /* jTight: the slider labels in the smaller letters */
 static void jLayout(int w, int h) {
-  int top, bot = pianoR.top - 16, x = 30, i, s, sw, gap = 12, cw, ncol = 0;
+  int top, bot = pianoR.top - 16, x = 30, i, s, sw, slim = w < 1160, gap = slim ? 6 : 12, cw, ncol = 0;
   (void)h; for (s = 0; s < jNS; s++) ncol += jSc[s].cols;
   SetRect(&jPanel, 16, 44 + 46, w - 16, pianoR.top - 6);
   SetRect(&jBand, jPanel.left + 6, jPanel.top + 6, jPanel.right - 6, jPanel.top + 50);
-  SetRect(&jSeg, (jBand.left + jBand.right) / 2 - 40, jBand.top + 6, (jBand.left + jBand.right) / 2 + 30, jBand.bottom - 6);
-  SetRect(&jDisp, jSeg.right + 10, jBand.top + 6, jSeg.right + 10 + 230, jBand.bottom - 6);
+  i = (jBand.left + jBand.right) / 2 + 270; if (i > jBand.right - 322) i = jBand.right - 322;         /* the stripes and MAKE JUPITER have 140 left of JUNO | JUPITER */
+  SetRect(&jDisp, i - 230, jBand.top + 6, i, jBand.bottom - 6);
+  SetRect(&jSeg, jDisp.left - 80, jBand.top + 6, jDisp.left - 10, jBand.bottom - 6);
   for (i = 0; i < 2; i++) SetRect(&jMode[i], jBand.right - 14 - 168 + i * 80, jBand.top + 11, jBand.right - 14 - 168 + i * 80 + (i ? 88 : 72), jBand.bottom - 11);
   top = jBand.bottom + 10;
-  cw = (w - 60 - gap * (jNS - 1)) / ncol;
+  cw = (w - 60 - gap * (jNS - 1)) / ncol; jTight = cw < 40;
   for (s = 0; s < jNS; s++) {
     int n = jSc[s].n; sw = jSc[s].cols * cw;
     SetRect(&jSec[s], x, top, x + sw, bot);
-    for (i = 0; i < n; i++) { int cx = x + (n == 1 && jSc[s].cols == 2 ? sw / 2 : i * cw + cw / 2 + (jJup ? 3 : 6)); SetRect(&jTrack[jSc[s].first + i], cx - 3, top + 64, cx + 3, bot - 42); }
+    for (i = 0; i < n; i++) { int cx = x + (n == 1 && jSc[s].cols == 2 ? sw / 2 : i * cw + cw / 2 + (cw < 42 ? 0 : jJup || slim ? 3 : 6)); SetRect(&jTrack[jSc[s].first + i], cx - 3, top + 64, cx + 3, bot - 42); }
     x += sw + gap;
   }
   if (jJup) {                                                   /* ARPEGGIO: RATE + 4 modes, RANGE 1-4, HOLD; VCO-1: 6 waves; VCO-2: FINE + RANGE */
-    RECT a = jSec[0], v1 = jSec[3], v2 = jSec[4]; int bx = jTrack[0].right + 18, bw = a.right - 8 - bx, rw = (a.right - a.left - 16) / 4;
-    for (i = 0; i < 4; i++) SetRect(&jArpB[i], bx, a.top + 56 + i * 32, bx + bw, a.top + 56 + i * 32 + 22);
-    for (i = 0; i < 4; i++) SetRect(&jArpR[i], bx, a.top + 216 + i * 30, bx + bw, a.top + 216 + i * 30 + 20);
-    (void)rw; SetRect(&jHoldB, bx, a.bottom - 40, bx + bw, a.bottom - 16);
+    RECT a = jSec[0], v1 = jSec[3], v2 = jSec[4]; int bx = jTrack[0].right + 18, m = slim ? 3 : 8, bw = a.right - m - bx, st;
+    SetRect(&jHoldB, bx, a.bottom - 40, bx + bw, a.bottom - 16); st = clampi((jHoldB.top - a.top - 78) / 8, 24, 32);      /* a low window: the 8 buttons sit closer */
+    for (i = 0; i < 4; i++) SetRect(&jArpB[i], bx, a.top + 56 + i * st, bx + bw, a.top + 56 + i * st + 22);
+    for (i = 0; i < 4; i++) SetRect(&jArpR[i], bx, a.top + 56 + 5 * st + i * (st - 2), bx + bw, a.top + 56 + 5 * st + i * (st - 2) + 20);
     jTrack[0].bottom = jHoldB.top - 44;
-    for (i = 0; i < 6; i++) SetRect(&jWave[i], v1.left + 8, v1.top + 48 + i * 36, v1.right - 8, v1.top + 48 + i * 36 + 24);
+    for (i = 0; i < 6; i++) SetRect(&jWave[i], v1.left + m, v1.top + 48 + i * 36, v1.right - m, v1.top + 48 + i * 36 + 24);
     for (i = 0; i < 3; i++) SetRect(&jRange[i], v2.left + 8, v2.bottom - 112 + i * 32, v2.right - 8, v2.bottom - 112 + i * 32 + 22);
     jTrack[5].bottom = jRange[0].top - 50;
     return;
   }
   /* buttons, each with its LED above: DCO = WAVE (2 rows of 3) + RANGE, VCA = ENV / GATE, CHORUS = 4 + MAKE JUNO */
-  { RECT d = jSec[1]; int bw = (d.right - d.left - 12) / 3, y0 = d.bottom - 108;
-    for (i = 0; i < 6; i++) SetRect(&jWave[i], d.left + 6 + (i % 3) * bw + 3, y0 + (i / 3) * 32, d.left + 6 + (i % 3) * bw + bw - 3, y0 + (i / 3) * 32 + 20);
-    for (i = 0; i < 3; i++) SetRect(&jRange[i], d.left + 6 + i * bw + 3, y0 + 78, d.left + 6 + i * bw + bw - 3, y0 + 98); }
-  { RECT d = jSec[3]; SetRect(&jVca[0], d.left + 8, d.bottom - 64, d.right - 8, d.bottom - 44); SetRect(&jVca[1], d.left + 8, d.bottom - 32, d.right - 8, d.bottom - 12); }
+  { RECT d = jSec[1]; int m = slim ? 2 : 6, g = slim ? 1 : 3, bw = (d.right - d.left - 2 * m) / 3, y0 = d.bottom - 108;
+    for (i = 0; i < 6; i++) SetRect(&jWave[i], d.left + m + (i % 3) * bw + g, y0 + (i / 3) * 32, d.left + m + (i % 3) * bw + bw - g, y0 + (i / 3) * 32 + 20);
+    for (i = 0; i < 3; i++) SetRect(&jRange[i], d.left + m + i * bw + g, y0 + 78, d.left + m + i * bw + bw - g, y0 + 98); }
+  { RECT d = jSec[3]; int m = slim ? 4 : 8; SetRect(&jVca[0], d.left + m, d.bottom - 64, d.right - m, d.bottom - 44); SetRect(&jVca[1], d.left + m, d.bottom - 32, d.right - m, d.bottom - 12); }
   { RECT d = jSec[5]; for (i = 0; i < 4; i++) SetRect(&jCho[i], d.left + 14, d.top + 50 + i * 36, d.right - 14, d.top + 50 + i * 36 + 22);
     SetRect(&jMake, d.left + 10, d.bottom - 40, d.right - 10, d.bottom - 14); }
   for (i = 2; i < 5; i++) jTrack[i].bottom = jWave[0].top - 54;
@@ -140,7 +144,7 @@ static void jScreen(HDC d, int have) {
   RECT b = jSeg, a = jDisp; char t[40]; int v = -1, i, x, live = jLast >= 0 && GetTickCount() - jLastT < 2500, neg = 0;
   fillR(d, &b, RGB(0x10, 0x02, 0x02)); FrameRect(d, &b, (HBRUSH)GetStockObject(BLACK_BRUSH));
   { RECT e = b; e.top = e.bottom - 1; fillR(d, &e, RGB(0x70, 0x70, 0x74)); }
-  if (live) { makeView(); v = jVal(&view, jLast); if (jDrag == jLast && jS[jLast].key >= 0 && (wSet[jS[jLast].key] || wFly[jS[jLast].key])) v = wV[jS[jLast].key]; if (jS[jLast].cc == 129) v = jBpm(); }
+  if (live) { makeView(); v = jVal(&view, jLast); if (jS[jLast].cc == 129) v = jBpm(); }
   else if (have) v = progNo[kItem];                             /* as the S2000 and the list above number it */
   if (v < 0 && live) { neg = 1; v = -v; }
   { char ds[8]; if (v < 0) strcpy(ds, "---"); else sprintf(ds, neg ? "-%2d" : "%3d", v % 1000);
@@ -179,18 +183,19 @@ static void jDraw(HDC d, int w, int h) {
   }
   r = jBand; r.left += 14; jText(d, jfLogo, jJup ? RGB(0x14, 0x14, 0x14) : RGB(0xF4, 0xF4, 0xF0), &r, "ROSETTA", DT_LEFT | DT_VCENTER);
   { SIZE z; SelectObject(d, jfLogo); GetTextExtentPoint32A(d, "ROSETTA", 7, &z);
-    r = jBand; r.left += 14 + z.cx + 14; jText(d, jfSub, jJup ? RGB(0x30, 0x30, 0x30) : RGB(0xC8, 0xC8, 0xC4), &r, jJup ? "POLYPHONIC SYNTHESIZER  -  JUPITER MODE" : "POLYPHONIC SYNTHESIZER  -  JUNO PAGE", DT_LEFT | DT_VCENTER);
+    r = jBand; r.left += 14 + z.cx + 14; { const char* sub = jJup ? "POLYPHONIC SYNTHESIZER  -  JUPITER MODE" : "POLYPHONIC SYNTHESIZER  -  JUNO PAGE";
+      SelectObject(d, jfSub); GetTextExtentPoint32A(d, sub, (int)strlen(sub), &z); if (r.left + z.cx > jSeg.left - 8) sub = strchr(sub, '-') + 3;
+      jText(d, jfSub, jJup ? RGB(0x30, 0x30, 0x30) : RGB(0xC8, 0xC8, 0xC4), &r, sub, DT_LEFT | DT_VCENTER); }
     if (!jJup) { static const COLORREF ST[5] = {RGB(0xE0, 0x3A, 0x2A), RGB(0xF0, 0x7A, 0x1E), RGB(0xF2, 0xB8, 0x1C), RGB(0x4C, 0xA8, 0x54), RGB(0x2E, 0x7C, 0xD8)};
       int x0 = jMode[0].left - 10 - 5 * 24; for (s = 0; s < 5; s++) { RECT q; SetRect(&q, x0 + s * 24, jBand.top + 12, x0 + s * 24 + 20, jBand.bottom - 12); fillR(d, &q, ST[s]); } }
     else { RECT mk; SetRect(&mk, jMode[0].left - 10 - 116, jMode[0].top, jMode[0].left - 10, jMode[0].bottom); jMake = mk; jBtn(d, &jMake, "MAKE JUPITER", 0, !have, RGB(0xD8, 0x35, 0x2A)); } }
   jBtn(d, &jMode[0], "JUNO", !jJup, 0, RGB(0xE8, 0xE2, 0xD0)); jBtn(d, &jMode[1], "JUPITER", jJup, 0, RGB(0xF0, 0x7A, 0x1E));
   jScreen(d, have);
-  gate = have && jGate(&view);
+  gate = have && jGate();
   for (s = 0; s < jNS; s++) jSection(d, &jSec[s], jSc[s].t, jJup ? RGB(0xD8, 0xD8, 0xD2) : jSc[s].c);
   for (i = 0; i < jN; i++) {
     RECT tr = jTrack[i], cap, lab; int lo = jLo(i), hi = jHi(i), on = have || jS[i].cc >= 0, v = on ? jVal(&view, i) : lo, y, k, sec = jSecOf(i);
-    if (jDrag == i && jS[i].key >= 0 && (wSet[jS[i].key] || wFly[jS[i].key])) v = wV[jS[i].key];
-    SetRect(&lab, tr.left - 34, tr.top - 34, tr.right + 34, tr.top - 18); jText(d, jfLab, RGB(0xF0, 0xF0, 0xEA), &lab, jS[i].lab, DT_CENTER | DT_VCENTER);
+    SetRect(&lab, tr.left - 34, tr.top - 34, tr.right + 34, tr.top - 18); jText(d, jTight ? jfSub : jfLab, RGB(0xF0, 0xF0, 0xEA), &lab, jS[i].lab, DT_CENTER | DT_VCENTER);
     for (k = 0; k <= 10; k++) { RECT m; int yy = tr.bottom - (tr.bottom - tr.top) * k / 10;
       SetRect(&m, tr.left - 12, yy, tr.left - 6, yy + 1); fillR(d, &m, RGB(0xB0, 0xB0, 0xAC));
       if (!jJup && k % 2 == 0) { RECT nb; sprintf(t, "%d", k); SetRect(&nb, tr.left - 30, yy - 6, tr.left - 14, yy + 6); jText(d, jfNum, RGB(0xA0, 0xA0, 0x9C), &nb, t, DT_RIGHT | DT_VCENTER); } }
@@ -234,7 +239,7 @@ static void jSetSlider(int i, int v) {
   int lo = jLo(i), hi = jHi(i); v = v < lo ? lo : v > hi ? hi : v;
   jLast = i; jLastT = GetTickCount();
   if (jS[i].key >= 0) { if (kItem < 0) return; setWant(jS[i].key, v);
-    if (jS[i].key2 >= 0) { makeView(); if (!jGate(&view)) setWant(jS[i].key2, v); }
+    if (jS[i].key2 >= 0) { makeView(); if (!jGate()) setWant(jS[i].key2, v); }
     if (jS[i].cc >= 0) { int c = v * 127 / (hi > 0 ? hi : 1); if (jCC[jS[i].cc] != c) { jCC[jS[i].cc] = c; m3(0xB0 | chan, jS[i].cc, c); } } }
   else if (jCC[jS[i].cc] != v) { jCC[jS[i].cc] = v; if (jS[i].cc < 128) m3(0xB0 | chan, jS[i].cc, v); }
 }
@@ -252,18 +257,18 @@ static void jChorus(int m) {
 static void jMakeJuno(void) {                                   /* a Juno-ish start on the program that is picked */
   static const int K[][2] = {{0, 58}, {1, 7}, {2, 12}, {3, 22}, {8, 0}, {9, 55}, {10, 45}, {11, 30}, {4, 0}, {5, 55}, {6, 45}, {7, 30},
                              {12, 38}, {13, 0}, {14, 0}, {16, 85}};
-  int i; if (kItem < 0) return;
+  int i; if (kItem < 0 || kWait()) return;
   for (i = 0; i < (int)(sizeof K / sizeof K[0]); i++) setWant(K[i][0], K[i][1]);
-  jCC[20] = 8; m3(0xB0 | chan, 20, 8); jCC[22] = 24; m3(0xB0 | chan, 22, 24); jCC[23] = 0; m3(0xB0 | chan, 23, 0); jCC[24] = 49; m3(0xB0 | chan, 24, 49);
+  jVcaOf[kItem] = 1; jCC[20] = 8; m3(0xB0 | chan, 20, 8); jCC[22] = 24; m3(0xB0 | chan, 22, 24); jCC[23] = 0; m3(0xB0 | chan, 23, 0); jCC[24] = 49; m3(0xB0 | chan, 24, 49);
   jChorus(1);
   setStatus("MAKE JUNO: filter, one envelope for filter and loudness, a little drift and detune, chorus I. Nothing is saved to disk.");
 }
 static void jMakeJupiter(void) {                                /* a Jupiter-ish brass start: its own filter and loudness envelopes, wide FINE */
   static const int K[][2] = {{0, 48}, {1, 14}, {2, 12}, {3, 34}, {8, 4}, {9, 62}, {10, 38}, {11, 34}, {4, 2}, {5, 70}, {6, 80}, {7, 36},
                              {12, 45}, {13, 0}, {14, 0}, {16, 85}};
-  int i; if (kItem < 0) return;
+  int i; if (kItem < 0 || kWait()) return;
   for (i = 0; i < (int)(sizeof K / sizeof K[0]); i++) setWant(K[i][0], K[i][1]);
-  jCC[20] = 10; m3(0xB0 | chan, 20, 10); jCC[22] = 34; m3(0xB0 | chan, 22, 34); jCC[23] = 0; m3(0xB0 | chan, 23, 0); jCC[24] = 57; m3(0xB0 | chan, 24, 57);
+  jVcaOf[kItem] = 1; jCC[20] = 10; m3(0xB0 | chan, 20, 10); jCC[22] = 34; m3(0xB0 | chan, 22, 34); jCC[23] = 0; m3(0xB0 | chan, 23, 0); jCC[24] = 57; m3(0xB0 | chan, 24, 57);
   setStatus("MAKE JUPITER: filter envelope (ENV-1) and loudness envelope (ENV-2) of their own, wide FINE, a little drift. Nothing is saved to disk.");
 }
 /* the arpeggiator: its own thread, 4 steps a beat, gate half a step; plays the notes held (or latched by HOLD) over RANGE octaves */
@@ -283,6 +288,7 @@ static DWORD WINAPI arpThread(LPVOID u) {
         else if (jArp == 2) { if (idx >= m) idx = 0; }
         else if (jArp == 3 && m > 1) { if (idx >= m) idx = m - 1; }
         else if (idx >= m) idx = 0;
+        if (cur >= 0) push(EV_MIDI, (uint8_t)(0x80 | chan), (uint8_t)cur, 0);                /* on a busy PC this thread comes late: the note before is still on */
         cur = list[jArp == 2 ? m - 1 - idx : idx];
         push(EV_MIDI, (uint8_t)(0x90 | chan), (uint8_t)cur, (uint8_t)vel);
         offAt = t + step / 2;
@@ -296,6 +302,7 @@ static DWORD WINAPI arpThread(LPVOID u) {
 }
 static void jArpStart(void) { if (!arpUp) { arpUp = 1; CreateThread(NULL, 0, arpThread, NULL, 0, NULL); } }
 static void jShowArp(void) { int n; for (n = 0; n < 128; n++) arpMark[n] = (uint8_t)(jJup && jArp && arpSet[n]); InvalidateRect(win, &pianoR, FALSE); }
+static void arpKeysOff(void) { if (!jHold) { memset(arpSet, 0, sizeof arpSet); jShowArp(); } }      /* HOLD keeps its notes on purpose */
 static void jNote(int n, int on) {                              /* the JUNO page's keys: straight out, or to the arpeggiator */
   if (n < 0 || n > 127) return;
   if (!(jJup && jArp)) { note(n, on); return; }
@@ -304,7 +311,7 @@ static void jNote(int n, int on) {                              /* the JUNO page
   jShowArp();
 }
 static void jArpMode(int m) {
-  int n; allOff();
+  int n; keysOff();                                             /* from UP to DOWN with a key held: the arpeggio goes on */
   if (m == jArp) m = 0;                                         /* a lit mode again = arpeggiator off */
   jArp = m; if (!m) for (n = 0; n < 128; n++) arpSet[n] = 0;
   if (m) jArpStart();
@@ -323,13 +330,13 @@ static int jDown(POINT pt, int right) {
   for (i = 0; i < jN; i++) { RECT r = jTrack[i]; r.left -= 14; r.right += 14; r.top -= 8; r.bottom += 8;
     if (PtInRect(&r, pt)) { if (right) return 1; jDrag = i; jAt(i, pt.y); return 1; } }
   for (i = 0; i < 6; i++) if (PtInRect(&jWave[i], pt)) { int pi = jProgIdx(JWAVE[i]); if (pi < 0) { setStatus("That RS program isn't in the S2000's memory (Rosetta loads them at boot)."); return 1; }
-      SendMessageA(cbProg, CB_SETCURSEL, pi, 0); kOpen = pi; SetEvent(qWake); pickAt = GetTickCount();
+      uEnd(); SendMessageA(cbProg, CB_SETCURSEL, pi, 0); kOpen = pi; SetEvent(qWake); pickAt = GetTickCount();
       m3(0xC0 | chan, (progNo[pi] - 1) & 127, (progNo[pi] - 1) & 127);   /* MIDI program n = the S2000's number n + 1; 3 bytes a message over SCSI: the third plays as the same program change again */
       return 1; }
   for (i = 0; i < 3; i++) if (PtInRect(&jRange[i], pt)) { allOff(); octave = 3 + i; return 1; }
   if (jJup) return 0;
-  if (kItem >= 0 && PtInRect(&jVca[0], pt)) { makeView(); for (i = 0; i < 4; i++) setWant(4 + i, valOf(&view, 8 + i)); return 1; }
-  if (kItem >= 0 && PtInRect(&jVca[1], pt)) { setWant(4, 0); setWant(5, 0); setWant(6, 99); setWant(7, 3); return 1; }
+  if (kItem >= 0 && PtInRect(&jVca[0], pt)) { makeView(); for (i = 0; i < 4; i++) setWant(4 + i, valOf(&view, 8 + i)); if (!kWait()) jVcaOf[kItem] = 1; return 1; }
+  if (kItem >= 0 && PtInRect(&jVca[1], pt)) { setWant(4, 0); setWant(5, 0); setWant(6, 99); setWant(7, 3); if (!kWait()) jVcaOf[kItem] = 2; return 1; }
   if (jJup) return 0;
   for (i = 0; i < 4; i++) if (PtInRect(&jCho[i], pt)) { jChorus(i); return 1; }
   if (PtInRect(&jMake, pt)) { jMakeJuno(); return 1; }

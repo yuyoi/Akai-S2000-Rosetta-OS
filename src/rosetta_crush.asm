@@ -77,12 +77,19 @@ cr_voice:
         inc byte [cs:dry_off]
         ret
 
-; far, from the OS's dry write (patches): ZF = 1 the stock gate says no dry; CRUSH plays: no dry either. It used to be
-; zeroed a moment after the OS wrote it (from kfx_send): that let a sample of dry out every voice update = needles, hw 12-22
+; far, from the OS's dry write (patches), si = the voice: ZF = 1 the stock gate says no dry; CRUSH plays: no dry either. It used to
+; be zeroed a moment after the OS wrote it (from kfx_send): that let a sample of dry out every voice update = needles, hw 12-22.
+; A DRY key (KEY FX) sends nothing into the effect, so its dry stays: up to 0.53 it was silent here (0.54)
 dry_out:
         jnz .k
         xor ax, ax
 .k:     cmp byte [cs:dry_off], 0
+        je .o
+        push bx
+        mov bl, [si + 0x0B]       ; its key
+        and bx, 0x7F
+        cmp byte [cs:kfx + bx], 1
+        pop bx
         je .o
         xor ax, ax
 .o:     out 0x82, ax
@@ -132,7 +139,7 @@ cr_slice:
         mov cx, CSL
         jmp dma_out           ; -> the ring
 
-; rev_params for a CRUSH preset: bx = preset x 4, es = MENU_SEG
+; rev_params for a CRUSH preset: bx = its line in rev_tab, es = MENU_SEG
 cr_params:
         mov al, [cs:rev_tab + bx + 2]
         mov si, LO_ptime          ; TIME 25-200 % x the rate

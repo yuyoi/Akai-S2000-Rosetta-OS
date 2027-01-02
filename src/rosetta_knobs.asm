@@ -22,14 +22,14 @@ RD_BLK    equ 0x0176              ; 1F50: `mov si, 6628h` (FDC command block) im
 ; boot: the saved knobs, if the block holds this layout
 kn_load:
         cmp word [cs:kn_blk], 'RK'
-        jne .r
+        jne cc_set.r
         cmp word [cs:kn_blk + 2], 'NB'
-        jne .r
+        jne cc_set.r
         mov cl, [cs:kn_blk + KO_N]
         cmp cl, KN_NB
-        ja .r
+        ja cc_set.r
         cmp cl, KN_NB - 1
-        jb .r
+        jb cc_set.r
         mov si, kn_blk + KO_LR
         mov di, lr_bpm
         xor ch, ch
@@ -39,14 +39,29 @@ kn_load:
         inc di
         loop .c
         mov ax, [cs:kn_blk + KO_FB]
-        mov [cs:lr_fbm], ax
-        mov ax, [cs:kn_blk + KO_IN]
-        mov si, rv_fields + RVF   ; MFX IN + its send word (the REV menu's IN field)
-        mov bl, K_IN
-        call rv_set
+        inc ax                    ; (FFFF in blocks from before 0.54: never set)
+        jz .nf
+        dec ax
+.nf:    mov [cs:lr_fbm], ax
+        mov al, [cs:kn_blk + KO_IN]
+        mov bl, 5                 ; MFX IN
+; al = a value 0-99, bl = which setting of the FX page (3 = FB, 5 = IN): through its MIDI CC entry, which draws the page again if it
+; is up. Keeps everything but ax
+cc_set:
+        push cx
+        mov cl, 127
+        mul cl
+        add ax, 98
+        mov cl, 99
+        div cl                    ; = the CC value that comes out as al there
+        mov ah, al
+        mov al, bl
+        pop cx
+        call MENU_SEG:0x002A
 .r:     ret
 
-; write the knobs to the floppy; kn_st = 0 OK, else an error (the OS call's al, or 1: the OS code isn't stock)
+; write the knobs to the floppy; kn_st = 0 OK, else an error (the OS call's al, 1: the OS code isn't stock, 2: not this
+; version's floppy). The RAM copy is filled in any case: SAVE, System to a hard disk takes the knobs along
 kn_save:
         mov word [cs:kn_blk], 'RK'
         mov word [cs:kn_blk + 2], 'NB'
@@ -54,17 +69,13 @@ kn_save:
         push es
         mov ax, MENU_SEG
         mov es, ax
-        push bx
-        push es
-        call rv_isrev             ; ZF = 0: a REV type, its FB is the REV FB
-        pop es
-        pop bx
-        mov ax, [cs:lr_fbm]
-        jz .nr
-        mov ax, [es:LO_pfb]
-        mov [cs:lr_fbm], ax
-.nr:    mov [cs:kn_blk + KO_FB], ax
-        mov ax, [es:LO_iwet]
+        mov ax, [cs:lr_fbm]       ; (rv_fbsync keeps it up to date)
+        mov [cs:kn_blk + KO_FB], ax
+        mov al, [cs:drv_old]      ; DRIVE turned IN up: the one from before
+        cmp al, 0xFF
+        jne .in
+        mov al, [es:LO_iwet]
+.in:    xor ah, ah
         mov [cs:kn_blk + KO_IN], ax
         pop es
         mov si, lr_bpm
@@ -78,7 +89,25 @@ kn_save:
         cmp byte [cs:lr_act], 0   ; live reverse off for it: no fill runs while the OS waits on the FDC
         je .w                     ; (lr_run starts it again on the next tick)
         call lr_stop
-.w:     push ds
+.w:     mov ax, LABBUF            ; 0.54: only onto this version's own floppy (its first hi code block says so). It wrote
+        mov es, ax                ; onto whatever was in the drive before: one KB of somebody's samples gone
+        xor bp, bp
+        mov cx, 0x300 + HI_BLOCK / 20
+        mov dx, HI_BLOCK % 20 / 10 * 256 + HI_BLOCK % 10 + 1
+        mov bx, 1024
+        call 0x1F50:0x00BB
+        or al, al
+        jnz .e
+        mov bx, LABBUF
+        mov es, bx
+        mov al, 2
+        cmp word [es:0], 'RS'
+        jne .e
+        cmp word [es:2], 'HI'
+        jne .e
+        cmp word [es:4], HI_VERSION     ; (another version can have something else in this block)
+        jne .e
+        push ds
         mov ax, 0x1F50
         mov ds, ax
         mov al, 1
@@ -112,32 +141,28 @@ kn_save:
         mov byte [RD_MODE], 4     ; a read again
         mov word [RD_BLK], 0x6628
 .x:     pop ds
+.e:     and al, 0x7F              ; the OS call's errors are FE / FF, which mean "..." and idle here (0.54: no ERR before)
         mov [cs:kn_st], al
         ret
 
 ; REV FB memory: the menu code's type change sets FB to the preset's limit; picking a REV type gives the REV FB
-; back (every tick + before the REV menu draws)
+; back (every tick + before the REV menu draws). 0.54: through cc_set, so the FX page shows it (REV HALL said F100 and had F0)
 rv_fbsync:
         push ax
         push bx
         push es
-        mov ax, MENU_SEG
-        mov es, ax
-        mov al, [es:LO_fxon]
-        cmp al, [cs:kn_pfx]
-        je .same
-        mov [cs:kn_pfx], al
-        call rv_isrev
-        jz .r
-        cmp word [cs:lr_fbm], 0xFFFF
-        je .r
-        mov ax, [cs:lr_fbm]
-        mov [es:LO_pfb], ax
-        jmp .r
-.same:  call rv_isrev
+        call rv_isrev             ; (es = MENU_SEG)
+        mov bl, [es:LO_fxon]
+        xchg bl, [cs:kn_pfx]
         jz .r
         mov ax, [es:LO_pfb]
-        mov [cs:lr_fbm], ax
+        cmp bl, [es:LO_fxon]
+        je .same
+        mov al, [cs:lr_fbm]
+        mov bl, 3
+        call cc_set
+        jmp .r
+.same:  mov [cs:lr_fbm], ax
 .r:     pop es
         pop bx
         pop ax
@@ -145,4 +170,4 @@ rv_fbsync:
 
 kn_st:    db 0xFF                 ; SAV: FF idle, FE busy, 0 OK, else error
 kn_pfx:   db 0                    ; the FX type last tick
-lr_fbm:   dw 0xFFFF               ; the REV FB (FFFF: none yet)
+lr_fbm:   dw 0                    ; the REV FB

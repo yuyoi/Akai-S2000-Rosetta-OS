@@ -11,6 +11,9 @@ import collections
 import os
 import sys
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import scsi_emu  # noqa: E402
+
 from unicorn import UC_ARCH_X86, UC_HOOK_BLOCK, UC_HOOK_INSN, UC_MODE_16, Uc, UcError
 from unicorn.x86_const import (UC_X86_INS_IN, UC_X86_INS_OUT, UC_X86_REG_BX, UC_X86_REG_CS,
                                UC_X86_REG_EFLAGS, UC_X86_REG_IP, UC_X86_REG_SP, UC_X86_REG_SS)
@@ -80,6 +83,7 @@ class FDC765:
         self.pending_write = None
         self.reads = 0
         self.writes = []              # blocks written
+        self.protected = False        # the slider of the floppy: write data comes back with "not writable"
 
     def __getstate__(self):           # snapshots: leave the (big, constant) image out
         d = dict(self.__dict__)
@@ -153,10 +157,12 @@ class ICU8259:
 
 
 class S2K:
-    def __init__(self, os_bin, disk=None):
+    def __init__(self, os_bin, disk=None, hd=None):
         self.mu = Uc(UC_ARCH_X86, UC_MODE_16)
         self.mu.mem_map(0, 0x100000)
         self.mu.mem_write(0, os_bin)
+        if len(os_bin) >= 0x40000:    # a real power-on leaves the boot chip's copy routine in the last 256 bytes, not the file's bytes
+            self.mu.mem_write(0x3FF00, b"\xA5" * 256)
         self.lcd = LCD()
         if disk is None and os.environ.get("S2K_DISK"):
             disk = bytearray(open(os.environ["S2K_DISK"], "rb").read())   # raw disk image in the floppy drive
@@ -167,6 +173,7 @@ class S2K:
         self.fdc = FDC765(disk if not self.disk_at else None)
         self.dma = {}             # DMAU channel -> {"lo": address bits 15-0, "hi": bank, "n": count - 1}
         self.icu = ICU8259()
+        self.scsi = scsi_emu.SPC(self, hd) if hd else None    # {SCSI ID: scsi_emu.Disk}
         self.ports = {}
         self.port_log = collections.Counter()
         self.blocks = collections.Counter()
@@ -199,6 +206,8 @@ class S2K:
         site = SITE_READS.get(self.lin())
         if site:
             return site(self)
+        if port <= 0x1E and self.scsi:
+            return self.scsi.read(port)
         if port in (0x60, 0x62) and getattr(self, "nolcd", False):
             return 0xFF        # no LCD on P9: the bus floats high, "busy" forever
         if port == 0x62:
@@ -226,6 +235,8 @@ class S2K:
             # record DMA (channel 2) current address in the 0:90D0 ring of 0x2000 bytes, moving with time
             # (~180 bytes per tick ~ 88 kB/s mono 44.1 kHz), so takes run in emulation (seq token recdma)
             return 0x90D0 + ((self.nblocks * 180 // TICK_BLOCKS) & 0x1FFE)
+        if port == 0xC004 and self.scsi and self.ports.get(0xC001, 0) & 3 == 0:
+            return self.dma.get(0, {}).get("lo", 0) & 0xFFFF     # the disk code looks how far a read got
         if port == 0xC002:
             return 0xFFFF if size == 2 else 0xFF   # DMA count: transfer finished instantly (no sample data)
         if port == 0xC030:
@@ -236,7 +247,9 @@ class S2K:
         self.port_log[("out", port)] += 1
         if getattr(self, "snd_log", None) is not None and port not in (0x60, 0x62, 0x52, 0x00, 0x02, 0x10):
             self.snd_log.append((port, value, self.lin()))
-        if port == 0x62:
+        if port <= 0x1E and self.scsi:
+            self.scsi.write(port, value & 0xFF)
+        elif port == 0x62:
             self.lcd.cmd(value)
         elif port == 0x60:
             self.lcd.write(value)
@@ -280,6 +293,9 @@ class S2K:
 
     def _fdc_write(self, c, h, r, n, eot, hdus):
         """Write data: DMA channel 1's buffer into sectors r.. of the image, until its count runs out."""
+        if self.fdc.protected:
+            self.fdc.res, self.fdc.irq = [0x40 | hdus & 7, 0x02, 0x00, c, h, r, n], True
+            return
         d = self.dma.get(1, {})
         addr = ((d.get("hi", 0) & 0x0F) << 16) | (d.get("lo", 0) & 0xFFFF)
         left = (d.get("n", 0) & 0xFFFF) + 1

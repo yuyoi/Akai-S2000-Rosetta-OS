@@ -49,7 +49,8 @@ songs/setups (user OK'd).
   the loader reads the hi part back through 0FE4:850B (find OS file / read chunks), the dragon resets the hi
   loader + menu FX state at boot.
 - **Multi mode is missed** (@theprogrammerrolandmc3039: program / keygroup / MIDI ch without MULTI is confusing).
-  The SYNTH page took over MULTI: the personality disks solve it (a sampler disk keeps stock MULTI).
+  The SYNTH page took over MULTI: the personality disks solve it (a sampler disk keeps stock MULTI, and so does every build on an S2000 with an EB16).
+  Idea: one more entry in the SYNTH page's list (`< MULTI >  GO`) that opens Akai's MULTI, so the normal build has both and no second disk is needed. Needs the user's word and a little room in the code.
 - **Auto-chop** (same user built it himself): chop every sample at transients, one keygroup-mapped chop program
   per sample. For the MPC disk.
 - **Wavetable mode** (@NTRSN-Official): LFO / envelope / velocity scan the start point; more assignable CCs.
@@ -245,3 +246,10 @@ clip, bit mask, sample-and-hold). **EB** = needs real per-sample DSP (smart EB b
   - Things that pass (car, train, plane, dragon) need a HELD note to move and bend (Doppler): the stock OS fixes pan at note-on. OS work: live pan (+ pitch) on held voices. Hi code has about 180 B free.
   - Sounds: made by us on the PC (engines, chainsaw, footsteps, whale glides, wings), or his own through SOUNDS FROM THIS PHONE. No downloads.
   - Real surround: the 8 individual outs (IB-208 clone).
+
+## Asked for 2027-01-01
+- **SCSI through a USB port** (his idea): a small RP2040 board (ZuluSCSI RP2040, BlueSCSI v2) between any laptop and the S2000, for Rosetta PC without a SCSI card. Nothing tried yet.
+  - Both can already be a USB-to-SCSI bridge for disks: ZuluSCSI RP2040 since v2025.01.09, BlueSCSI v2 as its "USB Bridge" (board 2023.09a or newer).
+  - They pass any command on, but throw away data that comes back (`init_msc_scsi_cb`). So notes and keys could get through as it is; all that
+    needs an answer (KNOBS, SEND, Receive, the live screen) needs a small change in their firmware that hands the data back.
+  - A bare Pico can't go on the 5 V SCSI bus, it needs a driver chip. Today the colour panel does the same job over Wi-Fi.

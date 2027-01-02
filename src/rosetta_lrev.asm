@@ -10,8 +10,9 @@
 ;
 ; Knobs (lr_bpm .. lr_pp below; FEEDBACK = the MFX FB field):
 ;   chunk     tempo mode: a 1/16, 1/8, dotted 1/8, 1/4 or dotted 1/4 at lr_bpm; lr_bpm 0 = FREE, LEN ms
-;   history   20480 samples at 44.1, 22 or 11 kHz (lr_rl 0 / 1 / 2): the fullest rate that holds what a chunk needs
-;             (N written + N x octave read), so long chunks / octave up get darker (the dry never does)
+;   history   18944 samples at 44.1, 22 or 11 kHz (lr_rl 0 / 1 / 2): the fullest rate that holds what a chunk needs
+;             (N written + END % of N x octave read), so long chunks / octave up get darker (the dry never does). Too long
+;             even at 11 kHz: in tempo half the length, FREE as long as fits (0.54; lr_len)
 ;   octave    -1 / 0 / +1: the reversed chunk at half / normal / double speed (reads step 2^-e history samples a
 ;             frame, e = log2 rate divider - octave, -1..3: e >= 1 = linear steps with adds only; this CPU is ~40 %
 ;             busy with live reverse already, a multiply a sample is too much)
@@ -144,10 +145,7 @@ lr_want:
         cmp word [es:LO_isendv], 0
         je .n
         mov bl, [es:LO_fxon]
-        xor bh, bh
-        shl bx, 1
-        shl bx, 1
-        mov al, [cs:rev_tab + bx]
+        call rv_kind
         and al, 1                 ; REVERSE types only (2 = CRUSH)
 .n:     pop bx
         pop es
@@ -161,75 +159,79 @@ lr_len:
         mov ax, [es:LO_pfb]       ; feedback: FB 0-99 -> 0-198 / 256
         shl ax, 1
         mov [cs:lr_fbg], ax
-        mov bl, [es:LO_fxon]
-        xor bh, bh
-        shl bx, 1
-        shl bx, 1
+        pop es
+        ; D = what goes through the history while a chunk plays, in % of N: 100 written + how far back the reader gets
+        mov bx, 13                ; FWD: it starts LR_FM behind what an octave up needs
+        cmp byte [cs:lr_fwd], 0
+        jne .d
+        mov al, [cs:lr_sw]        ; REV: to END, but a slice is 4 fades long at least (START + 20 % + 2 x SWELL)
+        shl al, 1
+        add al, 20
+        cmp al, 100
+        jbe .s
+        mov al, 100
+.s:     add al, [cs:lr_st]
+        mov bl, [cs:lr_en]
+        inc bx
+        cmp bl, al
+        jae .e
+        mov bl, al
+.e:     cmp byte [cs:lr_oct], 0   ; x the octave
+        je .d
+        jl .h
+        shl bx, 2
+.h:     shr bx, 1
+.d:     add bx, 100
+        mov dx, 1894400 >> 16     ; 18944 x 100 / D
+        mov ax, 1894400 & 0xFFFF
+        div bx
+        mov bx, ax                ; = the most history samples a chunk may have
         mov cl, [cs:lr_bpm]
-        or cl, cl
-        jz .pct
-        cmp cl, 41                ; (2646000 / bpm must fit 16 bits)
+        xor ch, ch
+        jcxz .pct
+        cmp cl, 40
         jae .t
-        mov cl, 41
-.t:     xor ch, ch
-        mov dx, 2646000 >> 16     ; 44100 x 60: frames a minute
-        mov ax, 2646000 & 0xFFFF
-        div cx                    ; = a 1/4 note
+        mov cl, 40
+.t:     mov dx, 1323000 >> 16     ; 44100 x 30: frames in half a minute
+        mov ax, 1323000 & 0xFFFF
+        div cx                    ; = half a 1/4 note
+        push bx
         mov bl, [cs:lr_div]
         xor bh, bh
         mov bl, [cs:lr_divm + bx]
-        mul bx                    ; x sixteenths / 16
-        cmp dx, 16
+        mul bx                    ; x sixteenths / 8
+        pop bx
+        mov cx, 8
+        cmp dx, cx
         jb .t2
-        mov ax, 0xFFFE
-        jmp .got
-.t2:    mov cx, 16
-        div cx
+        shl cx, 1                 ; more than 65535 frames: half as long, still in time
+.t2:    div cx
         jmp .got
 .pct:   mov ax, [cs:lr_lenms]     ; FREE: LEN ms x 44.1
         mov cx, 441
         mul cx
         mov cx, 10
         div cx
-.got:   pop es
-        cmp ax, LR_NMIN
+.got:   cmp ax, LR_NMIN
         jae .a
         mov ax, LR_NMIN
-.a:     and ax, 0xFFFE
+.a:     xor cl, cl                ; history rate: 44.1, 22 or 11 kHz, the first one it fits at
+        mov dx, ax
+.l:     cmp dx, bx
+        jbe .rs
+        shr dx, 1
+        inc cl
+        cmp cl, 3
+        jb .l
+        shr ax, 1                 ; not even at 11 kHz: half the length keeps the time,
+        cmp byte [cs:lr_bpm], 0
+        jne .a
+        mov ax, bx                ; FREE: as long as fits
+        shl ax, 2
+        dec cl
+.rs:    and ax, 0xFFFE
         mov [cs:lr_nq], ax
-        ; history rate: N (2 + octave factor in halves) <= 40960 x R, R = 1, 2, 4 (else N is cut)
-        mov bx, 4
-        mov al, [cs:lr_oct]
-        or al, al
-        jz .k
-        mov bx, 3
-        js .k
-        mov bx, 6
-.k:     mov ax, [cs:lr_nq]
-        mul bx
-        xor cl, cl
-        or dx, dx
-        jnz .r2
-        cmp ax, 40960
-        jbe .rs
-.r2:    inc cl
-        cmp dx, 1
-        ja .r4
-        jb .rs
-        cmp ax, 0x4000
-        jbe .rs
-.r4:    inc cl
-        cmp dx, 2
-        ja .cut
-        jb .rs
-        cmp ax, 0x8000
-        jbe .rs
-.cut:   mov dx, 2
-        mov ax, 0x8000
-        div bx
-        and ax, 0xFFFE
-        mov [cs:lr_nq], ax
-.rs:    mov [cs:lr_rlq], cl
+        mov [cs:lr_rlq], cl
         sub cl, [cs:lr_oct]       ; read step 2^-e: e = log2 R - octave
         mov [cs:lr_eq], cl
         ret

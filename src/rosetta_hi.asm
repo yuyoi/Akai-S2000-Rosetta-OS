@@ -33,7 +33,7 @@ NVOICE    equ 32
 CC_FIRST  equ 20
 FXCC_FIRST equ 102            ; CC 102-108: FX TYPE, WET, TIME, FB, RATE, IN, WILD (undefined in the MIDI spec)
 NFXCC     equ 7
-NCC       equ 12              ; CC 20-31
+NCC       equ 12              ; CC 20-31: 30 and 31 are the lab's, only with a poke (par)
 RETF_2345 equ 0x27CB          ; a retf in segment 2345 (near-call trick)
 
         db "RSHI"             ; +0 magic
@@ -74,14 +74,16 @@ RETF_2345 equ 0x27CB          ; a retf in segment 2345 (near-call trick)
 hi_init:
         pusha
         push es
-        mov bx, 8 * NVOICE + NFXCC + 12
+        mov bx, 8 * NVOICE + NFXCC + 24
 .z:     mov byte [cs:poff + bx - 1], 0
         dec bx
         jnz .z
         call int0_os          ; the divide error back to the OS's own report (0.50: the 12-18 crash reporter is gone)
-        call apply
         call hi_setup
+        call apply
         call kn_load          ; the knobs saved on the floppy (REV menu SAV)
+        mov word [cs:pa_sel], 0x00FF      ; (+ pa_own: a system saved with SAVE, System has the running one's)
+        call pa_poll          ; (before the text below: HOME gets drawn again when it goes)
         mov byte [cs:inited], 1
         mov si, msg_ok
         cmp byte [cs:pfail], 0
@@ -92,12 +94,20 @@ hi_init:
         popa
         retf
 
-; the menu code's FX page uses our FX bank (tools/fxbank.py -> hi_fx.inc) from now on
+; the menu code's FX page uses our FX bank (tools/fxbank.py -> hi_fx.inc) from now on; the 303 knobs in the middle (before
+; `apply`: its hooks read them)
 hi_setup:
         push es
         mov ax, MENU_SEG
         mov es, ax
         mov word [es:LO_fxhdr], hifx + LOREL
+        push cs
+        pop es
+        mov di, k303
+        mov cx, 32
+        mov ax, 0x4040
+        cld
+        rep stosw
         pop es
         ret
 
@@ -327,6 +337,12 @@ patches:
         db 0x9A
         dw 0x005B, HI_SEG
         db 0x90, 0x90, 0x90, 0x90
+        dw 0x0FE4, 0x3907     ; ARM: mov byte [7581],1 / call 38B6 (delete the sample with the next take's name)  ->  arm_name
+        db 8
+        db 0xC6, 0x06, 0x81, 0x75, 0x01, 0xE8, 0xA7, 0xFF
+        db 0x9A
+        dw arm_name, HI_SEG
+        db 0x90, 0x90, 0x90
         dw 0x0FE4, 0x3ADE     ; KEY REC (src/rosetta_keyrec.asm): the armed loop's `test byte [7A86],2` (a key came)  ->  kr_arm
         db 5
         db 0xF6, 0x06, 0x86, 0x7A, 0x02
@@ -418,7 +434,7 @@ cc_in:  push bp
         jc .stock
         cmp dl, CC_FIRST
         jb .stock
-        cmp dl, CC_FIRST + NCC
+        cmp dl, CC_FIRST + 10     ; (0.54: CC 30 and 31 got to the lab's two, which slow the moving taps down)
         jae .stock
         push bx
         mov bl, dl
@@ -436,53 +452,53 @@ cc_in:  push bp
 .r:     pop bp
         retf
 
-; DRIVE for the guitar (0.49, the user 12-21: "start fully wet"). Picking DRIVE sets IN to 99. On the SAMPLE page
-; (where the input runs) mfx_run takes the input's dry monitor away while IN is up, and DRIVE's output taps get 4x
-; (st_set; RATE 100 = 0.32, where the notes' parallel drive has 0.08): so it is all drive. Off the page or another
-; effect: the OS's own monitor levels come back (2345:26C5). The menu code is full: IN and RATE go through its CC entry.
+; DRIVE for the guitar (0.49, the user 12-21: "start fully wet"). The first time DRIVE is on the SAMPLE page (where the input
+; runs) after it was picked, IN goes to 99; another effect gets the IN from before back (0.54: DRIVE left it at 99 for all of
+; them). While IN is up, mfx_run takes the input's dry monitor away there, and DRIVE's output taps get 4x (st_set; RATE 100 =
+; 0.32, where the notes' parallel drive has 0.08): so it is all drive. Off the page or another effect: the OS's own monitor levels
+; come back (2345:26C5).
 drv_chk:
         push es
         mov ax, MENU_SEG
         mov es, ax
-        mov al, [es:LO_fxon]
-        cmp al, [cs:drv_lastfx]
-        je .s
-        mov [cs:drv_lastfx], al
-        cmp al, DRIVE_FX
-        jne .s
-        mov ax, 0x7F05            ; IN = CC 127 = 99
-        call 0x3EA0:0x002A
-        mov ax, MENU_SEG
-        mov es, ax
-.s:     xor al, al
+        xor bx, bx                ; bl = 1: DRIVE on the SAMPLE page
         cmp byte [es:LO_fxon], DRIVE_FX
-        jne .c
+        jne .oth
         cmp byte [0x762B], 4
         jne .c
-        inc al
-.c:     cmp al, [cs:drv_in]
+        inc bx
+        cmp byte [cs:drv_old], 0xFF
+        jne .c
+        mov al, [es:LO_iwet]
+        mov [cs:drv_old], al
+        mov al, 99
+        jmp .in
+.oth:   mov al, 0xFF
+        xchg al, [cs:drv_old]
+        cmp al, 0xFF
+        je .c
+.in:    push bx
+        mov bl, 5
+        call cc_set
+        pop bx
+.c:     cmp bl, [cs:drv_in]
         je .r
-        mov [cs:drv_in], al
+        mov [cs:drv_in], bl
         cmp byte [0x762B], 4
         je .a
         mov byte [cs:drv_dry], 0  ; off the page the OS stopped the input: it sets the levels again next time
 .a:     cmp byte [es:LO_fxon], DRIVE_FX
         jne .r
-        mov ax, [es:LO_prate]     ; the taps again at the new scale: RATE, as the CC it came from
-        sub ax, 10
-        mov dx, 127
-        mul dx
-        add ax, 195
-        adc dx, 0
-        mov bx, 390
-        div bx
-        mov ah, al
-        mov al, 4
-        call 0x3EA0:0x002A
+        mov byte [es:LO_keepph], 1    ; the taps again at the new scale, as after an edit (0.54: it went through RATE's CC, which
+        push cs                       ; made 99 of a RATE of 100)
+        push word .k
+        push word LO_lo_retf
+        jmp MENU_SEG:LO_fx_apply
+.k:     mov byte [es:LO_keepph], 0
 .r:     pop es
         ret
 
-drv_lastfx: db 0
+drv_old:    db 0xFF               ; IN before DRIVE, FFh = not changed
 drv_in:     db 0
 drv_dry:    db 0
 
@@ -576,12 +592,34 @@ dr_name: db 28, 29, 10, 14, 28, 31, 23, 29, 10, 10, 10, 10    ; "RS DRUMS" in th
 
 pa_poll:
         mov al, [0x758A]
-        cmp al, [cs:pa_sel]
-        je .r
-        mov [cs:pa_sel], al
-        call 0x2345:0x156B    ; single: the programs with that number; multi: the parts
+        xchg al, [cs:pa_sel]
+        cmp al, [0x758A]
+        je .same
+        inc al                ; (FFh: the first look after power-on)
+        jz .same
+        mov [cs:pa_own], al   ; not 0: somebody picked a program
+.all:   call 0x2345:0x156B    ; single: the programs with that number; multi: the parts
 .r:     ret
+; At power-on the OS stands on a number of its own (36), HOME has the last loaded program's name next to it, and nothing plays (the keys
+; get the bare sample) until the wheel moves. So, as long as nobody has picked one: the program shown is the one that plays (0.54)
+.same:  mov al, [cs:pa_own]
+        or al, [0x74FA]       ; one plays
+        or al, [0x7A2A]       ; Multi
+        jnz .r
+        mov bl, [0x7635]      ; the program shown (its slot)
+        cmp bl, [0x74F4]      ; none in memory
+        jae .r
+        xor bh, bh
+        add bx, bx
+        push es
+        mov es, [bx + 0xB0D0]
+        mov al, [es:0x0F]     ; its number
+        pop es
+        mov [0x758A], al
+        mov [cs:pa_sel], al
+        jmp .all
 pa_sel: db 0xFF
+pa_own: db 0                  ; (next to pa_sel: hi_init sets both at once)
 
 ; every main-loop tick: advance the LFO + drift by the OS ticks since the last call (0.511 ms each), recompute the
 ; per-voice offsets
@@ -591,11 +629,11 @@ hi_tick:
         cmp byte [cs:inited], 0
         jne .go
         mov byte [cs:inited], 1   ; sent in over SysEx: hook the OS ourselves
-        call apply
         call hi_setup
-.go:    call rv_fbsync
-        call sy_fixrs         ; ROSETTA ROM programs: the filter env as the S2000 wants it
+        call apply
+.go:    call sy_fixrs         ; ROSETTA ROM programs: the filter env as the S2000 wants it
         call fx_ccrun         ; MIDI CC 102-107 -> the FX page
+        call rv_fbsync        ; (after it: a REV type that was picked just now gets its FB before it plays)
         call drv_chk          ; DRIVE on the guitar: fully wet on the SAMPLE page
         call wet_slew         ; WET on its way
         call ns_run           ; after a stretch / resample: the new sample is the selected one
@@ -964,6 +1002,7 @@ dpos      equ coff + 2 * NVOICE ; drift position (Q15)
 dtgt      equ dpos + 2 * NVOICE ; drift target (Q15)
 fxcc      equ dtgt + 2 * NVOICE ; CC 102-108 last values
 ns_name   equ fxcc + NFXCC      ; 12 B (rosetta_newsmp.asm)
+an_last   equ ns_name + 12      ; 12 B (rosetta_keyrec.asm)
 msg_ok:   db "ROSETTA+ READY  SYNTH CC 20-25  "
 msg_pf:   db "ROSETTA+ READY  PATCH MISMATCH! "
 
@@ -1016,5 +1055,6 @@ int0_os:                      ; INT 0 -> 2345:170B, as the OS sets it at boot (e
         pop es
         ret
 
-        align 1024, db 0
+        times 1022 - ($ - $$) % 1024 db 0
+        dw HI_MARK            ; the boot dragon's second check that all of this is in RAM (0.54, s2k_dragon.asm)
 kn_blk:   times 1024 db 0     ; the saved knobs: its own floppy block, loaded with the code (rosetta_knobs.asm)

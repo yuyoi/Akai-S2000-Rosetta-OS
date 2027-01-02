@@ -81,8 +81,13 @@ let line=Promise.resolve();
 const ask=ms=>line=line.catch(()=>0).then(async()=>{const r=[];for(let i=0;i<ms.length;i+=24){const p=ms.slice(i,i+24);
  const c=new AbortController(),t=setTimeout(()=>c.abort(),15000);let a,x;try{a=await fetch('/sx',{method:'POST',headers:{'Content-Type':'text/plain'},body:toHex(p.flat()),signal:c.signal});x=await a.text()}catch(e){throw Error('The panel is gone')}finally{clearTimeout(t)}
  if(!a.ok)throw Error(x);const s=split(fromHex(x));if(s.length!=p.length)throw Error('An answer is missing');r.push(...s)}
- for(const m of r)if(m[3]==0x16&&m[5])throw Error('The S2000 said no. Was the program deleted? Reload the page.');return r});
-async function readProg(i){const s={h:{},k:[]};piece((await ask([part(ch,0x27,i,0,HP[0],HP[1])]))[0],HP[1]).forEach((v,x)=>s.h[HP[0]+x]=v);
+ for(const m of r)if(m[3]==0x16&&m[5])throw Error('The S2000 said no.');return r});
+// Who it is: name, number, keygroups. Its place in the S2000's list changes with every load and every deleted program, and a place past the end answers with the LAST one: look before a change.
+const WHO=[3,40],who=m=>piece(m,WHO[1]).filter((_,x)=>x<13||x==39)+'';let okAt=0;
+async function sure(){if(Date.now()-okAt<2000)return;const id=now&&now.id,t=$('p').selectedOptions[0].text,at=async i=>who((await ask([part(ch,0x27,i,0,...WHO)]))[0]);
+ if(await at(item)!==id){const k=await list(t);if(k<0)throw Error(bare(t)+" isn't in the S2000 any more.");if([...$('p').options].filter(o=>o.text==t).length!=1||await at(k)!==id)throw Error("The programs in the S2000 have changed. This is what it has now.");item=k}
+ okAt=Date.now()}
+async function readProg(i){const[w,a]=await ask([part(ch,0x27,i,0,...WHO),part(ch,0x27,i,0,...HP)]),s={id:who(w),h:{},k:[]};piece(a,HP[1]).forEach((v,x)=>s.h[HP[0]+x]=v);okAt=Date.now();
  const n=s.h[0x2A],q=[];for(let k=0;k<n;k++)for(const[o,c]of KP)q.push(part(ch,0x29,i,k,o,c));const b=await ask(q);
  for(let k=0;k<n;k++){s.k[k]={};KP.forEach(([o,c],j)=>piece(b[k*KP.length+j],c).forEach((v,x)=>s.k[k][o+x]=v))}return s}
 const kgs=()=>{const g=+$('g').value;return now.k.map((_,i)=>i).filter(i=>g<0||i==g)},kv=(s,at)=>s.k[kgs()[0]][at];
@@ -92,14 +97,14 @@ const plugged=(s,i)=>IN[i][1]==null?amtOf(s,i)!=0:srcOf(s,i)!=0;
 // the messages for one change; now follows. A keygroup byte moves every chosen keygroup by the same step, so a kit keeps its differences.
 function change(c){const out=[],h=(at,v)=>{if(now.h[at]!==v){now.h[at]=v;out.push(put(ch,0x28,item,0,at,[v]))}},
   k=(at,v,lo,hi)=>{const f=x=>lo<0?sgn(x):x,d=v-f(kv(now,at));if(d)for(const i of kgs()){const x=byte(lim(f(now.k[i][at])+d,lo,hi));if(now.k[i][at]!==x){now.k[i][at]=x;out.push(put(ch,0x2A,item,i,at,[x]))}}},
-  every=(at,v)=>now.k.forEach((o,i)=>{if(o[at]!==v){o[at]=v;out.push(put(ch,0x2A,item,i,at,[v]))}});
- if(c.t=='s'){h(IN[c.i][1],c.v);if(c.v==10&&now.k.some(o=>!o[0x9C]&&!o[0x9E])){every(0x9C,99);every(0x9E,99)}}     // ENV 2 out of an S1000 load is flat: give it its peak
+  peak=()=>now.k.forEach((o,i)=>{if(!o[0x9C]&&!o[0x9E])for(const at of[0x9C,0x9E]){o[at]=99;out.push(put(ch,0x2A,item,i,at,[99]))}});      // only the keygroups whose ENV 2 is flat
+ if(c.t=='s'){h(IN[c.i][1],c.v);if(c.v==10)peak()}     // ENV 2 out of an S1000 load is flat: give it its peak
  else if(c.t=='a'){const r=IN[c.i];r[2]=='h'?h(r[3],byte(lim(c.v,-50,50))):k(r[3],c.v,-50,50)}
  else{const p=P[c.id];p[0]=='h'?h(p[1],byte(lim(c.v,p[2],p[3]))):k(p[1],c.v,p[2],p[3])}
  return out}
 const undoMsgs=()=>{const out=[];for(const at in was.h)if(was.h[at]!==now.h[at])out.push(put(ch,0x28,item,0,+at,[was.h[at]]));
  was.k.forEach((o,i)=>{for(const at in o)if(o[at]!==now.k[i][at])out.push(put(ch,0x2A,item,i,+at,[o[at]]))});return out};
-async function pump(){if(busy)return;busy=1;const mine=gen;try{for(let w;mine==gen&&(w=Object.keys(want)[0])!==undefined;){const c=want[w],before=copy(now),m=change(c);
+async function pump(){if(busy)return;busy=1;const mine=gen;try{for(let w;mine==gen&&Object.keys(want).length;){await sure();if(mine!=gen||(w=Object.keys(want)[0])===undefined)break;const c=want[w],before=copy(now),m=change(c);
   if(m.length)try{await ask(m)}catch(e){now=before;throw e}if(want[w]===c)delete want[w];if(mine==gen)show()}if(mine==gen&&was)say('You hear it on the next note. Nothing is saved to disk.')}
  catch(e){if(mine==gen){want={};say(e.message,1);openProg(1)}}finally{busy=0;if(Object.keys(want).length)pump()}}
 const go=(w,c)=>{if(!now)return;want[w]=c;pump()};
@@ -159,13 +164,15 @@ function show(){document.querySelectorAll('.k').forEach(knobShow);$('u').disable
 async function openProg(quiet){const mine=++gen;want={};item=+$('p').value;keep('prog',$('p').selectedOptions[0].text);$('u').disabled=$('g').disabled=1;now=null;if(!quiet)say('Reading the program...');
  try{const s=await readProg(item);if(mine!=gen)return;if(!s.k.length)throw Error('This program has no keygroups.');was=s;now=copy(s);
   $('g').replaceChildren(new Option(s.k.length>1?`ALL ${s.k.length} KEYGROUPS`:'1 KEYGROUP',-1),...(s.k.length>1?s.k.map((_,i)=>new Option('KEYGROUP '+(i+1),i)):[]));$('g').disabled=s.k.length<2;show();
-  if(!quiet)say('Drag a cable from an output to an input. Tap an input to pull its cable.')}
+  if(!quiet)say('Drag a cable from an output to an input. Tap an input to pull its cable. To hear it, select this program on the S2000.')}
  catch(e){if(mine==gen)say(e.message,1)}}
 $('p').onchange=()=>openProg();$('g').onchange=()=>show();
-$('u').onclick=async()=>{want={};const m=undoMsgs();$('u').disabled=1;try{await ask(m);now=copy(was);show();say('Back to how it was.')}catch(e){say(e.message,1);openProg(1)}};
-async function start(){try{let a;try{a=await ask([msg(ch,2)])}catch(e){throw/No answer/.test(e.message)?Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.'):e}
-  const l=names(a[0]);if(!l.length)throw Error('No programs in memory yet. Load a sound first.');const no=(await ask(l.map((_,i)=>part(ch,0x27,i,0,15,1)))).map(m=>piece(m,1)[0]+1);
-  $('p').replaceChildren(...l.map((n,i)=>new Option(no[i]+'  '+n,i)));const k=[...$('p').options].findIndex(o=>o.text==keep('prog'));$('p').value=Math.max(0,k);$('p').disabled=0;openProg()}
+$('u').onclick=async()=>{const mine=gen;want={};$('u').disabled=1;try{await sure();if(mine!=gen)return;await ask(undoMsgs());now=copy(was);show();say('Back to how it was.')}catch(e){say(e.message,1);openProg(1)}};
+const bare=t=>t.replace(/^\d+\s+/,'');
+// the S2000's programs into the menu. t = the one to pick: by number and name, else by name. -1 = it isn't there, the first one is picked
+async function list(t){const l=names((await ask([msg(ch,2)]))[0]);if(!l.length)throw Error('No programs in memory yet. Load a sound first.');const no=(await ask(l.map((_,i)=>part(ch,0x27,i,0,15,1)))).map(m=>piece(m,1)[0]+1);
+ $('p').replaceChildren(...l.map((n,i)=>new Option(no[i]+'  '+n,i)));const o=[...$('p').options];let k=o.findIndex(x=>x.text==t);if(k<0&&t)k=o.findIndex(x=>bare(x.text)==bare(t));$('p').value=Math.max(0,k);return k}
+async function start(){try{try{await list(keep('prog'))}catch(e){throw/No answer/.test(e.message)?Error('The S2000 is there, but SysEx gets no answer. Set its exclusive channel to 1 in GLOBAL.'):e}$('p').disabled=0;openProg()}
  catch(e){say(e.message+' Trying again.',1);setTimeout(start,3000)}}
 // ---- one octave, so you can hear it
 let ws;const held={},mc=()=>Math.max(0,Math.min(15,+(keep('ch')||0))),tx=(s,n,v)=>{if(ws&&ws.readyState==1)ws.send(new Uint8Array([s|mc(),n,v]))};

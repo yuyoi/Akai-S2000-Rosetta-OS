@@ -2,9 +2,10 @@
 
   py -3 -I tools/hotswap.py PANEL_ADDRESS build/S2K_ROSETTA_037C build/S2K_ROSETTA_038C [--look]
 
-1 the effect goes off, 2 the build goes into spare RAM (4A00:0000 on), 3 the S2000 checks the sum and swaps it in between two ticks with the
+1 the effect goes off, 2 the build goes into spare RAM (4500:0000 on = the live reverse's memory, free while no effect is on; a build up to
+0.48: 4A00:0000), 3 the S2000 checks the sum and swaps it in between two ticks with the
 interrupts off (src/hotswap.asm), 4 everything is read back, 5 the effect comes on again. --look only checks that the running build is OLD.
-NEW must be the last build made (its maps are in build/). Play nothing meanwhile.
+NEW's folder has to hold its maps (rosetta_hi.map: build/ has the last build's). Play nothing meanwhile.
 """
 import os
 import re
@@ -18,7 +19,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from wifilab import Wifi  # noqa: E402
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-OS_AT, STG = 17 * 1024, 0x4A00
+OS_AT, STG = 17 * 1024, 0x4500                      # (main() sets STG)
 HI, MENU, LOADER = 0x40000, 0x3EA00, 0x3E020
 NASM = os.environ.get("NASM") or os.path.join(ROOT, "..", "esp32_utility_box", "gp16", "tools", "nasm-2.16.03", "nasm.exe")
 
@@ -42,16 +43,16 @@ def ret_at(o):
     return one(rb"\x9A\x00\x00\x02\x3E(?=\x58\xCB)", o[MENU:HI], "lfo_hook").end()
 
 
-def symbol(name):
-    s = open(os.path.join(ROOT, "build", "rosetta_hi.map")).read()
+def symbol(name, folder=os.path.join(ROOT, "build")):
+    s = open(os.path.join(folder, "rosetta_hi.map")).read()
     return int(re.search(r"^\s*([0-9A-F]+)\s+[0-9A-F]+\s+" + name + r"\s*$", s, re.M)[1], 16)
 
 
-def package(old, new, knobs):
+def package(old, new, knobs, folder=os.path.join(ROOT, "build")):
     """-> the bytes for STG:0000"""
     hi = bytearray(new[HI:])
-    kn = symbol("kn_blk")
-    assert not any(hi[kn:kn + 1024]), "the maps in build/ are not this build's"
+    kn = symbol("kn_blk", folder)
+    assert not any(hi[kn:kn + 1024]), f"the maps in {folder} are not this build's"
     hi[kn:kn + 1024] = knobs
     rec, i = [], 0
     while i < MENU:                                     # the OS itself: only the bytes that changed
@@ -63,8 +64,11 @@ def package(old, new, knobs):
             i += 1
         rec.append((a, bytes(new[a:(i + 1) & ~1])))
     menu = new[MENU:HI].rstrip(b"\0")
-    if old[MENU:HI] != new[MENU:HI]:                    # the same menu code needn't travel (it made 0.49J too big for the room)
+    diff = sorted({i & ~1 for i in range(MENU, HI) if old[i] != new[i]})
+    if len(diff) > 16:                                  # the same menu code needn't travel (it made 0.49J too big for the room)
         rec.append((MENU, menu + bytes(len(menu) & 1)))
+    else:
+        rec += [(i, bytes(new[i:i + 2])) for i in diff]                                        # only its version number (0.54)
     rec.append((HI, bytes(hi)))
     data = b"".join(struct.pack("<HHH", len(d) // 2, a & 15, a >> 4) + d for a, d in rec) + b"\0\0"
     out = os.path.join(ROOT, "build", "hotswap.bin")
@@ -76,7 +80,7 @@ def package(old, new, knobs):
     j = one(rb"\xEA\x09\x00\x00\x40", old[LOADER:LOADER + 480], "the loader's jump").start() + 1
     assert one(rb"\xEA\x09\x00\x00\x40", new[LOADER:LOADER + 480], "the new loader's jump").start() + 1 == j
     struct.pack_into("<HHHHH", stub, 7, j, ret_at(old), ret_at(new), len(data) // 2, s)
-    assert STG * 16 + len(stub) + len(data) <= 0x50000
+    assert STG * 16 + len(stub) + len(data) <= 0x50000, f"{len(stub) + len(data)} B don't fit into the S2000's spare RAM"
     return bytes(stub) + data, rec, j
 
 
@@ -90,6 +94,7 @@ def fx(ip):
 
 
 def main():
+    global STG
     ip, old, new = sys.argv[1], os_of(sys.argv[2]), os_of(sys.argv[3])
     was = fx(ip)
     with Wifi(ip) as lab:
@@ -97,6 +102,7 @@ def main():
         want = int(re.search(r"_0(\d\d)[A-Z]", sys.argv[2])[1])
         print(f"the S2000 runs {ver:#06x}, effect now {was}")
         assert ver == int(str(want), 16), "not the old build you named"
+        STG = 0x4500 if ver >= 0x49 else 0x4A00           # 44 KB of room or 24 (0.54's package is 26)
         for a in (MENU + 0x60, MENU + ret_at(old) - 24, HI + 0x10, HI + 0x1000, HI + 0x2000, LOADER + 6):      # (a few variables may lie in between)
             same = sum(x == y for x, y in zip(lab.peek(a >> 4, a & 15, 48), old[a:a + 48]))
             assert same > 41, f"{a:#x} is not as in the old build: {same} of 48 B"
@@ -109,7 +115,7 @@ def main():
         knobs = lab.peek(HI >> 4, k, 1024)
         assert knobs[:4] in (b"RKNB", bytes(4)), knobs[:8].hex()
         knobs = knobs[:0x40] + bytes(0x1C0) + knobs[0x200:0x280] + bytes(0x180)  # (from 0.40 on the still taps' list lives in between)
-        pkg, rec, j = package(old, new, knobs)
+        pkg, rec, j = package(old, new, knobs, os.path.dirname(os.path.abspath(sys.argv[3])))
         lab.send([0xB0, 102, 0])
         for i in range(0, len(pkg), 64):
             lab.poke(STG, i, pkg[i:i + 64])
@@ -137,12 +143,14 @@ def main():
             if was["on"]:
                 lab.send([0xB0, 102, -(-was["on"] * 128 // fx(ip)["count"])])
                 time.sleep(0.5)
+            now = fx(ip)
             for cc, nm, lo, hi_ in ((103, "WET", 0, 99), (104, "TIME", 25, 200), (105, "FB", 0, was["FBMAX"]), (106, "RATE", 10, 400), (107, "IN", 0, 99), (108, "WILD", 0, 1)):
-                if hi_ and (was[nm] if cc > 106 else was["on"] or cc == 103):
+                if hi_ and was[nm] != now[nm]:          # (a CC has 128 steps: RATE 100 came back as 102)
                     lab.send([0xB0, cc, min(127, -(-(was[nm] - lo) * 127 // (hi_ - lo)))])
                     time.sleep(0.1)
             time.sleep(0.5)
     print("effect now", fx(ip), "before", was)
+    print("Press HOME on the S2000 once: the page on its screen was opened by the old build.")
 
 
 if __name__ == "__main__":

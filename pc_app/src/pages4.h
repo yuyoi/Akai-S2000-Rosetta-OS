@@ -70,7 +70,8 @@ static int pdDown(POINT pt, int right) {                 /* 1 = it was ours */
   if (PtInRect(&pdHoldR, pt)) { pdLatch ^= 1; if (!pdLatch) padFree(-1, 0); return 1; }
   if (PtInRect(&pdChR, pt)) { padsAllOff(); chan = (chan + (right ? 15 : 1)) & 15; return 1; }
   for (i = 0; i < 16; i++) if (PtInRect(&pdR[i], pt)) {
-    double f = (double)(pt.y - pdR[i].top) / (pdR[i].bottom - pdR[i].top); if (f < 0) f = 0; if (f > 1) f = 1;
+    double f; if (right) return 1;                                  /* the right button plays nothing: its way up would not stop it */
+    f = (double)(pt.y - pdR[i].top) / (pdR[i].bottom - pdR[i].top); if (f < 0) f = 0; if (f > 1) f = 1;
     pdMouse = i; padHit(i, (int)(127 - 80 * f + .5)); return 1;
   }
   return 0;
@@ -140,7 +141,7 @@ static void fxPick(int n) {
   m3(0xB0 | chan, 102, (n * 128 + fxCount - 1) / fxCount);
 }
 static int xyDown(POINT pt, int right) {
-  if (PtInRect(&xyR, pt)) { xyHeld = 1; xyAt(pt); return 1; }
+  if (PtInRect(&xyR, pt)) { if (!right) { xyHeld = 1; xyAt(pt); } return 1; }
   if (PtInRect(&xyCxR, pt)) { xyCx = (xyCx + (right ? 12 : 1)) % 13; if (xyCx == xyCy) xyCx = (xyCx + (right ? 12 : 1)) % 13; xySx = -1; return 1; }
   if (PtInRect(&xyCyR, pt)) { xyCy = (xyCy + (right ? 12 : 1)) % 13; if (xyCy == xyCx) xyCy = (xyCy + (right ? 12 : 1)) % 13; xySy = -1; return 1; }
   if (PtInRect(&xyChR, pt)) { chan = (chan + (right ? 15 : 1)) & 15; xySx = xySy = -1; return 1; }
@@ -161,7 +162,7 @@ static void fxWork(void) {
   if (!fxPage(0, b) || b[0] != 'F') { fxCount = 0; return; }
   if (!fxCount) {
     n = b[2] > 64 ? 64 : b[2];
-    for (k = 0; k < n; k++) { uint8_t e[36]; if (!fxPage(k, e) || e[0] != 'F') { fxCount = 0; return; }
+    for (k = 0; k < n; k++) { uint8_t e[36]; midiPump(); if (!fxPage(k, e) || e[0] != 'F') { fxCount = 0; return; }
       for (c = 0; c < 8; c++) fxName[k][c] = e[23 + c] >= 32 && e[23 + c] < 127 ? (char)e[23 + c] : ' ';
       fxName[k][8] = 0; for (c = 7; c >= 0 && fxName[k][c] == ' '; c--) fxName[k][c] = 0; }
     fxCount = n;
@@ -192,15 +193,18 @@ static void aSave(HWND h) {
   for (k = 20; k < 44; k++) fprintf(o, "%d %d\n", k, apv(&view, k - 20));
   for (k = 44; k < 58; k++) fprintf(o, "%d %d\n", k, aAmtOf(&view, k - 44));
   for (k = 58; k < 72; k++) if (AI[k - 58].src >= 0) fprintf(o, "%d %d\n", k, aSrcOf(&view, k - 58));
-  fclose(o); setStatus("Patch saved. LOAD PATCH puts it on any program.");
+  k = ferror(o); k |= fclose(o);
+  setStatus(k ? "Windows couldn't write the whole file: is the disk full?" : "Patch saved. Load patch puts it on any program.");
 }
 static void aLoad(HWND h) {
-  char dir[MAX_PATH], file[MAX_PATH] = "", line[64]; OPENFILENAMEA f; FILE* in; int k, v, n = 0;
+  char dir[MAX_PATH], file[MAX_PATH] = "", line[64]; OPENFILENAMEA f; FILE* in; int k, v, n = 0; char nm[16];
   if (kItem < 0) { setStatus("Pick a program first."); return; }
+  strcpy(nm, progName[kItem]);
   exeDir(dir, sizeof dir, "patches");
   memset(&f, 0, sizeof f); f.lStructSize = sizeof f; f.hwndOwner = h; f.lpstrFilter = "Rosetta patch (*.rpatch)\0*.rpatch\0"; f.lpstrFile = file;
   f.nMaxFile = sizeof file; f.lpstrInitialDir = dir; f.Flags = OFN_FILEMUSTEXIST | OFN_NOCHANGEDIR;
   if (!GetOpenFileNameA(&f)) return;
+  if (kItem < 0 || kWait() || strcmp(nm, progName[kItem])) { setStatus("Another program was picked on the S2000 meanwhile. Load the patch again if it belongs on this one."); return; }
   if (!(in = fopen(file, "r"))) { setStatus("Couldn't read that file."); return; }
   if (!fgets(line, sizeof line, in) || strncmp(line, "ROSETTA ANALOG PATCH", 20)) { fclose(in); setStatus("That isn't a Rosetta patch."); return; }
   while (fgets(line, sizeof line, in)) if (sscanf(line, "%d %d", &k, &v) == 2) {
@@ -224,9 +228,10 @@ static int labData(int at, int len, uint8_t* to, int n) {      /* a 44h answer: 
   for (k = 0; k < n; k++) to[k] = (uint8_t)(m[4 + 2 * (k + 4)] << 4 | m[5 + 2 * (k + 4)]);
   return 1;
 }
+static void labAsk(Out* o, unsigned seg, unsigned at, int n) { ob(o, 0xF0); ob(o, 0x7D); ob(o, 0x53); ob(o, 4); nibs(o, seg, 4); nibs(o, at, 4); nibs(o, (unsigned)n, 2); ob(o, 0xF7); o->msgs++; }
 static int labPeek(unsigned at, int n, uint8_t* to) {
   static Out o; static Ans a;
-  o.n = o.msgs = 0; ob(&o, 0xF0); ob(&o, 0x7D); ob(&o, 0x53); ob(&o, 4); nibs(&o, 0x4000, 4); nibs(&o, at, 4); nibs(&o, (unsigned)n, 2); ob(&o, 0xF7); o.msgs = 1;
+  o.n = o.msgs = 0; labAsk(&o, 0x4000, at, n);
   if (ask(&o, &a)) return 0;
   return labData(a.at[0], a.len[0], to, n);
 }
@@ -260,13 +265,13 @@ static void rsWork(void) {
     if (!rsState(&r)) { setStatus("The S2000 didn't answer"); return; }
     if (r.st == 1) { rsOn = 1; rsT0 = GetTickCount(); setStatus("It is already recording: press again to stop."); return; }
     if (!labPoke((unsigned)rsBlk + 2, &sixty4, 1) || !labPoke((unsigned)rsBlk + 8, zero4, 4) || !labPoke((unsigned)rsBlk, &one, 1)) { setStatus("The S2000 didn't take it: try again."); return; }
-    for (i = 0; i < 20; i++) { Sleep(120); if (rsState(&r) && (r.st == 1 || r.st == 4)) break; }
+    for (i = 0; i < 20; i++) { pumpSleep(120); if (rsState(&r) && (r.st == 1 || r.st == 4)) break; }
     if (r.st == 4) { static const char* W[4] = {"The S2000 could not start.", "Leave the S2000's REC page first.", "Switch REV off first.", "The S2000 has no room for another sample."}; setStatus(W[r.why >= 0 && r.why < 4 ? r.why : 0]); return; }
     if (r.st != 1) { setStatus("The S2000 did not start recording."); return; }
     rsOn = 1; rsT0 = rsPoll = GetTickCount(); setStatus("Recording what the S2000 plays (mono, before the effect). Play! Press RESAMPLE again to stop.");
   } else if (c == 2 && rsOn) {
     labPoke((unsigned)rsBlk, &two, 1);
-    for (i = 0; i < 40; i++) { Sleep(150); if (rsState(&r) && r.st != 1) break; }
+    for (i = 0; i < 40; i++) { pumpSleep(150); if (rsState(&r) && r.st != 1) break; }
     rsOn = 0;
     if (r.st == 2) sprintf(s, "Done: RESAMPLE %02d, %.1f s, is sample %d in the S2000's memory. Your sounds stay as they were.", r.num - 1 ? r.num - 1 : 99, r.words / 44100.0, r.idx + 1);
     else if (r.st == 3) strcpy(s, r.why == 1 ? "The S2000 was busy (a disk load?) and fell behind: nothing was made." : r.why == 2 ? "The S2000 would not file the sample (too many samples?)." : "Too short (under 0.3 s): nothing was made.");
@@ -288,4 +293,71 @@ static void rsDraw(HDC d) {
   SetBkMode(d, TRANSPARENT); SetTextColor(d, rsOn ? RGB(0xFF, 0xFF, 0xFF) : RGB(0xD2, 0x3B, 0x2E)); SelectObject(d, fUiB); r.left += 26;
   DrawTextA(d, t, -1, &r, DT_LEFT | DT_VCENTER | DT_SINGLELINE);
 }
-static int rsDown(POINT pt) { if (!PtInRect(&rsR, pt)) return 0; InterlockedExchange(&rsCmd, rsOn ? 2 : 1); SetEvent(qWake); return 1; }
+static int rsDown(POINT pt) {
+  if (!PtInRect(&rsR, pt)) return 0;
+  if (!rsOn && (isoBusy || rcBusy)) { mkTell(isoBusy ? "SEND is running: wait until it is done." : "The S2000's samples are coming in: wait until that is done."); return 1; }
+  InterlockedExchange(&rsCmd, rsOn ? 2 : 1); SetEvent(qWake); return 1; }
+/* ================================ the 303's SLIDE ================================ */
+/* The phone's 303 page gives its sound three program bytes (page_303.html, NEED): Mono Legato on (+48h), glide rate 40 (+6Eh, about 0.1 s an
+   octave), the program's own glide off (+70h: CC 65 decides). Here the program that plays on the 303's channel gets them at PLAY. At STOP,
+   at closing and when another program is picked it gets its own back, so the same sound still plays chords on the other pages.
+   MULTI mode is left alone: its parts play copies of the programs. */
+static const uint8_t SLAT[3] = {0x48, 0x6E, 0x70}, SLON[3] = {1, 40, 0};
+static int slLook(int i, uint8_t id[14], uint8_t v[3]) {      /* program i: name, number, MIDI channel, and the three bytes. 0 = it says no, -1 = no answer. An i past the end gives the last program */
+  static Out o; static Ans a; uint8_t g[3];
+  o.n = o.msgs = a.n = 0; mPart(&o, 0x27, i, 0, 3, 14); mPart(&o, 0x27, i, 0, 0x48, 1); mPart(&o, 0x27, i, 0, 0x6E, 3);
+  if (ask(&o, &a)) return a.n == o.msgs ? 0 : -1;
+  if (!piece(&a, 0, 14, id) || !piece(&a, 1, 1, v) || !piece(&a, 2, 3, g)) return 0;
+  v[1] = g[0]; v[2] = g[2]; return 1;
+}
+static int slPut(int i, const uint8_t from[3], const uint8_t to[3]) {
+  static Out o; static Ans a; int k; o.n = o.msgs = 0;
+  for (k = 0; k < 3; k++) if (from[k] != to[k]) mPut(&o, 0x28, i, 0, SLAT[k], to + k, 1);
+  return !o.msgs || !ask(&o, &a);
+}
+static int slFind(uint8_t id[14], uint8_t v[3]) {           /* the program that plays the 303's channel, -1 = none, -2 = no answer */
+  static Out o; static Ans a; uint8_t p[3], no, multi; int i, n, r;
+  o.n = o.msgs = 0; labAsk(&o, 0, 0x74FA, 3); labAsk(&o, 0, 0x758A, 1); labAsk(&o, 0, 0x7A2A, 1);
+  if (ask(&o, &a) || !labData(a.at[0], a.len[0], p, 3) || !labData(a.at[1], a.len[1], &no, 1) || !labData(a.at[2], a.len[2], &multi, 1)) return -2;
+  if (multi) return -1;
+  i = ((p[1] | p[2] << 8) - 0xB0D0) / 2;                    /* the OS's own look-up: how many have the picked number, and the first one's place in its list */
+  for (n = p[0]; i >= 0 && n > 0 && i < 256; n--, i++) { if ((r = slLook(i, id, v)) < 0) return -2; if (r && id[12] == no && (id[13] == bCh || id[13] == 0xFF)) return i; }
+  return -1;
+}
+static DWORD slMiss = 0;                                    /* when slBack got no answer */
+static void slBack(void) {                                  /* its own bytes again, if it is still there and they are still ours */
+  static Out o; static Ans a; uint8_t id[14], v[3], to[3], n; int i, k, t, r;
+  for (t = 0; t < 3; t++, pumpSleep(50)) {
+    r = slLook(i = slItem, id, v);
+    if (!r || (r > 0 && memcmp(id, slId, 13))) {            /* a SEND may have moved it in the list, or it is gone. Count them: past the end the S2000 answers with its last program */
+      o.n = o.msgs = 0; labAsk(&o, 0, 0x74F4, 1); if (ask(&o, &a) || !labData(a.at[0], a.len[0], &n, 1)) continue;
+      for (r = 0, i = 0; i < n; i++) { r = slLook(i, id, v); if (r < 0 || (r && !memcmp(id, slId, 13))) break; }
+      if (i >= n) r = 0;
+    }
+    if (!r) break;
+    if (r < 0) continue;
+    for (k = 0; k < 3; k++) to[k] = v[k] == SLON[k] ? slOwn[k] : v[k];
+    if (slPut(i, v, to)) break;
+  }
+  if (t < 3) slItem = -1; else slMiss = GetTickCount();     /* no answer (a disk load?): it stays noted, slideWork tries again */
+}
+static void slideWork(void) {
+  static int link_ = 0, ran = 0, looks = 0, miss = 0, away = 0; static char seen[17]; static DWORD at; char lcd[17]; uint8_t id[14], v[3]; int i = -1, run = bRun && osVer != -1;      /* without Rosetta no note gets there */
+  if (link_ != linkNo) { link_ = linkNo; ran = 0; away = 1; }                                       /* maybe it was off: its programs are fresh then */
+  if (run) {
+    EnterCriticalSection(&cs); memcpy(lcd, glass.text, 16); LeaveCriticalSection(&cs); lcd[12] = 0; lcd[16] = (char)bCh;      /* [12] = the * of what comes in */
+    if (!ran || memcmp(lcd, seen, 17)) { memcpy(seen, lcd, 17); looks = 2; miss = 0; }                       /* PLAY, or the S2000 shows something else: look, and once more when it is done with it */
+    if (!looks || (ran && GetTickCount() - at < (miss > 1 ? 3000u : 500u))) return;
+    ran = 1; looks--; at = GetTickCount(); i = slFind(id, v);
+    if (i == -2) { looks = ++miss < 6 ? 2 : 0; return; }    /* no answer: again soon, then every 3 s for a while */
+    miss = 0;
+    if (!away && i >= 0 && i == slItem && !memcmp(id, slId, 13)) return;
+  } else ran = 0;
+  away = 0;
+  if (slItem >= 0) {
+    if (run || GetTickCount() - slMiss > 4000) slBack();
+    if (slItem >= 0) { looks = 1; return; }
+    if (i >= 0 && slLook(i, id, v) < 1) i = -1;
+  }
+  if (i >= 0) { memcpy(slOwn, v, 3); memcpy(slId, id, 14); slItem = i; if (!slPut(i, v, SLON)) { away = 1; looks = 2; } }      /* not taken: once more */
+}

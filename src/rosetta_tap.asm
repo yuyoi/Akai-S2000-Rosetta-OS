@@ -8,8 +8,8 @@
 ;  - it ran once per pass of the OS's wait loop (2-4 ms). Now it also gets a turn between the OS's small jobs in that loop
 ;    (0FE4:019C, 31 times a pass), so every 0.511 ms tick. Still main loop: nothing else talks to the chip meanwhile.
 ;  - the sine table has 256 steps, up to 2 samples apart at JUNO's depth. Now the values between them are filled in.
-; Lab: CC 31 = 1-126 waits that many short steps after the sample clock (0 = none);
-; CC 30 = n: at least n ticks between two moves (0 = every tick).
+; Lab, only as pokes since 0.54 (they were CC 31 and 30): par + 11 = 1-126 waits that many short steps after the sample
+; clock (0 = none); par + 10 = n: at least n ticks between two moves (0 = every tick).
 %include "rosetta_tapdefs.inc"
 
 ; far; cl = ticks since the last call (0 = write them where they are); DS = 0 not needed; clobbers all but ds / es

@@ -1,5 +1,5 @@
 // The outside light of the headless build (s2000_panel/led.h) on a PC: what does it show in each state?
-// led_body.h = led.h without its #include lines:  grep -v '^#include "\|^#pragma once' s2000_panel/led.h > led_body.h ; g++ -std=c++17 -static -I. test/led_host.cpp
+// led_body.h = led.h without its #include lines:  grep -v '^#include "\|^#pragma once' s2000_panel/led.h > led_body.h ; g++ -std=c++17 -static -DHEADLESS=1 -I. test/led_host.cpp
 #include <cstdint>
 #include <cstdio>
 #include <string>
