@@ -1,3 +1,5 @@
+<p align="center"><a href="https://yuyoi.github.io/"><img src="https://yuyoi.github.io/img/rosetta-os-banner.png" width="100%" alt="Rosetta OS, new firmware for old gear: pixel art of the Hex Girl in a dragon hoodie"></a></p>
+
 <p align="center"><a href="https://www.youtube.com/shorts/0pbVsIa3wyI"><img src="docs/img/akai-s2000-colour-screen-phone-panel.png" width="900" alt="Akai S2000 with Rosetta OS: a colour screen, an MPC-style pad page on the phone, and samples loaded over Wi-Fi"></a></p>
 
 <p align="center">
