@@ -4,7 +4,7 @@
 
 <p align="center">
 <a href="https://www.youtube.com/shorts/0pbVsIa3wyI"><img src="https://img.shields.io/badge/YouTube-watch%20it%20run-FF0000?logo=youtube&logoColor=white" alt="Watch the Akai S2000 colour screen video on YouTube"></a>
-<a href="https://discord.gg/R3CQkFdRtf"><img src="https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white" alt="Join the Discord"></a>
+<a href="https://discord.gg/R3CQkFdRtf"><img src="https://img.shields.io/badge/Discord-join%20the%20server-5865F2?logo=discord&logoColor=white" alt="Join the Discord"></a> <a href="https://www.facebook.com/profile.php?id=61598448387037"><img src="https://img.shields.io/badge/Facebook-follow%20Rosetta%20OS-0866FF?logo=facebook&logoColor=white" alt="Follow Rosetta OS on Facebook"></a>
 <a href="https://yuyoi.github.io/Akai-S2000-Rosetta-OS/"><img src="https://img.shields.io/badge/Landing%20page-open-6b4be8" alt="Landing page"></a>
 <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-2e8b57" alt="MIT licence"></a>
 </p>
