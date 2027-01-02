@@ -54,7 +54,7 @@ def main():
     tmp = prefix + "_stick.img"
     open(tmp, "wb").write(img)
     out = prefix + "_stick.hfe"
-    hfe.cmd_write(os.path.join(ROOT, "img", "DSKA0000.hfe"), tmp, out)
+    hfe.cmd_write(prefix + ".hfe", tmp, out)                # the build's own .hfe has the track layout
     data = open(out, "rb").read()
     with open(old, "wb") as f:
         f.write(data)

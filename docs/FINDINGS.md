@@ -509,7 +509,7 @@ H = 1 / (1 - a1 z^-1 - a2 z^-2), a1 split over two taps (one tap stops below 1.0
   keygroups. Keygroup: +3 / +4 span low / high note, zones at +22h + 24*n (name[12], +16h sample segment, FFFFh = none).
 - 2345:16C5 = es = keygroup [7674]; 2345:16DB = es = sample header [7639]; 0FE4:22F3 = relink zones by name.
 - The 2-column x 8-row front panel matrix has 15 switches: KR7 x KC1 is free (service manual p63; OS keymap
-  2D95:0030 has 00 there = r7c0 in the emulator). A footswitch jack can go there (LATER.md).
+  2D95:0030 has 00 there = r7c0 in the emulator). A footswitch jack can go there.
 
 ## Booting from SCSI, and the 64 KB inside the OS file (0.54, emulator, 2026-12-31)
 From the boot chip's code, and from running the original chip in tools/rom_emu.py against tools/scsi_emu.py (a disk + the MB89352).
@@ -542,6 +542,11 @@ From the boot chip's code, and from running the original chip in tools/rom_emu.p
 - **Silent after power-on:** the OS's start-up load fills the memory but picks nothing. The picked number [758A] stays 35 (HOME says 36),
   HOME names the edited program [7635], and the list of programs that play ([74FB] first, [74FA] how many) is empty. pa_poll now
   picks the number of the program HOME shows, as long as nobody picked one, nothing plays and it isn't Multi.
+  A load with CLEAR puts [758A] back on 35 too, and a renumbered (EDIT, `Pnum`) or deleted program leaves [758A] on its old number: the
+  same empty list, so the bare sample on every page but EDIT, which plays [7635] itself. So any page but HOME forgets that somebody picked,
+  and EDIT waits until it is left (the number passes other programs' on its way). On HOME an empty number stays: the ring counts through them.
+- **EDIT SINGLE, `Edit monitor`** (PAGE+ twice from the program's first page): SINGLE = only the edited program sounds, ALL = the whole list
+  of programs that play. The table B0D0 is kept sorted by number, so programs with one number always sit next to each other.
 - **ARM deletes a sample:** 0FE4:3907 calls 38B6, which deletes the sample with the next take's name [87A3]. Stock shows that name on the
   page in front of ARM. We hid the page in 0.16, and every sample the wheel stops on puts its own name there. arm_name: only the
   last take is replaced, any other name that is taken gives "REC nnn".
@@ -551,7 +556,7 @@ From the boot chip's code, and from running the original chip in tools/rom_emu.p
   next one. rs_abort leaves a mark (eatrec + 10h) and rec_key eats that one press. Only that one: KEY REC arms itself right after a take.
 - **Live reverse:** a chunk of N needs N x (1 + END % x the octave's speed) of history (18944 samples at 44, 22 or 11 kHz). Too long now = half the length.
 - **SAV and SAVE KEYS** ran once per wheel event, and a click can be two events. `ks_new`: once, until the cursor moves or the page opens again.
-- **Room:** the menu code has 2 B left (before 3FF00, see above), the hi code about 15 below kn_blk (4000:4800, 1 KB, saved by SAV). Free in kn_blk: +1E8h..1FFh, +39Fh, +3E0h..3FFh;
+- **Room:** the menu code has 8 B left (before 3FF00, see above), the hi code 2 below kn_blk (4000:4800, 1 KB, saved by SAV), both counted in 0.54C. Free in kn_blk: +1E8h..1FFh, +39Fh, +3E0h..3FFh;
   a buffer there must be set before use, since an old stick's block is copied into a new version.
 - **Hot swap:** the new code waits at 4000:5000 (segment 4500h, the live reverse's memory, 44 KB); builds before 0.49 keep 4A00h.
 

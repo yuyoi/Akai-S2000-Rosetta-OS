@@ -54,6 +54,8 @@ No circuit board, no level shifters, no extra chips: a pin header and **30 DuPon
 
 1. Get the **[parts](hw/colour_screen/PARTS.md)**, then wire it: **[hw/colour_screen/WIRING.md](hw/colour_screen/WIRING.md)** (read the 5 V warning first).
 2. Set `WIFI_PASS` in `config.h`, then run `build.ps1 -Port COMx` in `hw/colour_screen/firmware/s2000_panel` (Arduino CLI, ESP32-S3).
+   Once before the first build: `arduino-cli core install esp32:esp32` and `arduino-cli lib install LovyanGFX WebSockets`. If you have
+   Node.js too, it also wants `npm i -g typescript acorn`.
 3. Build the S2000's boot disk ([Quick start](#quick-start-build-your-own-disk)) and boot it.
 4. Join the Wi-Fi called **S2000** on your phone and open `http://192.168.4.1`.
 
@@ -98,7 +100,7 @@ there's space to build much more. Nothing touches ROM or flash: boot your stock 
 | **LIVE REVERSE** on the input, with its own menu: BPM + note division or length in ms, feedback, attack, release, chunk leveling, loop start/end inside the chunk, octave up/down, tone, ping-pong, dry level | ✅ on hardware (0.24) |
 | **SAV**: the REV menu's knobs (plus FB and IN) saved to the boot floppy, back after a power cycle. FB is remembered per REV type | ✅ on hardware (0.25) |
 | **COMP gate**: chunks quieter than -18 dB get less boost, none in silence, so hiss between notes is cut instead of pumped up | emulator ✅ (0.25) |
-| **RS DRUMS** (program 10), the kit from the Hex Girl trailer: kick, snare, clap, closed + open hat, low + high tom, crash on the General MIDI drum keys the phone's DRUMS page plays (36, 38, 39, 42, 46, 41, 45, 49). Made in code (`tools/drumkit.py`), no one's samples; the WAVs are in [`sounds/rs_drums/`](sounds/rs_drums/) to take for anything. 353 KB on the boot floppy, `DRUMKIT=0` leaves it out | 🧪 new in 0.50C, not on hardware yet |
+| **RS DRUMS** (program 10), the kit from the Hex Girl trailer: kick, snare, clap, closed + open hat, low + high tom, crash on the General MIDI drum keys the phone's DRUMS page plays (36, 38, 39, 42, 46, 41, 45, 49). Made in code (`tools/drumkit.py`), no one's samples; the WAVs are in [`sounds/rs_drums/`](sounds/rs_drums/) to take for anything. 353 KB on the boot floppy, `DRUMKIT=0` leaves it out | ✅ on hardware (1 unit) |
 | **ROSETTA ROM**, a tiny synth rompler: 5 band-limited waves (saw, square, pulse, triangle, sine) in 5 key ranges + 9 synth programs (SAW, SQUARE, PULSE, TRI, SINE, SUPERSAW, BASS, PAD, PLUCK) on the boot floppy. The S2000 loads them with the OS: programs 1-9 at power-on, no disk needed. Each loop is stored with the wave on both sides of it (see [Walls](#walls-we-hit)) | ✅ on hardware (0.27: clean loops) |
 | **SYNTH page** (MULTI): a mode menu (`< ANALOG   >  GO`; FAKE FM and WAVETBL aren't made yet), then 5 pages of knobs on the current program, every keygroup at once: WAVE (ROSETTA ROM programs), cutoff, resonance, key track, amp ADSR, filter env amount + attack / decay / sustain / release, drift, detune, filter LFO, MIDI channel. Works on any program | emulator ✅ (0.26) |
 | **The ring** round the big knob on Rosetta pages: a flick = the next / previous knob or menu entry, held = it keeps going. 0.25 to 0.53C: it turned the value there, like the wheel | 🧪 emulator only (0.54C) |
@@ -233,9 +235,11 @@ Panel names: **F1 / F2** = the two buttons under the screen, **SINGLE** = the ho
 You need: your own S2000 **OS 2.0** floppy as a Teledisk `.td0` or raw 1.6 MB image, **Python 3.10+** with numpy,
 **[NASM](https://www.nasm.us/)** on PATH (or `$NASM`), a Gotek with **FlashFloppy**, and one **HFE template**
 of an Akai HD floppy (e.g. your stock OS disk converted with the HxC Floppy Emulator software; every sector
-is overwritten, only its track layout is used).
+is overwritten, only its track layout is used). For the sounds on the disk also
+[AKAI-CD-ISO-MAKER](https://github.com/yuyoi/AKAI-CD-ISO-MAKER), cloned next to this repo (or `$AKAITOOL`).
 
 ```bash
+mkdir build
 python tools/td0.py s2kos2.td0 build/s2kos2.img
 python -I tools/mkbaby.py build/s2kos2.img template.hfe build/S2K_ROSETTA
 ```
@@ -244,10 +248,9 @@ python -I tools/mkbaby.py build/s2kos2.img template.hfe build/S2K_ROSETTA
    Keep **one** image on the stick. To update a stick that has saved knobs on it, use
    `python -I tools/stick.py build/S2K_ROSETTA <drive>` instead: it keeps them.
 2. Boot the S2000 from the Gotek. The dragon flies, then the HOME screen.
-3. The disk also carries a small **test kit** (CLICK, NOISE BURST, BEEP 1K) to LOAD from the same floppy.
-   It's built with the akaitool package from [AKAI-CD-ISO-MAKER](https://github.com/yuyoi/AKAI-CD-ISO-MAKER)
-   (clone it next to this repo or set `$AKAITOOL`), or set `TESTKIT=0` to leave it out. The ROSETTA ROM synth
-   waves and programs (`tools/rompler.py`, 30 KB) go on too; `ROMPLER=0` leaves them out.
+3. The disk also carries the ROSETTA ROM synth waves and programs (`tools/rompler.py`, 35 KB), the **RS DRUMS** kit
+   (`tools/drumkit.py`, 353 KB) and a small **test kit** (CLICK, NOISE BURST, BEEP 1K). `ROMPLER=0`, `DRUMKIT=0` and
+   `TESTKIT=0` leave them out. Only with all three at 0 it builds without AKAI-CD-ISO-MAKER.
 
 Every patch checks the stock bytes first, so a wrong OS image fails loudly instead of building junk.
 
@@ -299,6 +302,15 @@ Akai's own multi mode, in the sampler build and on every S2000 with an EB16:
 - **Save it:** SAVE, FLOPPY, then PAGE until `FL SAVE Multi`, right button (GO). At `Wipe disk first?` take SAVE, the right button: WIPE
   empties the whole disk, a boot disk's OS too. It saves the multi's programs with it, filter changes and all.
 
+**Several programs at once without Akai's MULTI** (every build, Akai's single mode has always had it): programs with the **same number**
+play together, each on its own MIDI channel.
+
+- Pick the first program on HOME. EDIT, wheel to `PROGRAM`, right button. The wheel now picks which program you edit.
+- PAGE ▲ once: `Pnum   MIDI chan`. Give the others the first one's number (left button = number, right button = channel, the wheel
+  changes it) and each its own channel.
+- **Hear them all while you edit one:** PAGE ▲ once more: `Edit monitor`, wheel to the left: `ALL`. On `SINGLE` you hear only the program
+  you edit. Then back, and EDIT's other pages (filter, envelopes ...) work on that program while the rest keep playing.
+
 **Delete files from a disk** (every build): SAVE, FLOPPY, then PAGE until `FL DELETE`. The wheel picks the file, right button (GO). At
 `Del?` **GO is on the left**, the right button stops. It asks for the next file at once.
 
@@ -318,7 +330,7 @@ python -I tools/mkhd.py build/S2K_ROSETTA.img       # -> "HD50_512 ROSETTA nnnC.
 3. A hard disk's sounds don't load by themselves (stock behaviour): LOAD → HDSK → PAGE ▲ → GO → CLEAR.
 
 - **You have an image with your sounds already?** `mkhd.py S2K_ROSETTA.img --into MINE.hda` writes a copy of it with
-  Rosetta added, everything else untouched. `mkhd.py --check ANY.hda` says whether an image can boot, and why not.
+  Rosetta added, everything else untouched (an OS in volume 1 is replaced). `mkhd.py --check ANY.hda` says whether an image can boot, and why not.
 - **Your sounds on a second image:** rename it to `HD4...` and pick it with GLOBAL → PAGE ▲ twice → DISK+SCSI → HDISK ID.
 - **From the S2000 itself (0.53C or newer):** boot from the floppy once, then SAVE → HDSK → PAGE ▲ until **System** → GO →
   SAVE. The other button there, WIPE, erases the whole volume, the OS too.
@@ -346,7 +358,7 @@ The S2000 loads Akai sample CDs over SCSI, and a SCSI emulator on an SD card sta
 ## Build your own features (the extra 64 KB)
 
 The menu code (`src/rosetta_menu.asm` and friends, 5.5 KB) is nearly full, so new features go in the **hi code** (nearly
-full up to its knobs' block at 4000:4800, where the live reverse's memory starts):
+full up to its knobs' block at 4000:4800; the live reverse's memory starts right after that, at 4000:4C00):
 
 - From 0.54 the hi blob is the tail of the OS file: the boot chip leaves it at 9000:0000 and the boot dragon
   (`src/s2k_dragon.asm`) moves it to 4000:0000. `src/rosetta_load.asm` (480 B, in free space before the dragon) checks the
@@ -370,7 +382,8 @@ full up to its knobs' block at 4000:4800, where the live reverse's memory starts
 
 - `tools/s2kfx.py`: the PC side of the **FX lab** (SysEx `F0 7D 53 ...`): `ping`, `peek`, `poke`, `outw`, `sel`
   (pick an effect), `load` (tap tables), `note`, `rec`. `tools/irmeasure.py` and `tools/demo.py` measure and record.
-  `tools/hiload.py` hot-loads the hi code.
+  `tools/hiload.py` hot-loads the hi code. Set `MIDI_OUT`, `MIDI_IN` and `AUDIO_IN` at the top of `s2kfx.py` to your own
+  interface first. They need `mido`, `python-rtmidi`, `sounddevice` and `soundfile`.
 - `tools/s2k_emu.py` + `tools/s2k_ui.py`: a unicorn emulator that boots the real OS to the main screen and presses
   keys (`seq`, `fxcheck`, `pagewalk`, `isrcheck`, ...). Needs `unicorn` and `capstone`.
 - `tools/x86dis.py`, `tools/sweep.py`: V53 disassembly helpers (code map, port map, xrefs).
@@ -421,7 +434,7 @@ It boots, and the FX, menus, sampling and synth layer work on a real S2000. Expe
   TAPE+RES) in the EFFECTS cycle after RESO (idea: Looney Tune). Reverbs don't combine: they use all 30 taps.
   Combos with CHORUS / FLANGER / JUNO / TAPE carried the held-chord crackle up to 0.36C. Plus `PERSONALITY=sampler`
   (stock MULTI back) and the sample-CD-on-SCSI how-to.
-- 0.31: **boot from a SCSI hard disk** (BlueSCSI / ZuluSCSI / real drive), no Gotek needed: see below.
+- 0.31: **boot from a SCSI hard disk** (BlueSCSI / ZuluSCSI / real drive), no Gotek needed: see above.
 - 0.32: **WILD** on the FX page (scroll right past RATE; MIDI CC 108, 64+ = on): TIME / FEEDBACK / RATE moves stutter and glitch again like 0.28 (Looney Tuney missed the wildness after the 0.29 smoothing). A `!` after RATE shows it is on. Untested on hardware.
 - 0.33: **SHIMMER on the input**: the live reverse (SAMPLE page, EFFECTS, a REV type) gets a 5th page, **DIR REV / FWD**. FWD plays each chunk forwards instead of backwards; with OCT +1 that is an octave-up pitch shifter on your guitar, and FB sends it round again so the octaves climb (the chip's reverb of the REV type on top). LEN sets the grain (short = smoother). Saved with SAV; older saved knobs still load. Checked in tools/lrsim.py, untested on hardware.
 - 0.34: **KEY FX**: every key gets its own effect amount. On the EFFECTS page, scroll past WILD to **KEY**: play a key, turn the wheel: **WET** (follows the page, every key starts here), **DRY** (no effect on that key) or its own level **1-99**. Kick dry, snare drenched, hats at 20: one program, one effect. Works on held notes too. One table for all programs. The next field, **SAVE KEYS** (turn the wheel), writes it to the floppy with the knobs, so it comes back at boot. Measured on hardware: DRY = no echo at all, the dry note untouched.
@@ -456,7 +469,9 @@ It boots, and the FX, menus, sampling and synth layer work on a real S2000. Expe
 - 0.54C: **one OS file for floppy and SCSI** (thanks doktorhack): the extra code is part of the OS file and comes in with it, so there is no `LOADING DISK...` any more, and a copy made with a disk tool boots too. 🧪 emulator only.
 - 0.54C: **SAV only writes onto its own floppy**. Before, it wrote 1 KB onto any floppy that was in the drive, a sounds disk too, and said OK. With no floppy or a write-protected one it now says `ERR`. 🧪 emulator only.
 - 0.54C, fixed (all 🧪 emulator only):
-  - **After power-on the program on HOME plays.** HOME showed RS DRUMS with number 36, and nothing played until you turned the wheel.
+  - **The program you see on HOME is the one that plays** (thanks Looney Tuney): after power-on, after a load with CLEAR, and after you
+    gave it another number or deleted it. Before, HOME stood on a number no program had (36, or the old one), and until you turned the
+    wheel every key played one bare sample, everywhere but in EDIT. Akai's own OS does that too.
   - **SAVE, type System, with an effect on** made a disk that hangs at power-on when it was CHORUS or another moving one. Now it boots, with effects OFF.
   - **ARM** deleted a sample: the one you had looked at last on the sample pages. Now the take gets a new name ("REC nnn"), and only ARM right after a take replaces that take.
   - **ABORT** armed the next take again, about 1 press in 5.
@@ -484,10 +499,9 @@ It boots, and the FX, menus, sampling and synth layer work on a real S2000. Expe
   - **MOD MATRIX**: ENV 2 into the filter works on programs from S1000 disks too. The page fits a narrow phone.
   - **SPACE**: GIVE BACK gives every sound its own number again, also when the list has changed, and names the ones that are
     gone. However you leave the page, the pads sound in the middle again, at full volume and in tune.
-  - After a crash or a low voltage start the colour screen shows the S2000's text at once, not after a minute.
 - **Rosetta PC 0.66**: new on MAKE ISO: **Receive from sampler** takes programs and samples out of the S2000's memory and makes an Akai
-  disc of them (Looney Tuney's idea). And a SEND from ISOS could overwrite another program in memory, mostly RS DRUMS: that and more
-  than 40 smaller things are fixed: [the list](pc_app/README.md). 🧪 emulated S2000 only, but Receive has read a real one too (1 unit).
+  disc of them (Looney Tuney's idea). And a SEND from ISOS could overwrite another program in memory, mostly RS DRUMS: that and many
+  smaller things are fixed: [the list](pc_app/README.md). 🧪 emulated S2000 only, but Receive has read a real one too (1 unit).
 - Tool: **`tools/mkhd.py`** makes a bootable disk image for BlueSCSI / ZuluSCSI, or puts Rosetta into yours. 🧪 emulator only.
 - Tool: **`tools/hotswap.py`** puts a new build into a running S2000 over the panel's Wi-Fi in about a minute, no floppy. A power-off brings back the one on the disk. ✅ on hardware (1 unit), used for 0.38C to 0.49C. It only swaps Rosetta builds whose files you have. Press HOME once after it.
 
@@ -501,10 +515,10 @@ One prototype exists. Firmware: `hw/colour_screen/firmware/s2000_panel`, wiring:
 |---|---|
 | Rosetta **0.36** boots and runs on a real S2000 | ✅ on hardware, but only **2 clean cold boots** counted so far since the fix for a boot crash; it still carries the debug code for that |
 | **0.54C** (what this repo builds now) | 🧪 one OS file for floppy and SCSI, and the fixes above, pass in the emulator; not run on a real S2000 yet |
-| **0.53C** (commit `533ebd7`) | ✅ the newest one that runs on a real S2000 (1 unit, from a Gotek). Drums on channel 10 and the phone's MIDI tested there; SAVE OS, KEY REC, ABORT on long takes, stereo STOP and Multi staying on only in the emulator |
+| **0.53C** (commit `533ebd7`) | ✅ the newest one that runs on a real S2000 (1 unit, from a Gotek). Drums on channel 10 and the phone's MIDI tested there; SAVE OS, KEY REC, ABORT on long takes and Multi staying on only in the emulator, stereo STOP nowhere yet |
 | **0.49C** (commit `61501a3`) | ✅ on a real S2000 (1 unit, put in over Wi-Fi; RESAMPLE and DRIVE tested there) |
 | **0.44C** (commit `3755563`) | ✅ the same way, and judged by ear |
-| **0.37C** | ✅ the newest one that booted from the floppy on a real S2000 (1 unit, first boot 2026-12-20) |
+| **0.37C** | ✅ booted from the floppy on a real S2000 (1 unit, first boot 2026-12-20) |
 | **Headless**: no colour screen, the S2000 keeps its own one and a single light shows how it goes ([HEADLESS.md](hw/colour_screen/HEADLESS.md)) | 🧪 compiles, the light's logic passes on a PC. Not run on an ESP32 yet |
 | **Knobs on the phone** (`/knobs`): program sliders over Akai's own SysEx, effect sliders, saved sounds | 🧪 every slider tested against the emulated S2000. On a real S2000 so far: reading the sounds and effect settings over Wi-Fi |
 | **ANALOG** (`/analog`): the program as a patchable synth in the 303 look: VCO, VCF, VCA, pan, two envelopes, two LFOs. Every knob is a setting of the program, every patch cable one of the 14 routes the S2000 has in each program | 🧪 every knob and cable tested against the emulated S2000 (real drags). On a real S2000 so far: reading |
@@ -512,7 +526,7 @@ One prototype exists. Firmware: `hw/colour_screen/firmware/s2000_panel`, wiring:
 | **Scopes** (`/scope` + a SCOPE screen and screen saver on the panel, OG SYSTEMs + Looney Tuney): all voices on top, 16 / 8 / 2 / 1 MIDI channels below. Notes and loudness come from the S2000's voices, the wave shapes are drawn (no audio input) | 🧪 the S2000's voice table read over Wi-Fi on hardware; not yet watched with notes playing |
 | Panel: live text, pads, buttons, wheel, menus, 8 colour themes, updates over Wi-Fi | ✅ on hardware (1 unit) |
 | Starting with the old LCD unplugged | ✅ on hardware; needs a patched boot chip (`tools/bootrom.py`, from a dump of **your own** chip). Otherwise leave the LCD plugged in |
-| Panel as a SCSI hard disk: 4 MB, kept without power | ✅ on hardware (1 unit): loads, and saves from the S2000 that read back bit for bit. New, tested on a PC only: a power cut while it is being kept leaves the old drive or the new one, never a mix |
+| Panel as a SCSI hard disk: 4 MB, kept without power | ✅ on hardware (1 unit): loads, and saves from the S2000 that read back bit for bit. New, tested on a PC only: a power cut while it is being kept leaves the old drive or the new one, never a mix (an empty one if almost the whole drive changed at once) |
 | **Sounds from the phone** (`/sounds`): pick WAV / MP3 / M4A files, they become a kit or a keyboard sound, and the S2000 loads them by itself. 621 KB took 12 s | ✅ on hardware (1 unit) |
 | **Faster SCSI**: about 530 KB/s while data moves, about 370 KB/s with the S2000's own pauses (was 277 / 205) | ✅ on hardware (1 unit) |
 | **HOLD** on the pads: a pad rings on until the next hit | 🧪 on the panel (1 unit); its notes checked on a PC |

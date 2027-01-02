@@ -602,7 +602,14 @@ pa_poll:
 .r:     ret
 ; At power-on the OS stands on a number of its own (36), HOME has the last loaded program's name next to it, and nothing plays (the keys
 ; get the bare sample) until the wheel moves. So, as long as nobody has picked one: the program shown is the one that plays (0.54)
-.same:  mov al, [cs:pa_own]
+; The same when the picked number runs empty: its program got another number in EDIT, was deleted, or a load replaced it (Looney 2027-01-01:
+; EDIT played it, every other page the bare sample). Not while EDIT is up: a number on its way from 3 to 23 passes the other programs'.
+; On HOME an empty number that somebody picked stays (the ring counts through them).
+.same:  cmp byte [0x762B], 1  ; HOME = 0, EDIT SINGLE = 1
+        jb .home
+        mov byte [cs:pa_own], 0
+        je .r
+.home:  mov al, [cs:pa_own]
         or al, [0x74FA]       ; one plays
         or al, [0x7A2A]       ; Multi
         jnz .r
@@ -615,9 +622,8 @@ pa_poll:
         mov es, [bx + 0xB0D0]
         mov al, [es:0x0F]     ; its number
         pop es
-        mov [0x758A], al
-        mov [cs:pa_sel], al
-        jmp .all
+        mov [0x758A], al      ; (the next look builds the list)
+        ret
 pa_sel: db 0xFF
 pa_own: db 0                  ; (next to pa_sel: hi_init sets both at once)
 

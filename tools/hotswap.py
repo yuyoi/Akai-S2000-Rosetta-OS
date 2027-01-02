@@ -21,7 +21,8 @@ from wifilab import Wifi  # noqa: E402
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 OS_AT, STG = 17 * 1024, 0x4500                      # (main() sets STG)
 HI, MENU, LOADER = 0x40000, 0x3EA00, 0x3E020
-NASM = os.environ.get("NASM") or os.path.join(ROOT, "..", "esp32_utility_box", "gp16", "tools", "nasm-2.16.03", "nasm.exe")
+_NASM_LOCAL = os.path.join(ROOT, "..", "esp32_utility_box", "gp16", "tools", "nasm-2.16.03", "nasm.exe")
+NASM = os.environ.get("NASM") or (_NASM_LOCAL if os.path.exists(_NASM_LOCAL) else "nasm")        # (as in mkbaby.py)
 
 
 def os_of(prefix):
@@ -95,6 +96,7 @@ def fx(ip):
 
 def main():
     global STG
+    assert re.search(r"_0(\d\d)[A-Z]", sys.argv[2]), "OLD's file name has to hold its version, like build/S2K_ROSETTA_053C"
     ip, old, new = sys.argv[1], os_of(sys.argv[2]), os_of(sys.argv[3])
     was = fx(ip)
     with Wifi(ip) as lab:

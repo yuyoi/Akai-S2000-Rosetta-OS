@@ -2,8 +2,8 @@
 # -Headless: no colour screen, the S2000 keeps its own one, and a light outside (led.h)
 param([string]$Port = "", [switch]$Headless)
 $fqbn = "esp32:esp32:esp32s3:FlashSize=16M,PSRAM=opi,PartitionScheme=custom,CDCOnBoot=cdc,LoopCore=0,EventsCore=0"
-$out = Join-Path $PSScriptRoot ($Headless ? "..\build_headless" : "..\build")
-$flags = $Headless ? "-DHEADLESS=1" : "-DHEADLESS=0"
+$out = Join-Path $PSScriptRoot $(if ($Headless) { "..\build_headless" } else { "..\build" })
+$flags = if ($Headless) { "-DHEADLESS=1" } else { "-DHEADLESS=0" }
 # page_303.h is made from ..\..\page_303\page_303.html: change that one
 $html = Join-Path $PSScriptRoot "..\..\page_303\page_303.html"
 if (Test-Path $html) {
